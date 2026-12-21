@@ -23,8 +23,8 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate button{font:inherit;font-size:17px;font-weight:700;padding:14px;border-radius:12px;border:0;cursor:pointer}
 #agIn{background:#22d3ee;color:#04121c}#agUp{background:transparent;color:#9fb4d0;border:1px solid #ffffff22!important}
 </style>
-<script src="supabase.js?v=1797851688"></script>
-<script src="shim.js?v=1797851688"></script>
+<script src="supabase.js?v=1797855063"></script>
+<script src="shim.js?v=1797855063"></script>
 <title>CORPUS — YKS konsolu</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -449,6 +449,18 @@ details.analiz>summary::-webkit-details-marker{display:none}
   .plb{display:grid!important;grid-template-columns:24px 1fr;column-gap:12px;row-gap:2px;align-items:start;padding:10px 12px!important}.plb input{grid-row:span 2;margin-top:2px}.plb b{font-size:15px}.plb span{font-size:13px;grid-column:2}
   .plan .plh{flex-wrap:wrap;gap:10px}
 }
+
+.kodl{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.kod{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:12px!important;transition:opacity .3s}
+.kod.gone{opacity:.25;pointer-events:none}
+.kimg{all:unset;cursor:zoom-in;width:110px;height:110px;border-radius:10px;overflow:hidden;background:var(--bg3)}
+.kimg img{width:100%;height:100%;object-fit:cover;display:block}
+.kbody{display:grid;gap:6px;align-content:start;min-width:0}.kbody b{font-size:15px}
+.hkb{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:4px}
+.hkb button{all:unset;cursor:pointer;text-align:center;border:1px solid var(--line);border-radius:8px;padding:6px 2px;display:grid;gap:1px}
+.hkb button b{font-size:16px}.hkb button span{font-size:9px;opacity:.65;line-height:1.1}
+.hkb button:hover,.hkb button:focus-visible{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+@media(max-width:760px){.kodl{grid-template-columns:1fr}.kod{grid-template-columns:84px 1fr}.kimg{width:84px;height:84px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>try{const k=localStorage.getItem("corpus-skin");if(k)document.documentElement.dataset.skin=k}catch(e){}</script>
@@ -585,6 +597,7 @@ ${planCard()}
 <a class="kpi" href="#ayt"><span>Son AYT</span><b>${la?f2(exNet(la)):"—"}</b><span>${la?esc(la.name):""}</span> ${la?delta(exNet(la),pa&&exNet(pa)):""}</a>
 <a class="kpi" href="#fetih"><span>Fetih</span><b>${fs.t-fs.d}</b><span>yanlış test bekliyor</span></a>
 </div>
+${kodCard()}
 ${remCard()}
 ${(S.cfg.pending||[]).length?pendCard():""}
 <details class="analiz" ${S.anOpen?"open":""}><summary>Analiz ve grafikler</summary>
@@ -1532,6 +1545,16 @@ const HK=[["K","Bilmiyordum"],["Y","Yanlış yöntem"],["İ","İşlem hatası"],
 const HKC={K:"#b388ff",Y:"#4cc9f0",İ:"#ff9e00",O:"#ffd60a",Z:"#ff4d7d"};
 const hkSel=(attr,val,extra="")=>`<select ${attr} aria-label="Hata kodu" class="hksel" ${extra}><option value="">Kod?</option>${HK.map(([k,l])=>`<option value="${k}" ${val===k?"selected":""}>${k} · ${l}</option>`).join("")}</select>`;
 const hkB=k=>k?`<span class="bdg" style="background:color-mix(in srgb,${HKC[k]} 22%,transparent);color:${HKC[k]}">${k} · ${esc(HK.find(x=>x[0]===k)?.[1]||"")}</span>`:"";
+function kodCard(){
+  const st=S.cfg.fetihStart||"";const L=[];
+  S.exams.filter(e=>(e.date||"")>=st).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).forEach(e=>e.mistakes.forEach((m,i)=>{if(!m.hk&&m.img)L.push({e,m,i})}));
+  if(!L.length)return "";const shown=L.slice(0,S.kodAll?999:6);
+  return `<h2>Kod verilecek yanlışlar <span class="note">· ${L.length}</span></h2><div class="kodl">${shown.map(({e,m,i})=>`<div class="kod card">
+<button type="button" class="kimg" data-zoom="${esc(m.img)}" aria-label="Fotoğrafı büyüt"><img src="/_blob/${esc(m.img)}" alt=""></button>
+<div class="kbody"><div class="src">${esc(e.name)} · ${esc(m.ders)}${m.soruNo?" "+esc(m.soruNo)+". soru":""} · ${m.durum==="Boş"?"Boş":"Yanlış"}</div><b>${esc(m.konu)}</b>
+<div class="hkb">${HK.map(([k,l])=>`<button type="button" data-hkb="${esc(e.id)}|${i}|${k}" title="${esc(l)}"><b>${k}</b><span>${esc(l)}</span></button>`).join("")}</div></div></div>`).join("")}</div>
+${L.length>shown.length?`<button class="btn ghost sm" id="kodAll" style="margin-top:8px">Hepsini göster (${L.length})</button>`:""}`;
+}
 function hkCard(){
   const st=S.cfg.fetihStart||"";const c={};let tot=0,un=0;
   S.exams.filter(e=>(e.date||"")>=st).forEach(e=>e.mistakes.forEach(m=>{const a=+m.adet||1;if(m.hk){c[m.hk]=(c[m.hk]||0)+a;tot+=a}else un+=a}));
@@ -1625,6 +1648,10 @@ addEventListener("hashchange",route);
   db.doc("meta/config").onSnapshot(snap=>{if(snap.exists){S.cfg={series:[],topicStatus:{},...structuredClone(snap.data())};if(S.cfg.skin!=null&&S.cfg.skin!==($("skin").value||"")){const k=S.cfg.skin;if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;try{localStorage.setItem("corpus-skin",k)}catch(e){}}}if(!snap.metadata.fromCache||snap.exists)gotC=true;done()},err=>{});
 })();
 }
+document.addEventListener("click",ev=>{const t=ev.target.closest("[data-hkb],[data-zoom],#kodAll");if(!t)return;
+  if(t.id==="kodAll"){S.kodAll=true;render();return}
+  if(t.dataset.hkb){const[a,b,c]=t.dataset.hkb.split("|");t.closest(".kod")?.classList.add("gone");setHk(a,b,c);return}
+  if(t.dataset.zoom){$("dtitle").textContent="Soru";$("dbody").innerHTML=`<img src="/_blob/${esc(t.dataset.zoom)}" alt="" style="width:100%;border-radius:10px">`;$("dfoot").innerHTML=`<span style="flex:1"></span><button type="button" class="btn ghost" onclick="$('dlg').close()">Kapat</button>`;const d=$("dlg");if(!d.open)d.showModal()}});
 </script>
 </body>
 </html>
