@@ -1499,7 +1499,8 @@ async function setHk(eid,i,v){const e=S.exams.find(x=>x.id===eid);if(!e)return;c
 /* ---------- PLAN & ŞİMDİ NE ÇALIŞAYIM ---------- */
 S.plans=[];S.nowPick=null;
 const PDERS=["Geometri","TYT Matematik","Problem","AYT Matematik","TYT Fizik","AYT Fizik","TYT Kimya","AYT Kimya","TYT Biyoloji","AYT Biyoloji","Branş (2 Bio + 1 Kim)","Sosyal branş","Türkçe / Paragraf","Dil bilgisi","Coğrafya","Deneme","Deneme analizi","Defter tekrarı","Fetih testi","Diğer"];
-const planOf=ds=>S.plans.find(p=>p.date===ds);
+// Plan yoksa (bugün ve sonrası) son planın blokları şablon olur: rutin her gün aynı.
+const planOf=ds=>{const p=S.plans.find(p=>p.date===ds);if(p||ds<todayS())return p;const last=S.plans.filter(p=>p.date<ds&&p.blocks?.length).sort((a,b)=>b.date.localeCompare(a.date))[0];return last?{date:ds,blocks:last.blocks.map(b=>({...b,done:false})),ifthen:last.ifthen||"",auto:true}:undefined};
 const fhOpen=()=>{try{return fhList().reduce((a,e)=>a+e.mistakes.reduce((b,x)=>b+Math.max(0,(+x.adet||1)-fhDone(x)),0),0)}catch(e){return 0}};
 function suggest(){
   const t=todayS();const done=new Set((S.log.find(d=>d.date===t)?.items||[]).map(i=>{const k=ajKey(i);return k>=0?AJD[k][0]:i.d}));
