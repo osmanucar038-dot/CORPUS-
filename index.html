@@ -1403,9 +1403,11 @@ const hxPoly=(cx,cy,R)=>Array.from({length:6},(_,k)=>hxCorner(cx,cy,k,R).map(v=>
 function* hxSpiral(){yield[0,0];for(let rad=1;rad<60;rad++){let q=-rad,r=rad;/* start SW corner */ q=0;r=-rad;const dirs=[[ -1,1],[-1,0],[0,-1],[1,-1],[1,0],[0,1]];/* walk ring */let cq=rad,cr=-rad;for(let side=0;side<6;side++){for(let st=0;st<rad;st++){yield[cq,cr];cq+=[[-1,1],[-1,0],[0,-1],[1,-1],[1,0],[0,1]][side][0];cr+=[[-1,1],[-1,0],[0,-1],[1,-1],[1,0],[0,1]][side][1]}}}}
 function fmLayout(L){
   const key=(q,r)=>q+","+r;const occ=new Map(),blk=new Set();const regs=[];
+  // Her ders bir bölge (Biyoloji, Kimya, ...): tüm denemelerin o dersteki yanlışları bir arada.
   const ordered=[...L].sort((a,b)=>(a.date||"").localeCompare(b.date||"")||(a.no||0)-(b.no||0));
-  for(const e of ordered){
-    const tiles=e.mistakes.flatMap((x,mi)=>Array.from({length:+x.adet||1},(_,k)=>({x,mi,k,on:k<fhDone(x)}))).sort((a,b)=>(a.x.ders||"").localeCompare(b.x.ders||"","tr"));
+  const groups=new Map();
+  for(const e of ordered)e.mistakes.forEach((x,mi)=>{const g=x.ders||"?";if(!groups.has(g))groups.set(g,[]);for(let k=0;k<(+x.adet||1);k++)groups.get(g).push({e,x,mi,k,on:k<fhDone(x)})});
+  for(const [ders,tiles] of groups){
     const N=tiles.length;let placed=null;let rad=0;while(1+3*rad*(rad+1)<N)rad++;
     // Bölgeler birbirine yapışık ve boşluksuz: en çok komşusu olan, merkeze en yakın boş hücreden büyür.
     const dist=(q,r)=>(Math.abs(q)+Math.abs(r)+Math.abs(q+r))/2;
@@ -1420,7 +1422,7 @@ function fmLayout(L){
       placed=got}
     if(!placed)continue;
     const idx=regs.length;placed.forEach(([q,r],i)=>{occ.set(key(q,r),{reg:idx,t:tiles[i]});});
-    regs.push({e,cells:placed,tiles,N});
+    regs.push({ders,cells:placed,tiles,N});
   }
   return{occ,regs,key};
 }
@@ -1433,22 +1435,22 @@ function vFetihMap(m){
   const R=maxD+3;let ocean="",land="",bord="",ban="";
   for(let q=-R;q<=R;q++)for(let r=Math.max(-R,-q-R);r<=Math.min(R,-q+R);r++){if(occ.has(key(q,r)))continue;const[cx,cy]=hxPix(q,r);
     const near=HDIR.some(([dq,dr])=>occ.has(key(q+dq,r+dr)));ocean+=`<polygon points="${hxPoly(cx,cy,HXR-1)}" class="${near?"oc2":"oc"}"/>`}
-  regs.forEach((g,ri)=>{const s=fhStats([g.e]);const full=s.t&&s.d>=s.t;const bc=full?"#3dffb0":"var(--acc)";
+  regs.forEach((g,ri)=>{const s={t:g.tiles.length,d:g.tiles.filter(z=>z.on).length};const full=s.t&&s.d>=s.t;const bc=full?"#3dffb0":"var(--acc)";
     g.cells.forEach(([q,r])=>{const o=occ.get(key(q,r));const z=o.t;const[cx,cy]=hxPix(q,r);const dc=DCOL[z.x.ders]||"#9aa6b4";
-      land+=`<g class="tl${z.on?" on":""}" data-fh="${esc(g.e.id)}|${z.mi}|${z.k}" style="--dc:${dc}"><polygon points="${hxPoly(cx,cy,HXR)}"/><text x="${cx.toFixed(1)}" y="${(cy+4).toFixed(1)}">${esc((z.x.ders||"?").slice(0,3))}</text><title>${esc(z.x.ders+" · "+z.x.konu+(z.on?" · fethedildi":" · test bekliyor"))}</title></g>`;
+      land+=`<g class="tl${z.on?" on":""}" data-fh="${esc(z.e.id)}|${z.mi}|${z.k}" style="--dc:${dc}"><polygon points="${hxPoly(cx,cy,HXR)}"/><text x="${cx.toFixed(1)}" y="${(cy+4).toFixed(1)}">${esc((z.x.ders||"?").slice(0,3))}</text><title>${esc((z.e.kind==="BRANS"?(ser(z.e.series)?.label||"")+" "+(z.e.no??""):z.e.name)+" · "+z.x.konu+(z.on?" · fethedildi":" · test bekliyor"))}</title></g>`;
       HDIR.forEach(([dq,dr],di)=>{const nb=occ.get(key(q+dq,r+dr));if(nb&&nb.reg===ri)return;const[a,b]=HEDGE[di];const p1=hxCorner(cx,cy,a),p2=hxCorner(cx,cy,b);bord+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="${bc}"/>`});
     });
     let sx=0,sy=0;g.cells.forEach(([q,r])=>{const[x,y]=hxPix(q,r);sx+=x;sy+=y});sx/=g.cells.length;sy/=g.cells.length;
     const top=Math.min(...g.cells.map(([q,r])=>hxPix(q,r)[1]));
-    const name=g.e.kind==="BRANS"?(ser(g.e.series)?.label||"")+" "+(g.e.no??g.e.name):g.e.name;const txt=`${name} · ${full?"✓":s.d+"/"+s.t}`;
+    const name=g.ders;const txt=`${name} · ${full?"✓":s.d+"/"+s.t}`;
     const wdt=txt.length*6.6+18;
     ban+=`<g class="ban${full?" full":""}" data-bx="${sx.toFixed(1)}" data-by="${(top-HXR-2).toFixed(1)}" transform="translate(${sx.toFixed(1)} ${(top-HXR-2).toFixed(1)})"><rect x="${(-wdt/2).toFixed(1)}" y="-11" width="${wdt.toFixed(1)}" height="20" rx="10"/><rect class="bp" x="${(-wdt/2+8).toFixed(1)}" y="6" width="${((wdt-16)*(s.t?s.d/s.t:0)).toFixed(1)}" height="2" rx="1"/><text class="bn" y="3">${esc(txt)}</text></g>`;
   });
   const ext=(R+1)*HXR*2;
   m.innerHTML=`<div class="sp fm" id="fms"><svg width="0" height="0" style="position:absolute"><defs><radialGradient id="tg" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient><linearGradient id="fhg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="#3dffb0"/></linearGradient></defs></svg>
 <div class="fmhud"><p class="fhey">Fetih haritası</p><b class="fmbig">${d}<span>/${t}</span></b><div class="fhbar"><i style="width:${P*100}%"></i></div>
-<p class="note" style="margin:8px 0 0">%${Math.round(P*100)} fethedildi · ${regs.filter(g=>{const s=fhStats([g.e]);return s.t&&s.d>=s.t}).length} bölge tamam · ${w} test son 7 günde</p>
-<p class="note fmdesc" style="margin:6px 0 10px">Her bölge bir deneme, her altıgen bir yanlış. Testi çözünce altıgene dokun. ${fd(S.cfg.fetihStart||"")} sonrası denemeler.</p>
+<p class="note" style="margin:8px 0 0">%${Math.round(P*100)} fethedildi · ${regs.filter(g=>g.tiles.every(z=>z.on)).length} bölge tamam · ${w} test son 7 günde</p>
+<p class="note fmdesc" style="margin:6px 0 10px">Her bölge bir ders, her altıgen bir yanlış. Testi çözünce altıgene dokun. ${fd(S.cfg.fetihStart||"")} sonrası denemeler.</p>
 <div style="display:flex;gap:6px;flex-wrap:wrap"><div class="seg">${[["genel","Genel"],["brans","Branş"],["hepsi","Hepsi"]].map(([v,l])=>`<button data-fhs="${v}" aria-pressed="${S.fh.src===v}">${l}</button>`).join("")}</div><div class="seg"><button data-fhm="map" aria-pressed="true">Harita</button><button data-fhm="list">Liste</button></div><div class="seg"><button id="fhRap">Rapor</button></div></div></div>
 ${regs.length?"":`<div class="fmempty"><b>Harita henüz boş</b><p>${fd(S.cfg.fetihStart||todayS())} ve sonrasında çözdüğün ilk deneme eklenince burada ilk bölge belirir.</p></div>`}
 <div class="fmzoom seg"><button id="fmLbl" aria-pressed="${S.fh.lbl!==false}">Adlar</button><button id="fmOut" aria-label="Uzaklaş">−</button><button id="fmFit" aria-label="Sığdır">⤢</button><button id="fmIn" aria-label="Yakınlaş">+</button></div>
