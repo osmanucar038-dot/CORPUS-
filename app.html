@@ -23,8 +23,8 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate button{font:inherit;font-size:17px;font-weight:700;padding:14px;border-radius:12px;border:0;cursor:pointer}
 #agIn{background:#22d3ee;color:#04121c}#agUp{background:transparent;color:#9fb4d0;border:1px solid #ffffff22!important}
 </style>
-<script src="supabase.js?v=1797846734"></script>
-<script src="shim.js?v=1797846734"></script>
+<script src="supabase.js?v=1797851688"></script>
+<script src="shim.js?v=1797851688"></script>
 <title>CORPUS — YKS konsolu</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -422,6 +422,33 @@ select.hksel{min-height:34px;font-size:13px;padding:4px 6px;max-width:150px}
 @media(max-width:1100px){nav{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}nav::-webkit-scrollbar{display:none}nav a{flex:none}.logo{flex:1}}@media(max-width:760px){.sync{display:none}}
 @media(max-width:600px){table{font-size:13px}.kpi b{font-size:32px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* --- sade gezinme --- */
+nav a .ni{font-style:normal;display:none;font-size:18px;line-height:1}
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.subnav a,.subsel{padding:8px 14px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+.subnav a[aria-current=page]{background:var(--acc);color:#04121c;border-color:var(--acc)}
+.subsel select{display:inline-block!important}
+.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+a.kpi{text-decoration:none;color:inherit}
+details.analiz{margin-top:24px}
+details.analiz>summary{cursor:pointer;list-style:none;padding:14px 16px;border:1px solid var(--line);border-radius:12px;font-weight:700;display:flex;justify-content:space-between}
+details.analiz>summary::after{content:"▾";opacity:.6}details.analiz[open]>summary::after{content:"▴"}
+details.analiz>summary::-webkit-details-marker{display:none}
+.addm{display:grid;gap:10px}
+.addm button{all:unset;cursor:pointer;display:grid;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:12px}
+.addm button:hover,.addm button:focus-visible{border-color:var(--acc)}
+.addm b{font-size:16px}.addm span{font-size:13px;opacity:.7}
+.plan .plb{min-height:44px}
+@media(max-width:760px){
+  nav{position:fixed!important;left:0;right:0;bottom:0;z-index:60;order:0!important;display:flex!important;justify-content:space-around;gap:0!important;padding:6px 4px calc(6px + env(safe-area-inset-bottom))!important;background:color-mix(in srgb,var(--bg,#050b18) 92%,transparent)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);-webkit-mask-image:none!important;overflow:visible!important}
+  nav a{flex:1 1 0!important;flex-direction:column;gap:3px;justify-content:center;font-size:11px!important;padding:6px 2px!important;min-height:48px;border-radius:10px}
+  nav a .ni{display:block}
+  main{padding-bottom:96px!important}
+  .kpis.k3{gap:8px}.kpis.k3 .kpi b{font-size:24px}
+  .plb{display:grid!important;grid-template-columns:24px 1fr;column-gap:12px;row-gap:2px;align-items:start;padding:10px 12px!important}.plb input{grid-row:span 2;margin-top:2px}.plb b{font-size:15px}.plb span{font-size:13px;grid-column:2}
+  .plan .plh{flex-wrap:wrap;gap:10px}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>try{const k=localStorage.getItem("corpus-skin");if(k)document.documentElement.dataset.skin=k}catch(e){}</script>
@@ -430,11 +457,11 @@ select.hksel{min-height:34px;font-size:13px;padding:4px 6px;max-width:150px}
 <header><div class="bar">
 <div class="logo"><i></i>CORPUS</div>
 <nav id="nav">
-<a href="#panel">Panel</a><a href="#tyt">TYT Genel</a><a href="#brans">TYT Branş</a><a href="#ayt">AYT</a><a href="#konular">Konular</a><a href="#harita">Konu Haritası</a><a href="#uzay">Uzay</a><a href="#ajanda">Ajanda</a><a href="#defter">Defter</a><a href="#fetih">Fetih</a>
+<a href="#panel" data-g="panel"><i class="ni">◉</i>Bugün</a><a href="#tyt" data-g="tyt"><i class="ni">▤</i>Denemeler</a><a href="#konular" data-g="konular"><i class="ni">◈</i>Konular</a><a href="#fetih" data-g="fetih"><i class="ni">⬢</i>Fetih</a><a href="#ajanda" data-g="ajanda"><i class="ni">▦</i>Ajanda</a><a href="#defter" data-g="more" class="morelink"><i class="ni">⋯</i>Daha</a>
 </nav>
-<select class="skinsel" id="skin" aria-label="Görünüm"><option value="">Klasik</option><option value="terminal">Terminal</option><option value="hud">Kokpit</option><option value="brutal">Brutal</option><option value="vapor">Vapor</option></select>
+<select class="skinsel" id="skin" aria-label="Görünüm" hidden><option value="">Klasik</option><option value="terminal">Terminal</option><option value="hud">Kokpit</option><option value="brutal">Brutal</option><option value="vapor">Vapor</option></select>
 <span class="sync" id="sync">Bağlanıyor…</span>
-<button class="btn pri" id="newBtn">+ Deneme</button>
+<button class="btn pri" id="addBtn">+ Ekle</button>
 </div></header>
 <main id="main"><p class="empty">Veriler yükleniyor…</p></main>
 
@@ -531,10 +558,14 @@ function lineChart(svg,series,max){
 /* ---------- views ---------- */
 function render(){
   charts.splice(0).forEach(r=>r.disconnect());
-  document.querySelectorAll("#nav a").forEach(a=>{if(a.hash==="#"+S.view)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  const GRP={tyt:"tyt",brans:"tyt",ayt:"tyt",konular:"konular",harita:"konular",defter:"more",uzay:"more"};const g=GRP[S.view]||S.view;
+  document.querySelectorAll("#nav a").forEach(a=>{if(a.dataset.g===g)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(!S.ready)return;
   const m=$("main");m.classList.toggle("full",S.view==="uzay"||S.view==="fetih");m.classList.toggle("fmfull",S.view==="fetih"&&S.fm.mode==="map");
   ({panel:vPanel,tyt:vTYT,brans:vBrans,ayt:vAYT,konular:vKonu,harita:vMap,uzay:vSpace,ajanda:vAjanda,defter:vDefter,fetih:vFetih}[S.view]||vPanel)(m);
+  const SUB={tyt:[["tyt","TYT Genel"],["brans","TYT Branş"],["ayt","AYT"]],konular:[["konular","Kayıp özeti"],["harita","Konu durumu"]],more:[["defter","Yanlış defteri"],["uzay","Uzay"],["ayar","Görünüm"]]}[g];
+  if(SUB)m.insertAdjacentHTML("afterbegin",`<div class="subnav">${SUB.map(([h,l])=>h==="ayar"?`<label class="subsel">Görünüm <span id="skinSlot"></span></label>`:`<a href="#${h}" ${h===S.view?'aria-current="page"':""}>${l}</a>`).join("")}</div>`);
+  const sl=document.getElementById("skinSlot");if(sl){const k=$("skin");k.hidden=false;sl.appendChild(k)}else{const k=$("skin");if(k.parentNode!==document.querySelector("header .bar")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}
 }
 
 function vPanel(m){
@@ -544,31 +575,36 @@ function vPanel(m){
   const W=warnings();
   const lead=lt?`Son TYT ${f2(exNet(lt))} net${pt?`, öncekinden ${exNet(lt)>=exNet(pt)?f2(exNet(lt)-exNet(pt))+" yukarı":f2(exNet(pt)-exNet(lt))+" aşağı"}`:""}`:"Henüz TYT yok";
   const top=tg[0];
-  m.innerHTML=`<h1>${esc(lead)}</h1>
-<p class="sub">${top?`En çok kaybettiren grup: ${esc(top.grup)} (${top.tot} soru). `:""}${S.exams.length} deneme kayıtlı.</p>
-<div class="kpis">
-<div class="kpi hot"><span>Son TYT genel</span><b>${lt?f2(exNet(lt)):"—"}</b><span>${lt?esc(lt.name)+" · "+fd(lt.date):""}</span> ${lt?delta(exNet(lt),pt&&exNet(pt)):""}</div>
-<div class="kpi"><span>TYT genel ortalama</span><b>${T.length?f2(T.reduce((a,e)=>a+exNet(e),0)/T.length):"—"}</b><span>${T.length} deneme / 120 soru</span></div>
-<div class="kpi"><span>Son AYT</span><b>${la?f2(exNet(la)):"—"}</b><span>${la?esc(la.name)+" · ort. "+f2(A.reduce((a,e)=>a+exNet(e),0)/A.length):""}</span> ${la?delta(exNet(la),pa&&exNet(pa)):""}</div>
-<div class="kpi"><span>TYT birleşik eksik</span><b>${tytMiss}</b><span>genel + branş, soru</span></div>
-<div class="kpi"><span>AYT bilinmeyen konu</span><b>${aytU}</b><span>${aytMiss} AYT eksiğinin içinde</span></div>
-</div>
+  const fs=fhStats(fhList());const pl=planOf(todayS());const left=(pl?.blocks||[]).filter(b=>!b.done).length;
+  const dname=new Date().toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"});
+  m.innerHTML=`<h1>Bugün</h1>
+<p class="sub">${esc(dname)}${pl?.blocks?.length?` · ${left?left+" ders kaldı":"plan tamam"}`:""}</p>
 ${planCard()}
+<div class="kpis k3">
+<a class="kpi hot" href="#tyt"><span>Son TYT</span><b>${lt?f2(exNet(lt)):"—"}</b><span>${lt?esc(lt.name):""}</span> ${lt?delta(exNet(lt),pt&&exNet(pt)):""}</a>
+<a class="kpi" href="#ayt"><span>Son AYT</span><b>${la?f2(exNet(la)):"—"}</b><span>${la?esc(la.name):""}</span> ${la?delta(exNet(la),pa&&exNet(pa)):""}</a>
+<a class="kpi" href="#fetih"><span>Fetih</span><b>${fs.t-fs.d}</b><span>yanlış test bekliyor</span></a>
+</div>
 ${remCard()}
-<div class="grid3">${enerjiCard()}${defterCard()}${fetihCard()}${hkCard()}</div>
-${pendCard()}
+${(S.cfg.pending||[]).length?pendCard():""}
+<details class="analiz" ${S.anOpen?"open":""}><summary>Analiz ve grafikler</summary>
+<p class="sub" style="margin-top:10px">${top?`En çok kaybettiren grup: ${esc(top.grup)} (${top.tot} soru). `:""}${S.exams.length} deneme kayıtlı. TYT birleşik eksik ${tytMiss}, AYT bilinmeyen konu ${aytU}.</p>
+<div class="grid3">${enerjiCard()}${defterCard()}${hkCard()}</div>
 <h2>Kayıplar nereden geliyor</h2><div class="grid2">${lossCard("TYT",tg)}${lossCard("AYT",ag)}</div>
 ${W.length?`<h2>Kontrol edilmesi gerekenler</h2><div class="warn">${W.length} tutarsızlık bulundu. Satıra tıklayıp denemeyi düzeltebilirsin.<ul>${W.map(x=>`<li><button data-open="${esc(x.id)}">${esc(x.t)}</button></li>`).join("")}</ul></div>`:""}
-<h2>Net gidişatı</h2>
+${S.anOpen?`<h2>Net gidişatı</h2>
 <div class="grid2">
 <div class="card"><h3>TYT genel (120)</h3><svg class="chart" id="cT"></svg></div>
 <div class="card"><h3>AYT sayısal (80)</h3><svg class="chart" id="cA"></svg></div>
-</div>
+</div>`:""}
 <h2>Branş serileri</h2>
 <div class="series">${S.cfg.series.map(s=>serCard(s)).join("")}</div>
 <h2>TYT'de en çok kaybettiren 10 konu grubu</h2>
 <div class="card">${tg.slice(0,10).map(g=>hbar(g,tg[0].tot)).join("")||'<p class="empty">Kayıt yok.</p>'}
-<p class="note">Kırmızı yanlış, sarı boş, mor bilinmeyen konu. Genel ve branş denemeler birlikte.</p></div>`;
+<p class="note">Kırmızı yanlış, sarı boş, mor bilinmeyen konu. Genel ve branş denemeler birlikte.</p></div>
+</details>`;
+  m.querySelector(".analiz").addEventListener("toggle",e=>{if(S.anOpen!==e.target.open){S.anOpen=e.target.open;if(S.anOpen)render()}});
+  if(!S.anOpen)return;
   const cs=getComputedStyle(document.documentElement);
   lineChart($("cT"),[{c:cs.getPropertyValue("--c1").trim(),pts:T.map(e=>({v:exNet(e),l:e.name,s:fd(e.date).slice(0,-5)}))}]);
   lineChart($("cA"),[{c:cs.getPropertyValue("--c2").trim(),pts:A.map(e=>({v:exNet(e),l:e.name,s:fd(e.date).slice(0,-5)}))}]);
@@ -601,7 +637,7 @@ ${L.sort((a,b)=>b.tot-a.tot).map(g=>{const k=tk(sc,g.ders,g.grup),i=sidx(g.t);re
 }
 function remCard(){
   const R=(S.cfg.reminders||[]).map((r,i)=>({...r,i})).sort((a,b)=>(a.at||"").localeCompare(b.at||""));
-  const act=R.filter(r=>!r.done),old=R.filter(r=>r.done);
+  const act=R.filter(r=>!r.done),old=R.filter(r=>r.done);if(!act.length)return "";
   const now=new Date();const rel=at=>{const d=new Date(at);const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate());const dd=Math.round((day(d)-day(now))/864e5);const t=d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});return (dd===0?"Bugün":dd===1?"Yarın":dd===-1?"Dün":fd(at.slice(0,10)))+" "+t};
   const row=(r,done)=>`<div class="mrow rem${done?" done":""}${!done&&new Date(r.at)<now?" late":""}"><div><b>${esc(r.text)}</b><div class="src">${rel(r.at)}${!done&&new Date(r.at)<now?" · zamanı geçti":""}</div></div>${done?`<button class="btn sm ghost" data-rundo="${r.i}">Geri al</button>`:`<button class="btn sm ghost" data-rdone="${r.i}">Tamamlandı</button>`}</div>`;
   return `<h2>Hatırlatmalar</h2><div class="card">${act.length?act.map(r=>row(r)).join(""):'<p class="empty" style="padding:4px 0">Bekleyen hatırlatma yok.</p>'}
@@ -843,7 +879,7 @@ async function saveCfg(patch){try{await S.db.doc("meta/config").set({...S.cfg,..
 
 /* ---------- global events ---------- */
 document.addEventListener("click",ev=>{
-  const t=ev.target.closest("[data-rdone],[data-rundo],[data-tadd],[data-open],[data-ser],[data-chip],[data-scope],[data-padd],[data-pdel],#pAddBtn,#newBtn,#addBr,#addSer,#editSer");if(!t)return;
+  const t=ev.target.closest("[data-rdone],[data-rundo],[data-tadd],[data-open],[data-ser],[data-chip],[data-scope],[data-padd],[data-pdel],#pAddBtn,#newBtn,#addBtn,#addBr,#addSer,#editSer");if(!t)return;
   const P=S.cfg.pending||[];
   if(t.dataset.rdone!=null||t.dataset.rundo!=null){const i=+(t.dataset.rdone??t.dataset.rundo);const R=[...(S.cfg.reminders||[])];R[i]={...R[i],done:t.dataset.rdone!=null};saveCfg({reminders:R});return}
   if(t.dataset.tadd!=null){const inp=document.querySelector(`[data-tnew="${CSS.escape(t.dataset.tadd)}"]`);const v=inp?.value.trim();if(!v)return;const k=tk(S.kScope,t.dataset.tadd,v);saveCfg({topics:{...(S.cfg.topics||{}),[k]:{s:"Bilmiyorum",u:new Date().toISOString().slice(0,10)}}});return}
@@ -854,6 +890,7 @@ document.addEventListener("click",ev=>{
   else if(t.dataset.ser){S.brans=t.dataset.ser;location.hash="brans"}
   else if(t.dataset.chip){S.brans=t.dataset.chip;render()}
   else if(t.dataset.scope){S.kScope=t.dataset.scope;S.kDers="";render()}
+  else if(t.id==="addBtn"){addMenu();return}
   else if(t.id==="newBtn"){if(!S.db){toast("Veritabanı bağlı değil");return}const k=S.view==="ayt"?"AYT":S.view==="brans"?"BRANS":"TYT";openExam(null);ED.isNew=true;setKind(k,S.brans);drawEd()}
   else if(t.id==="addBr"){openExam(null);setKind("BRANS",S.brans);drawEd()}
   else if(t.id==="addSer")openSeries();
@@ -1516,6 +1553,21 @@ function suggest(){
   const map={"Geometri":"Geometri","AYT Matematik":"AYT Matematik","Problem":"TYT Matematik","TYT Fizik":"TYT Fizik","AYT Fizik":"AYT Fizik","AYT Kimya":"AYT Kimya","AYT Biyoloji":"AYT Biyoloji","TYT Matematik":"TYT Matematik","Coğrafya":"Sosyal","Sosyal branş":"Sosyal","Dil bilgisi":"Türkçe","Türkçe / Paragraf":"Türkçe","Branş (2 Bio + 1 Kim)":"TYT Biyoloji"};
   const pl=planOf(t);const pd=new Set((pl?.blocks||[]).filter(b=>b.done).map(b=>b.ders));
   return L.filter(([d,why])=>(d!=="Defter tekrarı"||due)&&(d!=="Fetih testi"||fhOpen())&&!pd.has(d)&&!done.has(map[d]));
+}
+function addMenu(){
+  $("dtitle").textContent="Ne eklemek istiyorsun?";
+  $("dbody").innerHTML=`<div class="addm">
+<button type="button" data-am="ex"><b>Deneme sonucu</b><span>TYT, AYT ya da branş. İstersen fotoğrafları bana at, ben işlerim.</span></button>
+<button type="button" data-am="aj"><b>Bugünün ajandası</b><span>Soru sayıları ve çalışma süresi.</span></button>
+<button type="button" data-am="pl"><b>Bugünün planı</b><span>Dersleri ve sırayı değiştir.</span></button>
+<button type="button" data-am="pt"><b>Yarının planı</b><span>Akşam yaz, sabah düşünme.</span></button></div>`;
+  $("dfoot").innerHTML=`<span style="flex:1"></span><button type="button" class="btn ghost" id="amX">Vazgeç</button>`;
+  const d=$("dlg");if(!d.open)d.showModal();
+  $("amX").onclick=()=>d.close();
+  $("dbody").querySelectorAll("[data-am]").forEach(b=>b.onclick=()=>{const k=b.dataset.am;d.close();
+    if(k==="ex"){$("newBtn")?.click()||(openExam(null),ED.isNew=true,setKind(S.view==="ayt"?"AYT":S.view==="brans"?"BRANS":"TYT",S.brans),drawEd())}
+    else if(k==="aj"){location.hash="ajanda";setTimeout(()=>ajOpen(null),60)}
+    else if(k==="pl")planEdit(todayS());else planEdit(addDays(todayS(),1))});
 }
 function planCard(){
   const t=todayS();const p=planOf(t);const tm=planOf(addDays(t,1));const h=new Date().getHours();
