@@ -23,8 +23,8 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate button{font:inherit;font-size:17px;font-weight:700;padding:14px;border-radius:12px;border:0;cursor:pointer}
 #agIn{background:#22d3ee;color:#04121c}#agUp{background:transparent;color:#9fb4d0;border:1px solid #ffffff22!important}
 </style>
-<script src="supabase.js?v=1797855253"></script>
-<script src="shim.js?v=1797855253"></script>
+<script src="supabase.js?v=1797855297"></script>
+<script src="shim.js?v=1797855297"></script>
 <title>CORPUS — YKS konsolu</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -469,6 +469,11 @@ details.analiz>summary::-webkit-details-marker{display:none}
 .kbig img{width:100%;max-height:58vh;object-fit:contain;display:block}
 @media(max-width:760px){.kbig img{max-height:42vh}.kodx h2{font-size:14px}}
 .hkb.big{margin-top:12px;gap:8px}.hkb.big button{padding:12px 4px;border-radius:12px}.hkb.big button b{font-size:22px}.hkb.big button span{font-size:11px}
+.hkl{display:grid;gap:8px;margin-top:8px}
+.hkl button{all:unset;cursor:pointer;display:grid;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.hkl button b{font-size:16px}.hkl button span{font-size:13px;opacity:.7}
+.hkl button:hover,.hkl button:focus-visible{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+@media(min-width:900px){.hkl{grid-template-columns:repeat(5,1fr)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>try{const k=localStorage.getItem("corpus-skin");if(k)document.documentElement.dataset.skin=k}catch(e){}</script>
@@ -1554,6 +1559,7 @@ const HK=[["K","Bilmiyordum"],["Y","Yanlış yöntem"],["İ","İşlem hatası"],
 const HKC={K:"#b388ff",Y:"#4cc9f0",İ:"#ff9e00",O:"#ffd60a",Z:"#ff4d7d"};
 const hkSel=(attr,val,extra="")=>`<select ${attr} aria-label="Hata kodu" class="hksel" ${extra}><option value="">Kod?</option>${HK.map(([k,l])=>`<option value="${k}" ${val===k?"selected":""}>${k} · ${l}</option>`).join("")}</select>`;
 const hkB=k=>k?`<span class="bdg" style="background:color-mix(in srgb,${HKC[k]} 22%,transparent);color:${HKC[k]}">${k} · ${esc(HK.find(x=>x[0]===k)?.[1]||"")}</span>`:"";
+const HKD={K:"Konuyu ya da kuralı bilmiyordum.",Y:"Konuyu biliyordum ama çözüm yolunu bulamadım.",İ:"Yol doğruydu, hesapta ya da işarette hata yaptım.",O:"Soruyu yanlış okudum: değildir, birim, ne sorulduğu.",Z:"Vaktim kalmadı, soruya bakamadım."};
 const kodList=()=>{const st=S.cfg.fetihStart||"";const L=[];S.exams.filter(e=>(e.date||"")>=st).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).forEach(e=>e.mistakes.forEach((m,i)=>{if(!m.hk&&m.img)L.push({e,m,i,k:e.id+"|"+i})}));return L};
 function kodBanner(){const L=kodList();if(!L.length)return "";const ex=[...new Set(L.map(x=>x.e.name))];
   return `<a class="kodban" href="#kodla"><b>${L.length} soru kod bekliyor</b><span>${esc(ex.join(", "))}</span><i>Kodla →</i></a>`}
@@ -1566,7 +1572,8 @@ function vKodla(m){
 <div class="src">${esc(e.name)} · ${esc(x.ders)}${x.soruNo?" "+esc(x.soruNo)+". soru":""} · ${x.durum==="Boş"?"Boş":"Yanlış"}</div>
 <h2 style="margin:4px 0 10px">${esc(x.konu)}</h2>
 <button type="button" class="kbig" data-zoom="${esc(x.img)}" aria-label="Fotoğrafı büyüt"><img src="/_blob/${esc(x.img)}" alt=""></button>
-<div class="hkb big">${HK.map(([c,l])=>`<button type="button" data-hkb="${esc(e.id)}|${i}|${c}"><b>${c}</b><span>${esc(l)}</span></button>`).join("")}</div>
+<p class="note" style="margin:12px 0 0">Bu soruyu neden kaçırdın?</p>
+<div class="hkl">${HK.map(([c,l])=>`<button type="button" data-hkb="${esc(e.id)}|${i}|${c}"><b>${esc(l)}</b><span>${esc(HKD[c])}</span></button>`).join("")}</div>
 <button type="button" class="btn ghost sm" data-kskip="${esc(k)}" style="margin-top:10px">Sonra (atla)</button></div>`;
 }
 function kodCard(){
