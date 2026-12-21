@@ -37,7 +37,9 @@ const db={
 // Görseller: blobs tablosu, sıkıştırılmış JPEG
 const blobURL=new Map();
 async function toJpeg(f){const img=await createImageBitmap(f);const s=Math.min(1,1600/Math.max(img.width,img.height));const cv=document.createElement("canvas");cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);return cv.toDataURL("image/jpeg",.82)}
-const assets={async upload(f){const u=await toJpeg(f);const id="b"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);const{error}=await sb.from("blobs").insert({id,mime:"image/jpeg",b64:u.split(",")[1]});if(error)throw error;blobURL.set(id,u);return{id}}};
+const assets={async upload(f){const u=await toJpeg(f);const id="b"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);const{error}=await sb.from("blobs").insert({id,mime:"image/jpeg",b64:u.split(",")[1]});if(error)throw error;blobURL.set(id,u);return{id}},
+ async put(id,mime,b64){const{error}=await sb.from("blobs").upsert({id,mime,b64});if(error)throw error;blobURL.set(id,`data:${mime};base64,${b64}`);return{id}},
+ async get(id){const{data}=await sb.from("blobs").select("mime,b64").eq("id",id).maybeSingle();return data||null}};
 async function blobSrc(id){if(blobURL.has(id))return blobURL.get(id);const{data}=await sb.from("blobs").select("mime,b64").eq("id",id).maybeSingle();const u=data?`data:${data.mime};base64,${data.b64}`:"";blobURL.set(id,u);return u}
 new MutationObserver(()=>{document.querySelectorAll('img[src^="/_blob/"]').forEach(async im=>{const id=im.getAttribute("src").slice(7);im.removeAttribute("src");im.dataset.blob=id;const u=await blobSrc(id);if(u)im.src=u})}).observe(document.documentElement,{subtree:true,childList:true});
 // Giriş

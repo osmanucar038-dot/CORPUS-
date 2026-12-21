@@ -23,8 +23,8 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate button{font:inherit;font-size:17px;font-weight:700;padding:14px;border-radius:12px;border:0;cursor:pointer}
 #agIn{background:#22d3ee;color:#04121c}#agUp{background:transparent;color:#9fb4d0;border:1px solid #ffffff22!important}
 </style>
-<script src="supabase.js?v=1797882493"></script>
-<script src="shim.js?v=1797882493"></script>
+<script src="supabase.js?v=1797884854"></script>
+<script src="shim.js?v=1797884854"></script>
 <title>CORPUS — YKS konsolu</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -617,7 +617,7 @@ function vPanel(m){
   const top=tg[0];
   const fs=fhStats(fhList());const pl=planOf(todayS());const left=(pl?.blocks||[]).filter(b=>!b.done).length;
   const dname=new Date().toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"});
-  m.innerHTML=`<h1>Bugün</h1>
+  m.innerHTML=`<div style="float:right"><button type="button" class="btn ghost" id="yeniUI">Yeni tasarımı dene</button></div><h1>Bugün</h1>
 <p class="sub">${esc(dname)}${pl?.blocks?.length?` · ${left?left+" ders kaldı":"plan tamam"}`:""}</p>
 ${planCard()}
 <div class="kpis k3">
@@ -1521,6 +1521,7 @@ function fhReport(){const L=fhList();const wk=addDays(todayS(),-7);const lines=[
   const txt=lines.join("\n");navigator.clipboard?.writeText(txt).then(()=>toast("Rapor kopyalandı"),()=>{$("dtitle").textContent="Koça rapor";$("dbody").innerHTML=`<textarea rows="16" style="width:100%">${esc(txt)}</textarea>`;$("dfoot").innerHTML=`<button type="button" class="btn pri" id="fhC2">Kapat</button>`;$("dlg").showModal();$("fhC2").onclick=()=>$("dlg").close()})}
 
 /* ---------- olaylar ---------- */
+document.addEventListener("click",ev=>{if(ev.target.closest("#yeniUI")){try{localStorage.setItem("corpus-ui","yeni")}catch(e){}location.href="yeni.html?v="+Date.now()}});
 document.addEventListener("click",ev=>{
   const t=ev.target.closest("button");if(!t)return;
   if(t.dataset.en){setEnerji(+t.dataset.en);return}
