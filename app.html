@@ -23,8 +23,8 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate button{font:inherit;font-size:17px;font-weight:700;padding:14px;border-radius:12px;border:0;cursor:pointer}
 #agIn{background:#22d3ee;color:#04121c}#agUp{background:transparent;color:#9fb4d0;border:1px solid #ffffff22!important}
 </style>
-<script src="supabase.js?v=1797855428"></script>
-<script src="shim.js?v=1797855428"></script>
+<script src="supabase.js?v=1797873307"></script>
+<script src="shim.js?v=1797873307"></script>
 <title>CORPUS — YKS konsolu</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -474,6 +474,20 @@ details.analiz>summary::-webkit-details-marker{display:none}
 .hkl button b{font-size:16px}.hkl button span{font-size:13px;opacity:.7}
 .hkl button:hover,.hkl button:focus-visible{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
 @media(min-width:900px){.hkl{grid-template-columns:repeat(5,1fr)}}
+#pen{position:fixed;inset:0;z-index:9999;background:#0b111b;display:flex;flex-direction:column}
+#pen .pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg2);border-bottom:1px solid var(--line)}
+#pen .pt{flex:1;min-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pen .pg{display:flex;gap:6px;align-items:center}
+#pen .pc{width:30px;height:30px;border-radius:50%;background:var(--c);border:2px solid #fff3;padding:0;cursor:pointer}
+#pen .pc.on{border-color:#fff;box-shadow:0 0 0 2px var(--ac,#4cc9f0)}
+#pen .btn.on{background:var(--ac,#4cc9f0);color:#000}
+#pen .pst{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+#pen .ppg{position:relative;max-width:900px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden}
+#pen .ppg img{width:100%;display:block;user-select:none;-webkit-user-select:none;pointer-events:none}
+#pen .pex{aspect-ratio:1/0.9;background:repeating-linear-gradient(#fff 0 31px,#e5e9f0 31px 32px)}
+#pen canvas{position:absolute;left:0;top:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.czw{position:relative;width:100%}.czw>img{width:100%;display:block}.czx{aspect-ratio:1/0.9;background:#fff}.czw .czo{position:absolute;inset:0;width:100%;height:100%}
+.dqi .czw{align-self:flex-start}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>try{const k=localStorage.getItem("corpus-skin");if(k)document.documentElement.dataset.skin=k}catch(e){}</script>
@@ -864,7 +878,7 @@ async function saveEd(){
   }
   const out={...(e.ignoreMissCheck?{ignoreMissCheck:true}:{}),kind:e.kind,series:e.series||"",publisher:e.publisher||"",name:e.name,date:e.date||"",note:e.note||"",
     scores:e.scores.filter(s=>s.ders).map(s=>({ders:s.ders,soru:+s.soru||0,d:+s.d||0,y:+s.y||0,b:+s.b||0})),
-    mistakes:e.mistakes.filter(m=>m.grup||m.konu).map(m=>({ders:m.ders,grup:m.grup||m.konu,konu:m.konu||m.grup,tip:m.tip||"",durum:m.durum||"Yanlış",adet:+m.adet||1,calisma:m.calisma||CAL[0],...(m.hk?{hk:m.hk}:{}),...(m.testler?{testler:m.testler}:{})})),
+    mistakes:e.mistakes.filter(m=>m.grup||m.konu).map(m=>({...m,ders:m.ders,grup:m.grup||m.konu,konu:m.konu||m.grup,tip:m.tip||"",durum:m.durum||"Yanlış",adet:+m.adet||1,calisma:m.calisma||CAL[0],...(m.hk?{hk:m.hk}:{}),...(m.testler?{testler:m.testler}:{})})),
     updatedBy:"konsol",updatedAt:new Date().toISOString()};
   if(e.kind==="BRANS")out.no=+e.no;
   let id=e.id;
@@ -1324,13 +1338,13 @@ function vDefter(m){
   const due=dfDue();const all=[...S.defter].sort((a,b)=>(b.created||"").localeCompare(a.created||""));
   const ders=[...new Set(all.map(q=>q.ders).filter(Boolean))];
   const list=all.filter(q=>!S.df.ders||q.ders===S.df.ders);
-  const card=(q,rev)=>`<div class="dq${q.done?" ok":""}"><div class="dqi">${q.img?`<img src="/_blob/${esc(q.img)}" alt="Soru görseli" loading="lazy">`:`<span class="note">Görsel yok</span>`}</div>
+  const card=(q,rev)=>`<div class="dq${q.done?" ok":""}"><div class="dqi">${dfShot(q)}</div>
 <div class="dqb"><div class="dqh"><b>${esc(q.konu||"Konu yok")}</b><span>${hkB(q.hk)} ${bdg(q.durum||"Yanlış")}</span></div>
 <div class="note">${esc([q.sinav,q.ders,q.unite].filter(Boolean).join(" · "))}${q.sinif?" · "+esc(q.sinif):""}</div>
 <div class="note">${esc(q.kaynak||"")}${q.soruNo?" · Soru "+esc(q.soruNo):""}</div>
 ${q.not?`<p style="margin:6px 0 0;font-size:14px">${esc(q.not)}</p>`:""}
 <div class="dqs">${DFI.map((d,i)=>`<i class="${i<(q.box||0)?"on":""}" title="${d}. gün"></i>`).join("")}<span class="note">${q.done?"Öğrenildi":q.next?(q.next<=todayS()?"Bugün tekrar":"Sıradaki: "+fd(q.next)):""}</span></div>
-${rev?`<div class="dqa"><button class="btn sm pri" data-dfok="${esc(q.id)}">Doğru çözdüm</button><button class="btn sm danger" data-dfno="${esc(q.id)}">Yine yanlış</button></div>`:`<div class="dqa"><button class="btn sm ghost" data-dfed="${esc(q.id)}">Düzenle</button></div>`}</div></div>`;
+${rev?`<div class="dqa"><button class="btn sm pri" data-dfok="${esc(q.id)}">Doğru çözdüm</button><button class="btn sm danger" data-dfno="${esc(q.id)}">Yine yanlış</button></div>`:`<div class="dqa"><button class="btn sm ghost" data-dfed="${esc(q.id)}">Düzenle</button></div>`}${q.img?`<div class="dqa"><button class="btn sm ${q.cozum?"ghost":"pri"}" data-pen="${esc(q.id)}">✎ ${q.cozum?"Çözümü aç":"Kalemle çöz"}</button></div>`:""}</div></div>`;
   m.innerHTML=`<h1>${due.length?`Bugün ${due.length} soru tekrar bekliyor`:"Yanlış soru defteri"}</h1>
 <p class="sub">Yanlış ya da boş bıraktığın soruyu ekle. Konu otomatik çıkar. Soru 1, 3, 7 ve 21 gün sonra yeniden karşına gelir. Dördünü de doğru çözersen öğrenilmiş sayılır.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn pri" style="cursor:pointer">+ Fotoğraf ekle<input type="file" id="dfFile" accept="image/*" multiple hidden></label><button class="btn ghost" id="dfManual">Fotoğrafsız ekle</button></div>
@@ -1392,13 +1406,72 @@ async function dfReview(id,ok){const q=S.defter.find(x=>x.id===id);if(!q)return;
   if(ok){c.box=(c.box||0)+1;if(c.box>=DFI.length){c.done=true;c.next=null}else c.next=addDays(todayS(),DFI[c.box])}else{c.box=0;c.next=addDays(todayS(),1)}
   c.updatedAt=new Date().toISOString();try{await S.db.doc("defter/"+id).set(c);toast(ok?(c.done?"Öğrenildi, defterden çıktı":"Sıradaki tekrar: "+fd(c.next)):"Yarın yeniden gelecek")}catch(e){toast("Kaydedilemedi")}}
 
+/* ---------- KALEMLE ÇÖZ ---------- */
+const PEN_EX=0.9;
+function dfShot(q){if(!q.img)return `<span class="note">Görsel yok</span>`;return q.cozum?`<div class="czw"><img src="/_blob/${esc(q.img)}" alt="Soru görseli" loading="lazy"><div class="czx"></div><img class="czo" src="/_blob/${esc(q.cozum)}" alt="Çözüm"></div>`:`<img src="/_blob/${esc(q.img)}" alt="Soru görseli" loading="lazy">`}
+async function penOpen(id){
+  const q=S.defter.find(x=>x.id===id);if(!q||!q.img)return;const assets=await claude.use("assets");if(!assets){toast("Bu görünümde kalem kapalı");return}
+  const ov=document.createElement("div");ov.id="pen";
+  const COL=["#111111","#1d4ed8","#dc2626","#15803d"];
+  ov.innerHTML=`<div class="pbar"><button class="btn sm ghost" id="pX" aria-label="Kapat">✕</button><b class="pt">${esc(q.konu||"Çözüm")}</b>
+<span class="pg">${COL.map((c,i)=>`<button class="pc${i?"":" on"}" data-pc="${c}" style="--c:${c}" aria-label="Renk"></button>`).join("")}</span>
+<span class="pg"><button class="btn sm ghost on" data-pw="2">İnce</button><button class="btn sm ghost" data-pw="4">Kalın</button></span>
+<span class="pg"><button class="btn sm ghost" id="pE">Silgi</button><button class="btn sm ghost" id="pS">Kaydır</button><button class="btn sm ghost" id="pU">Geri al</button><button class="btn sm ghost" id="pC">Temizle</button></span>
+<button class="btn sm pri" id="pK">Kaydet</button></div>
+<div class="pst" id="pSt"><div class="ppg" id="pPg"><img id="pIm" alt="Soru"><div class="pex"></div><canvas id="pCv"></canvas></div></div>`;
+  document.body.appendChild(ov);document.body.style.overflow="hidden";
+  const im=ov.querySelector("#pIm"),cv=ov.querySelector("#pCv"),st=ov.querySelector("#pSt"),pg=ov.querySelector("#pPg");
+  let strokes=[],cur=null,col=COL[0],wid=2,eraser=false,scroll=false,penSeen=false,dirty=false,W=1,H=1,dpr=1;const ctx=cv.getContext("2d");
+  const src=await (async()=>{const b=await assets.get(q.img);return b?`data:${b.mime};base64,${b.b64}`:""})();
+  if(q.cozum){try{const b=await assets.get("czs-"+q.id);if(b)strokes=JSON.parse(decodeURIComponent(escape(atob(b.b64))))}catch(e){}}
+  await new Promise(r=>{im.onload=r;im.onerror=r;im.src=src});
+  function size(){W=pg.clientWidth;const ih=im.naturalWidth?W*im.naturalHeight/im.naturalWidth:W;H=ih+W*PEN_EX;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+"px";cv.style.height=H+"px";redraw()}
+  function seg(s,a,b){ctx.globalCompositeOperation=s.e?"destination-out":"source-over";ctx.strokeStyle=s.c;ctx.lineWidth=(s.e?18:s.w*(0.55+(b[2]??.5)))*W/600*dpr;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(a[0]*W*dpr,a[1]*W*dpr);ctx.lineTo(b[0]*W*dpr,b[1]*W*dpr);ctx.stroke()}
+  function draw(s){const p=s.p;if(p.length===1)seg(s,p[0],p[0]);for(let i=1;i<p.length;i++)seg(s,p[i-1],p[i])}
+  function redraw(){ctx.clearRect(0,0,cv.width,cv.height);strokes.forEach(draw);ctx.globalCompositeOperation="source-over"}
+  const pt=e=>{const r=cv.getBoundingClientRect();return[+((e.clientX-r.left)/W).toFixed(4),+((e.clientY-r.top)/W).toFixed(4),e.pointerType==="pen"?+(e.pressure||.5).toFixed(2):.5]};
+  let pan=null;
+  cv.addEventListener("pointerdown",e=>{if(e.pointerType==="pen")penSeen=true;
+    if(scroll||(penSeen&&e.pointerType==="touch")){pan={y:e.clientY,t:st.scrollTop,id:e.pointerId};cv.setPointerCapture(e.pointerId);return}
+    if(cur)return;cv.setPointerCapture(e.pointerId);cur={c:col,w:wid,e:eraser,p:[pt(e)],id:e.pointerId};draw(cur);e.preventDefault()});
+  cv.addEventListener("pointermove",e=>{if(pan&&e.pointerId===pan.id){st.scrollTop=pan.t-(e.clientY-pan.y);return}
+    if(!cur||e.pointerId!==cur.id)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const x of (evs.length?evs:[e])){const p=pt(x);const a=cur.p[cur.p.length-1];if(Math.abs(p[0]-a[0])+Math.abs(p[1]-a[1])<0.0015)continue;cur.p.push(p);seg(cur,a,p)}ctx.globalCompositeOperation="source-over";e.preventDefault()});
+  const up=e=>{if(pan&&e.pointerId===pan.id){pan=null;return}if(!cur||e.pointerId!==cur.id)return;delete cur.id;strokes.push(cur);cur=null;dirty=true};
+  cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+  ["touchstart","touchmove","gesturestart"].forEach(n=>cv.addEventListener(n,e=>{if(!scroll&&!penSeen)e.preventDefault()},{passive:false}));
+  const close=()=>{window.removeEventListener("resize",size);ov.remove();document.body.style.overflow=""};
+  window.addEventListener("resize",size);size();
+  ov.querySelector(".pbar").addEventListener("click",async ev=>{const t=ev.target.closest("button");if(!t)return;
+    if(t.dataset.pc){col=t.dataset.pc;eraser=false;scroll=false;ov.querySelectorAll(".pc").forEach(x=>x.classList.toggle("on",x===t));ov.querySelector("#pE").classList.remove("on");ov.querySelector("#pS").classList.remove("on");return}
+    if(t.dataset.pw){wid=+t.dataset.pw;ov.querySelectorAll("[data-pw]").forEach(x=>x.classList.toggle("on",x===t));return}
+    if(t.id==="pE"){eraser=!eraser;scroll=false;t.classList.toggle("on",eraser);ov.querySelector("#pS").classList.remove("on");return}
+    if(t.id==="pS"){scroll=!scroll;t.classList.toggle("on",scroll);return}
+    if(t.id==="pU"){strokes.pop();dirty=true;redraw();return}
+    if(t.id==="pC"){if(!t.dataset.sure){t.dataset.sure=1;t.textContent="Emin misin?";setTimeout(()=>{delete t.dataset.sure;t.textContent="Temizle"},2500);return}strokes=[];dirty=true;redraw();delete t.dataset.sure;t.textContent="Temizle";return}
+    if(t.id==="pX"){if(dirty&&!t.dataset.sure){t.dataset.sure=1;toast("Kaydedilmedi. Çıkmak için yine ✕");return}close();return}
+    if(t.id==="pK"){t.disabled=true;t.textContent="Kaydediliyor…";
+      try{const c=structuredClone(q);
+        if(strokes.length){const out=document.createElement("canvas");const sc=Math.min(1,1200/W);out.width=Math.round(W*sc);out.height=Math.round(H*sc);out.getContext("2d").drawImage(cv,0,0,out.width,out.height);
+          const png=out.toDataURL("image/png").split(",")[1];const js=btoa(unescape(encodeURIComponent(JSON.stringify(strokes))));
+          const pid="cz-"+q.id+"-"+Date.now().toString(36);await assets.put(pid,"image/png",png);await assets.put("czs-"+q.id,"application/json",js);
+          c.cozum=pid;c.cozumAt=new Date().toISOString()}
+        else{delete c.cozum;delete c.cozumAt}
+        c.updatedAt=new Date().toISOString();await S.db.doc("defter/"+q.id).set(c);toast(strokes.length?"Çözüm kaydedildi":"Çözüm silindi");close()}
+      catch(e){toast("Kaydedilemedi");t.disabled=false;t.textContent="Kaydet"}}
+  });
+}
+async function toDefter(eid,mi){const e=S.exams.find(x=>x.id===eid);if(!e)return;const c=structuredClone(e);const m=c.mistakes[+mi];if(!m||m.defter)return;
+  const id=uid()+uid();const d={id,img:m.img||"",soruNo:m.soruNo||"",sinav:e.kind==="AYT"?"AYT":"TYT",ders:m.ders||"",unite:m.grup||"",konu:m.konu||"",sinif:"",grup:m.grup||"",durum:m.durum||"Yanlış",kaynak:`${e.kind==="BRANS"?"Branş":e.kind} ${e.name} (${fd(e.date)})`,not:"",hk:m.hk||"",created:todayS(),box:0,next:addDays(todayS(),1),reviews:[],done:false,from:eid+"|"+mi,updatedAt:new Date().toISOString()};
+  m.defter=id;c.updatedAt=d.updatedAt;await S.db.doc("defter/"+id).set(d);await S.db.doc("exams/"+eid).set(c);return id}
+
 /* ---------- FETİH ---------- */
 S.fh={src:"hepsi"};
 const DCOL={"Türkçe":"#ffd60a","Tarih":"#adb5bd","Coğrafya":"#9aa6b4","Felsefe":"#c0c8d4","Din Kültürü":"#8d99ae","Matematik":"#4cc9f0","Geometri":"#b388ff","Fizik":"#f72585","Kimya":"#ff9e00","Biyoloji":"#2dc653","Problemler":"#4cc9f0","Sosyal":"#adb5bd"};
 const fhDone=m=>(m.testler||[]).length;
-function fhStats(list){let t=0,d=0;list.forEach(e=>e.mistakes.forEach(m=>{const a=+m.adet||1;t+=a;d+=Math.min(a,fhDone(m))}));return{t,d}}
-function fhList(){const st=S.cfg.fetihStart||"";return S.exams.filter(e=>(e.date||"")>=st&&!!e.date).filter(e=>S.fh.src==="hepsi"?true:S.fh.src==="brans"?e.kind==="BRANS":e.kind!=="BRANS").filter(e=>e.mistakes.length).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.no||0)-(a.no||0))}
-function fetihCard(){const st=S.cfg.fetihStart||"";const L=S.exams.filter(e=>(e.date||"")>=st&&!!e.date&&e.mistakes.length);const {t,d}=fhStats(L);
+const fhN=m=>m.defter?0:(+m.adet||1);const fhHas=e=>e.mistakes.some(m=>fhN(m)>0);
+function fhStats(list){let t=0,d=0;list.forEach(e=>e.mistakes.forEach(m=>{const a=fhN(m);t+=a;d+=Math.min(a,fhDone(m))}));return{t,d}}
+function fhList(){const st=S.cfg.fetihStart||"";return S.exams.filter(e=>(e.date||"")>=st&&!!e.date).filter(e=>S.fh.src==="hepsi"?true:S.fh.src==="brans"?e.kind==="BRANS":e.kind!=="BRANS").filter(fhHas).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.no||0)-(a.no||0))}
+function fetihCard(){const st=S.cfg.fetihStart||"";const L=S.exams.filter(e=>(e.date||"")>=st&&!!e.date&&fhHas(e));const {t,d}=fhStats(L);
   return `<div class="card"><h3>Fetih</h3><p style="margin:4px 0 6px"><b style="font-size:34px">%${t?Math.round(d/t*100):0}</b> <span class="note">${d}/${t} yanlış fethedildi</span></p><div class="fhbar"><i style="width:${t?d/t*100:0}%"></i></div>${t?"":`<p class="note">${fd(S.cfg.fetihStart||todayS())} sonrası denemeler burada fethedilir.</p>`}<a class="btn ghost sm" href="#fetih" style="text-decoration:none;display:inline-flex;align-items:center;margin-top:10px">Fetih haritası</a></div>`}
 function fhRing(p,r,w,cls){const c=2*Math.PI*r;return `<svg class="ring ${cls||""}" viewBox="0 0 ${2*r+w*2} ${2*r+w*2}" width="${2*r+w*2}" height="${2*r+w*2}" aria-hidden="true"><circle cx="${r+w}" cy="${r+w}" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="${w}"/><circle cx="${r+w}" cy="${r+w}" r="${r}" fill="none" stroke="url(#fhg)" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${r+w} ${r+w})"/></svg>`}
 function vFetih(m){
@@ -1414,10 +1487,10 @@ function vFetih(m){
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><div class="seg">${[["genel","Genel denemeler"],["brans","Branş"],["hepsi","Hepsi"]].map(([v,l])=>`<button data-fhs="${v}" aria-pressed="${S.fh.src===v}">${l}</button>`).join("")}</div><div class="seg"><button data-fhm="map">Harita</button><button data-fhm="list" aria-pressed="true">Liste</button></div><div class="seg"><button id="fhRap">Koça rapor kopyala</button></div></div></div>
 <div class="fhbig">${fhRing(P,92,10)}<div class="fhbc"><b>%${Math.round(P*100)}</b><span>galaksi</span></div></div></section>
 <div class="fhg">${L.map(e=>{const s=fhStats([e]);const full=s.t&&s.d>=s.t;
-  const tiles=e.mistakes.flatMap((x,mi)=>Array.from({length:+x.adet||1},(_,k)=>({x,mi,k,on:k<fhDone(x)})));
+  const tiles=e.mistakes.flatMap((x,mi)=>Array.from({length:fhN(x)},(_,k)=>({x,mi,k,on:k<fhDone(x)})));
   return `<section class="fhr${full?" full":""}"><header>${fhRing(s.t?s.d/s.t:0,20,4,"sm")}<div class="fhrt"><b>${esc(e.kind==="BRANS"?(ser(e.series)?.label||"")+" branş "+e.name:e.name)}</b><span class="note">${esc(e.kind==="BRANS"?"":e.kind+" · ")}${fd(e.date)}</span></div><span class="fhp">${full?"Fethedildi":`${s.d}<i>/${s.t}</i>`}</span></header>
 <div class="hex">${tiles.map(z=>`<button class="hxw${z.on?" on":""}" style="--dc:${DCOL[z.x.ders]||"#9aa6b4"}" data-fh="${esc(e.id)}|${z.mi}|${z.k}" title="${esc(z.x.ders+" · "+z.x.konu+(z.on?" · fethedildi":""))}" aria-label="${esc(z.x.ders+" "+z.x.konu)}"><i class="hx"><span>${esc((z.x.ders||"?").slice(0,3))}</span></i></button>`).join("")}</div>
-<details><summary class="note">Konular</summary>${e.mistakes.map(x=>`<div class="mrow"><div>${esc(x.konu)} <span class="src">· ${esc(x.ders)}</span></div><b>${Math.min(+x.adet||1,fhDone(x))}/${+x.adet||1}</b></div>`).join("")}</details></section>`}).join("")||'<p class="empty">Yanlışı olan deneme yok.</p>'}</div>
+<details><summary class="note">Konular</summary>${e.mistakes.map(x=>`<div class="mrow"><div>${esc(x.konu)} <span class="src">· ${esc(x.ders)}</span></div><b>${Math.min(fhN(x),fhDone(x))}/${fhN(x)}</b></div>`).join("")}</details></section>`}).join("")||'<p class="empty">Yanlışı olan deneme yok.</p>'}</div>
 <div class="fhleg">${Object.entries({Türkçe:1,Sosyal:1,Matematik:1,Geometri:1,Fizik:1,Kimya:1,Biyoloji:1}).map(([k])=>`<span><i style="background:${DCOL[k]}"></i>${k}</span>`).join("")}</div>
 </div></div>`;
 }
@@ -1428,9 +1501,10 @@ function fhPop(eid,mi,k){
 <label class="f" style="margin:6px 0 10px">Hata kodu ${hkSel('id="fhHk"',x.hk)}</label>
 <p>${on?`Bu kare fethedildi${x.testler[+k]?.date?` (${fd(x.testler[+k].date)})`:""}.`:"Bu konudan bir test çözdün mü?"}</p>
 ${on?"":`<div class="fg"><label class="f">Doğru<input type="number" id="fhD" min="0"></label><label class="f">Yanlış<input type="number" id="fhY" min="0"></label><label class="f">Boş<input type="number" id="fhB" min="0"></label></div><p class="note">Sonucu girmek isteğe bağlı.</p>`}`;
-  $("dfoot").innerHTML=`<span style="flex:1"></span><button type="button" class="btn ghost" id="fhC">Kapat</button><button type="button" class="btn ghost" id="fhSv">Kodu kaydet</button>${on?`<button type="button" class="btn danger" id="fhU">Fethi geri al</button>`:`<button type="button" class="btn pri" id="fhOk">Test çözüldü</button>`}`;
+  $("dfoot").innerHTML=`<span style="flex:1"></span><button type="button" class="btn ghost" id="fhC">Kapat</button><button type="button" class="btn ghost" id="fhDf">Deftere taşı</button><button type="button" class="btn ghost" id="fhSv">Kodu kaydet</button>${on?`<button type="button" class="btn danger" id="fhU">Fethi geri al</button>`:`<button type="button" class="btn pri" id="fhOk">Test çözüldü</button>`}`;
   $("dlg").showModal();
   $("dfoot").onclick=async ev=>{const t=ev.target.closest("button");if(!t)return;if(t.id==="fhC"){$("dlg").close();$("dfoot").onclick=null;return}
+    if(t.id==="fhDf"){try{await toDefter(eid,mi);toast("Deftere taşındı, Fetihten çıktı");$("dlg").close();$("dfoot").onclick=null}catch(err){toast("Taşınamadı")}return}
     const c=structuredClone(e);const mx=c.mistakes[+mi];mx.testler=mx.testler||[];const hv=$("fhHk")?.value;if(hv)mx.hk=hv;else delete mx.hk;
     if(t.id==="fhOk"){const v=i=>$(i).value===""?null:+$(i).value;mx.testler.push({date:todayS(),d:v("fhD"),y:v("fhY"),b:v("fhB")});if(mx.testler.length>=(+mx.adet||1)&&(!mx.calisma||mx.calisma===CAL[0]))mx.calisma="Soru Çözümü Yapıldı"}
     if(t.id==="fhU"){mx.testler.splice(+k,1)}
@@ -1441,7 +1515,7 @@ ${on?"":`<div class="fg"><label class="f">Doğru<input type="number" id="fhD" mi
 function fhReport(){const L=fhList();const wk=addDays(todayS(),-7);const lines=[`Deneme yanlışları için test takibi (${fd(todayS())})`];
   const {t,d}=fhStats(L);lines.push(`Toplam: ${d}/${t} yanlış için test çözüldü (%${t?Math.round(d/t*100):0})`,"");
   L.forEach(e=>{const s=fhStats([e]);lines.push(`${e.kind==="BRANS"?(ser(e.series)?.label||"")+" branş "+e.name:e.kind+" "+e.name} (${fd(e.date)}): ${s.d}/${s.t}`);
-    e.mistakes.forEach(x=>{const n=+x.adet||1,dn=Math.min(n,fhDone(x));if(dn<n)lines.push(`  - Kalan: ${x.konu} (${x.ders}) ${n-dn} test`)})});
+    e.mistakes.forEach(x=>{const n=fhN(x),dn=Math.min(n,fhDone(x));if(dn<n)lines.push(`  - Kalan: ${x.konu} (${x.ders}) ${n-dn} test`)})});
   const txt=lines.join("\n");navigator.clipboard?.writeText(txt).then(()=>toast("Rapor kopyalandı"),()=>{$("dtitle").textContent="Koça rapor";$("dbody").innerHTML=`<textarea rows="16" style="width:100%">${esc(txt)}</textarea>`;$("dfoot").innerHTML=`<button type="button" class="btn pri" id="fhC2">Kapat</button>`;$("dlg").showModal();$("fhC2").onclick=()=>$("dlg").close()})}
 
 /* ---------- olaylar ---------- */
@@ -1450,6 +1524,7 @@ document.addEventListener("click",ev=>{
   if(t.dataset.en){setEnerji(+t.dataset.en);return}
   if(S.view==="defter"){if(t.id==="dfManual")dfEdit([{id:uid()+uid(),img:"",soruNo:"",sinav:"",ders:"",unite:"",konu:"",sinif:"",grup:"",durum:"Yanlış",kaynak:"",not:""}]);
     else if(t.dataset.dfok)dfReview(t.dataset.dfok,true);else if(t.dataset.dfno)dfReview(t.dataset.dfno,false);
+    else if(t.dataset.pen)penOpen(t.dataset.pen);
     else if(t.dataset.dfed){const q=S.defter.find(x=>x.id===t.dataset.dfed);if(q)dfEdit([q],q)}
     else if(t.dataset.dfd!=null){S.df.ders=t.dataset.dfd;render()}}
   if(S.view==="fetih"){if(t.dataset.fh){const[a,b,c]=t.dataset.fh.split("|");fhPop(a,b,c)}else if(t.dataset.fhs){S.fh.src=t.dataset.fhs;render()}else if(t.id==="fhRap")fhReport()}
@@ -1470,7 +1545,7 @@ function fmLayout(L){
   // Her ders bir bölge (Biyoloji, Kimya, ...): tüm denemelerin o dersteki yanlışları bir arada.
   const ordered=[...L].sort((a,b)=>(a.date||"").localeCompare(b.date||"")||(a.no||0)-(b.no||0));
   const groups=new Map();
-  for(const e of ordered)e.mistakes.forEach((x,mi)=>{const g=x.ders||"?";if(!groups.has(g))groups.set(g,[]);for(let k=0;k<(+x.adet||1);k++)groups.get(g).push({e,x,mi,k,on:k<fhDone(x)})});
+  for(const e of ordered)e.mistakes.forEach((x,mi)=>{const g=x.ders||"?";if(!groups.has(g))groups.set(g,[]);for(let k=0;k<fhN(x);k++)groups.get(g).push({e,x,mi,k,on:k<fhDone(x)})});
   for(const [ders,tiles] of groups){
     const N=tiles.length;let placed=null;let rad=0;while(1+3*rad*(rad+1)<N)rad++;
     // Bölgeler birbirine yapışık ve boşluksuz: en çok komşusu olan, merkeze en yakın boş hücreden büyür.
@@ -1604,7 +1679,7 @@ S.plans=[];S.nowPick=null;
 const PDERS=["Geometri","TYT Matematik","Problem","AYT Matematik","TYT Fizik","AYT Fizik","TYT Kimya","AYT Kimya","TYT Biyoloji","AYT Biyoloji","Branş (2 Bio + 1 Kim)","Sosyal branş","Türkçe / Paragraf","Dil bilgisi","Coğrafya","Deneme","Deneme analizi","Defter tekrarı","Fetih testi","Diğer"];
 // Plan yoksa (bugün ve sonrası) son planın blokları şablon olur: rutin her gün aynı.
 const planOf=ds=>{const p=S.plans.find(p=>p.date===ds);if(p||ds<todayS())return p;const last=S.plans.filter(p=>p.date<ds&&p.blocks?.length).sort((a,b)=>b.date.localeCompare(a.date))[0];return last?{date:ds,blocks:last.blocks.map(b=>({...b,done:false})),ifthen:last.ifthen||"",auto:true}:undefined};
-const fhOpen=()=>{try{return fhList().reduce((a,e)=>a+e.mistakes.reduce((b,x)=>b+Math.max(0,(+x.adet||1)-fhDone(x)),0),0)}catch(e){return 0}};
+const fhOpen=()=>{try{return fhList().reduce((a,e)=>a+e.mistakes.reduce((b,x)=>b+Math.max(0,fhN(x)-fhDone(x)),0),0)}catch(e){return 0}};
 function suggest(){
   const t=todayS();const done=new Set((S.log.find(d=>d.date===t)?.items||[]).map(i=>{const k=ajKey(i);return k>=0?AJD[k][0]:i.d}));
   const due=dfDue().length;
