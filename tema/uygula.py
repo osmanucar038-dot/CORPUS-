@@ -1,0 +1,39 @@
+"""Apple Koyu görünümünü üretilmiş siteye ekler. Yeni app.html üretildikten sonra her seferinde çalıştır:
+    python3 tema/uygula.py            (repo kökünde)
+Kaynakları tema/apple.css ve tema/apple.js. İkinci kez çalıştırmak zarar vermez."""
+import re, pathlib
+KOK = pathlib.Path(__file__).resolve().parent.parent
+css = (KOK/"tema/apple.css").read_text(); js = (KOK/"tema/apple.js").read_text()
+p = KOK/"app.html"; s = p.read_text()
+
+# Görünüm seçicisi, "Daha" ekranı yeniden çizilirken siliniyordu; çizimden önce başlığa geri alınır
+SECICI = '{const k=$("skin");if(k&&k.closest("main")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}'
+
+# önceki uygulamayı sök
+s = re.sub(r'<style id="tema">.*?</style>\n', '', s, flags=re.S)
+s = re.sub(r'/\* TEMA BAŞ \*/.*?/\* TEMA SON \*/\n', '', s, flags=re.S)
+for x in ('<option value="apple">Apple Koyu</option>', 'if(S.view==="panel"&&k2On())k2Panel(m);', 'k2Goc();', SECICI):
+    s = s.replace(x, '')
+
+def ekle(eski, yeni):
+    global s
+    assert s.count(eski) == 1, f"Bulunamadı ya da birden çok: {eski[:60]!r} ({s.count(eski)})"
+    s = s.replace(eski, yeni)
+
+ekle('</style>\n<script>new MutationObserver', '</style>\n<style id="tema">\n'+css+'</style>\n<script>new MutationObserver')
+ekle('<option value="hud">Kokpit</option>', '<option value="apple">Apple Koyu</option><option value="hud">Kokpit</option>')
+ekle('fetih:vFetih}[S.view]||vPanel)(m);', 'fetih:vFetih}[S.view]||vPanel)(m);if(S.view==="panel"&&k2On())k2Panel(m);')
+ekle('({kodla:vKodla,', SECICI+'({kodla:vKodla,')
+kapat = '$("dlg").addEventListener("close",()=>{ED=null;render()});'
+ekle(kapat, '/* TEMA BAŞ */\n'+js+'/* TEMA SON */\n'+kapat)
+cfg = 'S.cfg={series:[],topicStatus:{},...structuredClone(snap.data())};'
+ekle(cfg, cfg+'k2Goc();')
+# ilk kare: kayıtlı görünüm yoksa ya da eskiyse koyu Apple ile aç
+bas = r'<script>try\{(?:const|let) k=localStorage\.getItem\("corpus-skin"\);.*?</script>'
+assert len(re.findall(bas, s)) == 1
+s = re.sub(bas, lambda m: '<script>try{let k=localStorage.getItem("corpus-skin");if(!localStorage.getItem("corpus-tema1")){k="apple";localStorage.setItem("corpus-skin",k);localStorage.setItem("corpus-tema1","1")}if(k)document.documentElement.dataset.skin=k}catch(e){document.documentElement.dataset.skin="apple"}</script>', s)
+s = s.replace('html,body{background:#050b18}', 'html,body{background:#000}').replace('<meta name="theme-color" content="#050b18">', '<meta name="theme-color" content="#000000">')
+p.write_text(s)
+for ad in ("index.html", "manifest.webmanifest"):
+    q = KOK/ad; q.write_text(q.read_text().replace("#050b18", "#000000"))
+print("Apple Koyu eklendi")
