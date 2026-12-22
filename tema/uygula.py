@@ -1,7 +1,7 @@
 """Apple Koyu görünümünü üretilmiş siteye ekler. Yeni app.html üretildikten sonra her seferinde çalıştır:
     python3 tema/uygula.py            (repo kökünde)
 Kaynakları tema/apple.css ve tema/apple.js. İkinci kez çalıştırmak zarar vermez."""
-import re, pathlib
+import re, pathlib, shutil
 KOK = pathlib.Path(__file__).resolve().parent.parent
 css = (KOK/"tema/apple.css").read_text(); js = (KOK/"tema/apple.js").read_text()
 p = KOK/"app.html"; s = p.read_text()
@@ -36,4 +36,10 @@ s = s.replace('html,body{background:#050b18}', 'html,body{background:#000}').rep
 p.write_text(s)
 for ad in ("index.html", "manifest.webmanifest"):
     q = KOK/ad; q.write_text(q.read_text().replace("#050b18", "#000000"))
+# logo: tema/logo içindekiler; ?v= eski simgenin önbellekten gelmesini önler
+LOGO = "2"
+for ad in ("apple-touch-icon.png", "icon-192.png", "icon-512.png"):
+    shutil.copyfile(KOK/"tema/logo"/ad, KOK/ad)
+    for f in ("app.html", "index.html", "manifest.webmanifest"):
+        q = KOK/f; q.write_text(re.sub('"'+re.escape(ad)+r'(\?v=\w+)?"', f'"{ad}?v={LOGO}"', q.read_text()))
 print("Apple Koyu eklendi")
