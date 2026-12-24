@@ -21,7 +21,7 @@ export const blokDk = b => metinDk(isSuresi(b?.is || "")[1]);
 
 // Plan adı → ajanda satırındaki yazım. Eski ayrıştırıcının tanıdığı biçimler.
 const SATIR = { "Geometri": "Geo", "Problem": "Problem", "Türkçe / Paragraf": "Paragraf", "Türkçe": "Türkçe", "Dil bilgisi": "Türkçe", "Sosyal branş": "Sosyal", "Coğrafya": "Coğrafya", "Tarih": "Sosyal", "Felsefe": "Sosyal", "Din Kültürü": "Sosyal", "Matematik": "Mat", "Fizik": "Fizik", "Kimya": "Kim", "Biyoloji": "Bio" };
-const satirAdi = (ders, sc) => { const m = /^(TYT|AYT) (.+)$/.exec(ders); if (m) return (m[1] === "AYT" ? "Ayt " : "Tyt ") + (SATIR[m[2]] || m[2]); const a = SATIR[ders]; if (!a) return ""; return ["Mat", "Fizik", "Kim", "Bio"].includes(a) ? (sc === "AYT" ? "Ayt " : "Tyt ") + a : a };
+const satirAdi = (ders, sc) => { if (/^Branş/.test(ders)) return "Branş"; const m = /^(TYT|AYT) (.+)$/.exec(ders); if (m) return (m[1] === "AYT" ? "Ayt " : "Tyt ") + (SATIR[m[2]] || m[2]); const a = SATIR[ders]; if (!a) return ""; return ["Mat", "Fizik", "Kim", "Bio"].includes(a) ? (sc === "AYT" ? "Ayt " : "Tyt ") + a : a };
 /** Oturumun ajanda satırı; "" ise yalnız toplam süre artar. n: {dk,soru,y,b} */
 export function ajandaSatiri(s, n) {
   if (s.tur === "defter") return n.soru ? `${n.soru} Defter (${n.dk}dk)` : `Defter + ${n.dk}dk`;

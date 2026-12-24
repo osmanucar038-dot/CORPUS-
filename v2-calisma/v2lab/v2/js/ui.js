@@ -24,7 +24,7 @@ export function olayBagla({ genel, ekran }) {
     const [f, y] = bul(el, el.dataset.is, "isler"); if (!f) return void console.error("işleyici yok: " + el.dataset.is); if (el.nodeName !== "INPUT") e.preventDefault();
     const s = y?.def ? y : null; f(el, e, s); if (s) s.acik && s.ciz(); else if (y) yenile();
   });
-  const g = e => { const el = e.target.closest?.("[data-girdi]"); if (!el || (e.type === "change" && /^(text|search|number|email|password|)$/.test(el.type || "") && el.nodeName !== "SELECT")) return; const [f, y] = bul(el, el.dataset.girdi, "girdi"); if (!f) return; const s = y?.def ? y : null; f(el.type === "checkbox" ? el.checked : el.value, el, e, s); if (s) s.acik && s.ciz(); else yenile() };
+  const g = e => { const el = e.target.closest?.("[data-girdi]"); if (!el || (e.type === "change" && /^(text|search|number|email|password|textarea|)$/.test(el.type || "") && el.nodeName !== "SELECT")) return; const [f, y] = bul(el, el.dataset.girdi, "girdi"); if (!f) return; const s = y?.def ? y : null; f(el.type === "checkbox" ? el.checked : el.value, el, e, s); if (s) s.acik && s.ciz(); else yenile() };
   document.addEventListener("input", g); document.addEventListener("change", e => { if (e.target.nodeName === "SELECT" || /^(checkbox|radio|date|file)$/.test(e.target.type)) return; g(e) });
 }
 

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>CORPUS</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CORPUS">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="simge/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="simge/icon-192.png">
+<style>html,body{background:#000}</style>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="css/bugun.css">
+<link rel="stylesheet" href="css/seans.css">
+<link rel="stylesheet" href="css/denemeler.css">
+<link rel="stylesheet" href="css/deneme-giris.css">
+<link rel="stylesheet" href="css/konular.css">
+<link rel="stylesheet" href="css/fetih.css">
+<link rel="stylesheet" href="css/ajanda.css">
+<link rel="stylesheet" href="css/defter.css">
+<link rel="stylesheet" href="css/ayarlar.css">
+<script>
+/* Açılış bekçisi: uygulama 8 sn içinde açılmazsa servis çalışanını ve kabuğu siler, ağdan taze açar. Yerel veriye dokunmaz. */
+window.__acildi=false;
+window.__taze=async()=>{if(/[?&]taze=/.test(location.search)||!navigator.onLine)return;try{for(const r of await navigator.serviceWorker.getRegistrations())if(r.scope.startsWith(new URL("./",location.href).href))await r.unregister();for(const k of await caches.keys())if(k.startsWith("corpus2-"))await caches.delete(k)}catch(e){}location.replace("./?taze="+Date.now()+location.hash)};
+setTimeout(()=>{if(!window.__acildi)window.__taze()},8000);
+</script>
+</head>
+<body data-hal="aciliyor">
+<main id="govde">
+  <div class="cerceve" id="c-ana"><section class="bolme" id="ana"></section></div>
+  <div class="cerceve" id="c-yan"><section class="bolme" id="yan"></section></div>
+</main>
+<header id="ust"><div id="ust-sol"></div><div id="ust-baslik" aria-hidden="true"></div><div id="ust-sag"></div></header>
+<nav id="sekme" aria-label="Ana bölümler"></nav>
+<div id="alt"><div id="kapsul"></div><div id="bildirim"></div></div>
+<div id="giris" hidden></div>
+<div id="duyuru" class="gizli" role="status" aria-live="polite"></div>
+<script src="supabase.js"></script>
+<script type="module" src="js/app.js" onerror="__taze()"></script>
+</body>
+</html>

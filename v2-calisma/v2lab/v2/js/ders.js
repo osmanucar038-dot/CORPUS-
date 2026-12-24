@@ -10,4 +10,5 @@ export const dn = ad => ham(`data-d="${dersKod(ad)}"`);
 export const planAdi = ders => { const m = /^(.*?)\s*\((.*)\)$/.exec(ders || ""); return m ? [m[1], m[2]] : [ders || "", ""] };
 /** Yanlışın konu adı; eski kayıtta biri boş olabilir */
 export const konuAdi = m => m.grup || m.konu || "Konu yok";
-export const blokSuresi = b => isSuresi(b.is || "")[1];
+/** "1.5 sa" → "1,5 sa" (yalnız görünüşte) */
+export const blokSuresi = b => (isSuresi(b.is || "")[1] || "").replace(/(\d)\.(\d)/g, "$1,$2");
