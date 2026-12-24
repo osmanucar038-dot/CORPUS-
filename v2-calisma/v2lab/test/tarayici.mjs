@@ -1,10 +1,10 @@
 // Gerçek tarayıcı denemesi (Chromium, gerçek IndexedDB ve servis çalışanı): node test/tarayici.mjs
 import { createRequire } from "node:module"; import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import assert from "node:assert/strict"; import { fileURLToPath } from "node:url";
-const T = path.dirname(fileURLToPath(import.meta.url)), KOK = path.dirname(T), { chromium } = createRequire("/opt/node22/lib/node_modules/")("playwright");
+const T = path.dirname(fileURLToPath(import.meta.url)), KOK = path.join(path.dirname(T), "v2"), { chromium } = createRequire("/opt/node22/lib/node_modules/")("playwright");
 const { sahteVeri } = await import("./_eski.js"); const veri = sahteVeri();
-const TUR = { ".html": "text/html; charset=utf-8", ".js": "text/javascript" }; let degis = {}, kapali = false;
+const TUR = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webmanifest": "application/manifest+json" }; let degis = {}, kapali = false;
 const srv = http.createServer((q, r) => {
-  if (kapali) return q.socket.destroy(); let p = decodeURIComponent(q.url.split("?")[0]); const y = p.replace("/CORPUS-/", ""); const f = y === "supabase.js" ? T + "/sahte-supabase.js" : y === "v2/" ? T + "/sayfa.html" : y.startsWith("v2/") ? KOK + "/" + y.slice(3) : "";
+  if (kapali) return q.socket.destroy(); let p = decodeURIComponent(q.url.split("?")[0]); const y = p.replace("/CORPUS-/", ""); const f = y === "supabase.js" || y === "v2/supabase.js" ? T + "/sahte-supabase.js" : y === "v2/" ? T + "/sayfa.html" : y.startsWith("v2/") ? KOK + "/" + y.slice(3) : "";
   const s = degis[y] ?? (f && fs.existsSync(f) && fs.statSync(f).isFile() ? fs.readFileSync(f, "utf8") : null); if (s === null) { r.writeHead(404); return r.end() } r.writeHead(200, { "content-type": TUR[path.extname(f)] || "text/html; charset=utf-8", "cache-control": "max-age=600" }); r.end(s)
 }); await new Promise(k => srv.listen(0, "127.0.0.1", k)); const URL_ = `http://127.0.0.1:${srv.address().port}/CORPUS-/v2/`;
 const br = await chromium.launch(); let gecti = 0, kaldi = 0;

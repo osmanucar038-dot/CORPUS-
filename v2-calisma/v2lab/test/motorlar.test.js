@@ -23,7 +23,7 @@ test("oturum satırları eski ayrıştırıcıda aynı okunur, toplam birikir", 
   const E = eski(); const oku = l => E.parseItem(l);
   let r = oku(O.ajandaSatiri({ ders: "AYT Fizik", sc: "AYT", tur: "soru" }, { dk: 50, soru: 45, y: 3, b: 2 })); assert.deepEqual([r.s, r.d, r.soru, r.sure, r.sonuc], ["AYT", "Fizik", 45, 50, "3Y 2B"]);
   r = oku(O.ajandaSatiri({ ders: "TYT Matematik", sc: "TYT", tur: "konu" }, { dk: 40 })); assert.deepEqual([r.tur, r.d, r.dk], ["konu", "Matematik", 40]);
-  assert.equal(O.ajandaSatiri({ ders: "Branş (2 Bio + 1 Kim)", tur: "brans" }, { dk: 45 }), "");
+  r = oku(O.ajandaSatiri({ ders: "Branş (2 Bio + 1 Kim)", tur: "brans" }, { dk: 45, soru: 38, y: 6 })); assert.deepEqual([r.soru, r.sure, r.sonuc], [38, 45, "6Y"]);
   let g = O.gunaEkle(undefined, BUGUN, "45 Ayt Fizik (50dk)", { dk: 50, soru: 45 }); g = O.gunaEkle({ ...g, enerji: 4 }, BUGUN, "Geo + 40dk", { dk: 40, konu: true }); assert.deepEqual([g.min, g.soruCalc, g.enerji, g.lines.at(-1)], [90, 45, 4, "1 Saat 30 Dakika"]);
   const e = E.parseAgenda("24 Aralık:\n" + g.lines.join("\n"), 2026)[0]; assert.deepEqual([e.min, e.soruCalc, e.dkCalc], [g.min, g.soruCalc, g.dkCalc]);
   g = O.gunaEkle({ lines: ["10 Geo", "143 soru, 50 dk", "7 Saat 30 Dakika (rekor)"], min: 450 }, BUGUN, "20 Geo (30dk)", { dk: 30, soru: 20 }); assert.deepEqual([g.soruTop, g.videoTop, g.min, g.note], [163, 50, 480, "Yeni rekor"]);

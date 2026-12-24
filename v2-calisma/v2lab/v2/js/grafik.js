@@ -18,7 +18,7 @@ export function netGrafik(L, { ad = "", secili = "", renk = "", hedef = null } =
   const O = L.filter(p => p.ort != null), iz = []; for (let v = a; v <= b + .01; v += s) iz.push(v);
   const son = L.at(-1), sec = L.find(p => p.id === secili) || son, oku = p => `${p.name || ad} · ${tarihUzun(p.date)} · ${sayi2(p.net)} net`;
   // Eksen tarihleri: ilk, son ve arada sığan ay başları
-  const ay = []; const d = new Date(L[0].date + "T12:00:00Z"); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1); while (gunNo(d.toISOString().slice(0, 10)) < g1) { const t = d.toISOString().slice(0, 10), x = X(t); if (x > 14 && x < 86 && (!ay.length || x - ay.at(-1)[1] > 16)) ay.push([t, x]); d.setUTCMonth(d.getUTCMonth() + 1) }
+  const ay = []; const d = new Date(L[0].date + "T12:00:00Z"); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1); while (gunNo(d.toISOString().slice(0, 10)) < g1) { const t = d.toISOString().slice(0, 10), x = X(t); if (x > 26 && x < 74 && (!ay.length || x - ay.at(-1)[1] > 16)) ay.push([t, x]); d.setUTCMonth(d.getUTCMonth() + 1) }
   return html`<figure class="gr" data-grafik="${JSON.stringify(L.map(p => [+X(p.date).toFixed(2), +Y(p.net).toFixed(2), oku(p)]))}" ${renk ? ham(`data-d="${kac(renk)}"`) : ""}>
     <figcaption class="gr-oku num" aria-live="polite">${oku(sec)}</figcaption>
     <div class="gr-alan" role="img" aria-label="${`${ad} net grafiği, ${tarihKisa(L[0].date)} ile ${tarihKisa(son.date)} arası, ${a} ile ${b} net. Son net ${sayi2(son.net)}.`}">

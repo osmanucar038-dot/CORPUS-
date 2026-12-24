@@ -1,8 +1,8 @@
 // CORPUS 2 — ortak arayüz: olay dağıtımı, sayfalar (sheet), menü, eylem listesi, bildirim, ortak parçalar.
 // Ekran modülleri her şeyi buradan alır: import { html, simge, dn, sayfaAc, bildir, … } from "../ui.js";
 import { html, ham, kac } from "./html.js"; import { yama } from "./yama.js"; import { simge, altigen, altigenSira } from "./simge.js";
-import { db, yerel, yenile } from "./ortak.js"; import { dn, dersKod, planAdi, konuAdi, blokSuresi } from "./ders.js";
-export { html, ham, kac, yama, simge, altigen, altigenSira, dn, dersKod, planAdi, konuAdi, blokSuresi };
+import { db, yerel, yenile } from "./ortak.js"; import { dn, dersKod, planAdi, konuAdi, blokSuresi, aralikYaz } from "./ders.js";
+export { html, ham, kac, yama, simge, altigen, altigenSira, dn, dersKod, planAdi, konuAdi, blokSuresi, aralikYaz };
 export * from "./grafik.js";
 
 export const $ = (s, k = document) => k.querySelector(s), $$ = (s, k = document) => [...k.querySelectorAll(s)];
