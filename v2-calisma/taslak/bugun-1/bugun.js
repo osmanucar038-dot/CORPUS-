@@ -1,6 +1,6 @@
 // Bugün — "Şimdi ne yapayım?" Tek ders, tek Başla, altında gün. Net, sayaç, grafik YOK.
 // SAHİBİ: bugun mühendisi. Dışa açılanlar: planDuzenle({gun}), hatirlatmaEkle(). CSS: css/bugun.css.
-import { html, ham, simge, dn, satir, liste, bos, bildir, bildirimKapat, sayfaAc, acikSayfa, menuAc, planAdi, duyur, azHareket } from "../ui.js";
+import { html, ham, simge, dn, satir, liste, bildir, bildirimKapat, sayfaAc, acikSayfa, menuAc, planAdi, duyur, azHareket } from "../ui.js";
 import { db, bugun, exams, cfg, log, planlar, defter, v2, v2Yaz, sinavaGun, sakla, adres, yenile, yerel, git } from "../ortak.js";
 import { planGetir, tarihUzun, kodListesi, enerjiVer, denemeYB, etiket, gunEkle, kimlik, ENERJI, PLAN_DERSLERI } from "../core.js";
 import * as O from "../oturum.js";
@@ -14,6 +14,7 @@ const saatYaz = d => `${iki(d.getHours())}.${iki(d.getMinutes())}`, haftaGunu = 
 const sureKisa = dk => dk ? [dk >= 60 && `${Math.floor(dk / 60)} sa`, dk % 60 && `${dk % 60} dk`].filter(Boolean).join(" ") : "";
 const sureSes = dk => dk ? [dk >= 60 && `${Math.floor(dk / 60)} saat`, dk % 60 && `${dk % 60} dakika`].filter(Boolean).join(" ") : "";
 const adYaz = d => { const [a, b] = planAdi(d); return html`${a}${b ? html`<small>${b}</small>` : ""}` };
+const ikon = ad => html`<span class="ik">${simge(ad)}</span>`;
 const kisaAd = d => planAdi(d)[0] || "Ders";
 // Yalnız süre yazan son parantez: "Benzerlik (1 sa)", "(45dk)". "(Optik 45 dk)" süre sayılıp silinmez, sonuna eklenir.
 const SURE = /^(.*?)\s*\(\s*(\d+(?:[.,]\d+)?\s*sa(?:\s*\d+\s*dk)?|\d+\s*dk)\s*\)\s*$/;
@@ -50,7 +51,7 @@ function kart(L) {
       <p class="bilgi num"><b>${dur ? "Durdu" : n.bitti ? `${sureKisa(n.fazla) || "0 dk"} fazladan` : `${sureKisa(n.kalan)} kaldı`}</b>${dur || n.bitti ? "" : ` · Bitiş ${saatYaz(n.bitis)}`}</p></div>
       <div class="dgr"><button type="button" class="d ders" data-is="git" data-h="#/seans">Oturuma dön</button><button type="button" class="d" data-is="oturum-bitir">Bitir</button></div></section>`;
   }
-  if (!L.length) return bos("Plan yok. Bir kez yaz, her gün gelsin.", "Planı yaz", "plan-duzenle");
+  if (!L.length) return html`<section class="simdi sade" data-k="simdi" aria-label="Şimdi"><h2>Plan yok.</h2><p class="bilgi i2">Bir kez yaz, her gün gelsin.</p><div class="dgr"><button type="button" class="d ana" data-is="plan-duzenle">Planı yaz</button></div></section>`;
   const x = sirada(L);
   if (!x) return html`<section class="simdi sade" data-k="simdi" aria-label="Şimdi"><h2>Bugünlük tamam.</h2><div class="dgr"><button type="button" class="d" data-is="plan-duzenle" data-gun="${yarin()}">Yarını planla</button></div></section>`;
   const dk = x.dk || O.VARSAYILAN_DK;
@@ -76,7 +77,7 @@ function oneriler(L) {
   if (n) R.push({ k: "tekrar", ad: `${Math.min(n, GUNLUK_SINIR)} soru tekrar`, alt: n > GUNLUK_SINIR ? `${n - GUNLUK_SINIR} soru sonraki günlere kaldı` : "Karışık set", tur: "defter", git: "#/defter" });
   return R;
 }
-const oneriSatiri = o => satir({ k: "on:" + o.k, git: o.git, ders: o.ders, on: o.ders ? undefined : html`<span class="ik">${simge("defter")}</span>`, ad: o.ad, alt: o.alt, son: o.sure ?? "", sonAlt: o.sure ? o.tur : "" });
+const oneriSatiri = o => satir({ k: "on:" + o.k, git: o.git, ders: o.ders, on: o.ders ? undefined : ikon("defter"), ad: o.ad, alt: o.alt, son: o.sure ?? "", sonAlt: o.sure ? o.tur : "" });
 /** Yarına bırakılan konu bugün çıkmaz, yarın kendiliğinden döner. Günü geçen kayıtlar bu arada silinir. */
 const ertele = o => { const m = `${o.ad} yarına kaldı`; bildir(m, { geri: v2Yaz(d => ({ ertele: { ...Object.fromEntries(Object.entries(d.ertele || {}).filter(([, g]) => g > bugun())), [o.k]: yarin() } }), m) }) };
 
@@ -104,12 +105,12 @@ function damga(g, saat) { const f = -new Date(`${g}T${saat}:00`).getTimezoneOffs
 
 function bekleyenSatirlari() {
   const R = remler().filter(x => { const g = remGun(x.r); return !g || g <= bugun() }), K = kodsuz(exams(), cfg()), T = konusuz(exams(), cfg().fetihStart), P = cfg().pending || [];
-  const enYeni = (L, e, n) => L.some(x => x.e !== e) ? `En yeni ${denemeAdi(e)}, ${n} soru` : denemeAdi(e);
+  const enYeni = (L, e, n) => L.some(x => x.e !== e) ? `En yenisi ${n} soru, ${denemeAdi(e)}` : denemeAdi(e);
   return [
     ...R.map(({ r, i }) => html`<li data-k="hat:${i}:${r.at || ""}"><button type="button" class="st" role="checkbox" aria-checked="false" data-is="hat-bitir" data-id="${i}"><i class="dr"></i><span class="st-o"><b>${r.text}</b>${remSozu(r) ? html`<small class="num">${remSozu(r)}</small>` : ""}</span></button></li>`),
-    ...(K.length ? [satir({ k: "kod", git: denemeYolu(K[0].e), ad: "Kod bekleyen soru", alt: enYeni(K, K[0].e, K.filter(x => x.e === K[0].e).length), son: K.length })] : []),
-    ...(T.length ? [satir({ k: "konusuz", is: "konusuz", id: T[0].e.id, ad: "Konusu yok", alt: enYeni(T, T[0].e, T[0].n), son: T.reduce((a, x) => a + x.n, 0), ok: true })] : []),
-    ...P.map((p, i) => p?.text ? satir({ k: `pen:${i}:${p.text}`, is: "bekleyen", id: i, ad: p.text, alt: "Sonucu girilmedi", ok: true }) : "").filter(Boolean),
+    ...(K.length ? [satir({ k: "kod", is: "kodla", id: K[0].e.id, ok: true, on: ikon("foto"), ad: "Kod bekleyen soru", alt: enYeni(K, K[0].e, K.filter(x => x.e === K[0].e).length), son: K.length })] : []),
+    ...(T.length ? [satir({ k: "konusuz", is: "konusuz", id: T[0].e.id, on: ikon("kalem"), ad: "Konusu yok", alt: enYeni(T, T[0].e, T[0].n), son: T.reduce((a, x) => a + x.n, 0), ok: true })] : []),
+    ...P.map((p, i) => p?.text ? satir({ k: `pen:${i}:${p.text}`, is: "bekleyen", id: i, on: ikon("denemeler"), ad: p.text, alt: "Sonucu girilmedi", ok: true }) : "").filter(Boolean),
   ];
 }
 
@@ -132,6 +133,8 @@ for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, bir
 document.addEventListener("contextmenu", e => { const li = document.body.dataset.sekme === "bugun" && !acikSayfa() && e.target.closest?.(TUTULUR); if (!li) return; e.preventDefault(); if (performance.now() - acildi > 700) { birak(); menuyuAc(li) } });
 
 /* ================= ekran ================= */
+/** Alttaki satıra dokununca değişen kart ekranın dışında kalmasın */
+const kartaKay = () => { const a = document.getElementById("ana"); if (a?.scrollTop > 60) a.scrollTo({ top: 0, behavior: azHareket() ? "auto" : "smooth" }) };
 let dkT = 0; const nokta = (is, ad) => html`<button type="button" class="yuv" data-is="${is}" aria-label="${ad}" aria-haspopup="menu">${simge("nokta3")}</button>`;
 export default {
   ciz() {
@@ -142,15 +145,17 @@ export default {
       yan: { ic: html`${S.length ? html`<h2 class="gb" data-k="on-b">${acik ? "Vaktin kalırsa" : "Sıradaki iş"}${nokta("oneri-menu", "Öneri seçenekleri")}</h2>${liste(S.map(oneriSatiri), "on-l")}` : ""}
         ${W.length ? html`<h2 class="gb" data-k="be-b">Bekleyenler${W.length && (cfg().pending || []).length ? nokta("bekleyen-menu", "Bekleyen seçenekleri") : ""}</h2>${liste(W, "be-l")}` : ""}
         <h2 class="gb" data-k="en-b">Enerji<span>${en ? ENERJI[en] : "1 düşük, 5 iyi"}</span></h2><div class="enerji" data-k="en" role="group" aria-label="Enerji">${[1, 2, 3, 4, 5].map(i => html`<button type="button" class="num" data-is="enerji" data-v="${i}" aria-pressed="${String(en === i)}" aria-label="${i}, ${ENERJI[i]}">${i}</button>`)}</div>
-        <ul class="gl ay" data-k="ay">${satir({ k: "ayar", git: "#/ayarlar", on: html`<span class="ik">${simge("ayar")}</span>`, ad: "Ayarlar" })}</ul>` },
+        <ul class="gl ay" data-k="ay">${satir({ k: "ayar", git: "#/ayarlar", on: ikon("ayar"), ad: "Ayarlar" })}</ul>` },
     };
   },
   // "Bitiş 17.45" ve günü gelen hatırlatma dakika başında tazelenir
   sonra() { clearTimeout(dkT); dkT = setTimeout(yenile, 60050 - Date.now() % 60000) }, kapat() { clearTimeout(dkT); birak() },
   isler: {
-    tikle(el) { tikle(el.dataset.id) }, sec(el) { sec(el.dataset.id) },
+    tikle(el) { tikle(el.dataset.id) }, sec(el) { sec(el.dataset.id); kartaKay() },
     baska() { const L = bloklar(plan()), A = L.filter(x => !x.b.done), i = A.indexOf(sirada(L)), y = A[(i + 1) % A.length]; sec(y.k); duyur(y.b.ders) },
     "hat-bitir"(el) { const r = remler().find(x => x.i === +el.dataset.id); if (r) remBitir(r) },
+    // Soru soru kodlama ekranı; yoksa denemenin kendisi açılır
+    kodla(el) { const e = exams().find(x => x.id === el.dataset.id); import("./denemeler.js").then(m => m.kodla ? m.kodla({}) : e && git(denemeYolu(e)), () => bildir("Açılamadı. Tekrar dene.")) },
     bekleyen(el) { denemeAc({ pending: +el.dataset.id }) }, konusuz(el) { import("./deneme-giris.js").then(m => m.konuGir({ id: el.dataset.id }), () => bildir("Açılamadı. Tekrar dene.")) },
     enerji(el) { const v = +el.dataset.v, y = enerji() === v ? undefined : v; db.yaz("log", bugun(), enerjiVer(db.al("log", bugun()), bugun(), y), { etiket: "Enerji" }) },
     "oneri-menu"(el) { const S = oneriler(bloklar(plan())), var_ = Object.values(v2().ertele || {}).some(g => g > bugun()); menuAc(el, [...S.map(o => ({ ad: `${o.ad}: yarına bırak`, simge: "saat", is: () => ertele(o) })), var_ && "-", var_ && { ad: "Bırakılanları geri getir", simge: "gerial", is: () => bildir("Öneriler geri geldi", { geri: v2Yaz({ ertele: {} }, "Öneriler geri geldi") }) }]) },
@@ -173,7 +178,7 @@ export function planDuzenle({ gun: g0 } = {}) {
     ciz: d => { const { L, niyet } = G(d), top = L.reduce((a, x) => a + (x.dk || 0), 0); return html`<div class="seg tam pd-seg" role="group" aria-label="Gün" data-k="seg">${[[B, "Bugün"], [Y, "Yarın"]].map(([g, ad]) => html`<button type="button" data-is="gun" data-v="${g}" aria-pressed="${String(d.gun === g)}">${ad}</button>`)}</div>
       ${L.length ? html`<ul class="gl pd" role="list" data-k="pd-${d.gun}">${L.map((x, i) => duzenSatiri(x, i, L.length, d.acik === x.k))}</ul><p class="pd-t num" data-k="top">${top ? `Toplam ${sureKisa(top)}` : ""}</p>` : html`<p class="pd-t" data-k="bos">${d.gun === B ? "Plan boş." : "Yarın boş."}</p>`}
       ${d.ekle ? html`<div class="pd-e" data-k="ekle"><p class="et" id="pd-et">Ders seç</p><div class="pd-l" role="group" aria-labelledby="pd-et">${PLAN_DERSLERI.map(x => { const [a, b] = planAdi(x); return html`<button type="button" class="cip" data-is="dersekle" data-v="${x}" aria-label="${x} ekle" ${dn(x)}><i class="rk"></i><b>${a}${b ? html`<small>${b}</small>` : ""}</b></button>` })}</div></div>` : html`<button type="button" class="d tam" data-k="ekle-d" data-is="ekle-ac">${simge("arti")}Ders ekle</button>`}
-      <label class="et pd-n" data-k="niyet-${d.gun}">Niyet<input class="alan" type="text" data-girdi="niyet" value="${niyet}" placeholder="Kahvaltıdan sonra masaya otururum" maxlength="200" enterkeyhint="done"></label>` },
+      <label class="et pd-n" data-k="niyet-${d.gun}">Niyet<textarea class="alan" rows="2" data-girdi="niyet" placeholder="Kahvaltıdan sonra masaya otururum" maxlength="200" enterkeyhint="done">${niyet}</textarea></label>` },
     isler: {
       gun: (el, e, s) => { s.d.gun = el.dataset.v; s.d.acik = null; s.d.ekle = !G(s.d).L.length }, ac: (el, e, s) => { s.d.acik = s.d.acik === el.dataset.id ? null : el.dataset.id },
       "ekle-ac": (el, e, s) => { s.d.ekle = true; s.d.acik = null; odakla = ".pd-e .cip" }, dersekle: (el, e, s) => { const k = kimlik(7); G(s.d).L.push({ k, ders: el.dataset.v, dk: null, bitti: false, b: null }); s.d.acik = k; odakla = `.pd li[data-k="${k}"] .pd-g` },
@@ -189,7 +194,7 @@ export function planDuzenle({ gun: g0 } = {}) {
 }
 function duzenSatiri(x, i, n, acik) {
   const [ad, ek] = planAdi(x.ders), ozel = x.dk && !SURELER.includes(x.dk);
-  return html`<li data-k="${x.k}" ${dn(x.ders)} class="${acik ? "acik" : ""}"><div class="pd-u"><button type="button" class="pd-g" data-is="ac" data-id="${x.k}" aria-expanded="${String(acik)}"><i class="rk"></i><span class="st-o"><b>${ad}</b>${ek || x.bitti ? html`<small>${[ek, x.bitti && "Bitti"].filter(Boolean).join(" · ")}</small>` : ""}</span><span class="pd-s num">${sureKisa(x.dk) || "Süre yok"}</span></button><button type="button" class="yuv pd-tut" data-is="tut" data-id="${x.k}" aria-label="${ad}, ${i + 1}. sırada. Ok tuşlarıyla taşı">${simge("tut")}</button></div>
+  return html`<li data-k="${x.k}" ${dn(x.ders)} class="${acik ? "acik" : ""}"><div class="pd-u"><button type="button" class="pd-g" data-is="ac" data-id="${x.k}" aria-expanded="${String(acik)}"><i class="rk"></i><span class="pd-w"><span class="st-o"><b>${ad}</b>${ek || x.bitti ? html`<small>${[ek, x.bitti && "Bitti"].filter(Boolean).join(" · ")}</small>` : ""}</span><span class="pd-s num">${sureKisa(x.dk) || "Süre yok"}</span></span></button><button type="button" class="yuv pd-tut" data-is="tut" data-id="${x.k}" aria-label="${ad}, ${i + 1}. sırada. Ok tuşlarıyla taşı">${simge("tut")}</button></div>
     ${acik ? html`<div class="pd-a"><div class="pd-c" role="group" aria-label="Süre, dakika">${SURELER.map(v => html`<button type="button" class="cip num" data-is="sure" data-id="${x.k}" data-v="${v}" aria-pressed="${String(x.dk === v)}" aria-label="${v} dakika">${v}</button>`)}</div><div class="pd-d"><label class="pd-o"><input class="alan num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-girdi="sure" data-id="${x.k}" value="${ozel ? x.dk : ""}" placeholder="Başka" aria-label="Başka süre, dakika" enterkeyhint="done"><span class="i2">dk</span></label><span class="dgr"><button type="button" class="d" data-is="yukari" data-id="${x.k}" ${i ? "" : ham('aria-disabled="true"')} aria-label="Yukarı taşı">${simge("yukari")}</button><button type="button" class="d" data-is="asagi" data-id="${x.k}" ${i < n - 1 ? "" : ham('aria-disabled="true"')} aria-label="Aşağı taşı">${simge("asagi")}</button></span><button type="button" class="d sil" data-is="cikar" data-id="${x.k}" aria-label="${x.ders} dersini sil">Sil</button></div></div>` : ""}</li>`;
 }
 /** Tutamaktan sürükleme (parmak, fare, kalem) ve ok tuşları. Sırayı yalnız bırakınca değiştirir. */
@@ -212,7 +217,7 @@ function planKaydet(ilk, yeni) {
       const K = anahtarlar(p.blocks), son = new Map(p.blocks.map((b, i) => [K[i], b])), eski = new Map(ilk[g].L.map(x => [x.k, x])), kalan = new Set(yeni[g].L.map(x => x.k));
       const B = yeni[g].L.map(x => { const b = { ...(son.get(x.k) || x.b || { id: x.k, ders: x.ders, is: "", done: false }) }; if (!b.id || x.k.startsWith("#")) b.id = kimlik(7); if (x.dk !== (eski.get(x.k)?.dk ?? null)) b.is = sureYaz(b.is, x.dk); return b });
       p.blocks.forEach((b, i) => { if (!kalan.has(K[i]) && !eski.has(K[i])) B.push(b) });
-      return { ...p, blocks: B, ifthen: yeni[g].niyet !== ilk[g].niyet ? yeni[g].niyet.trim() : p.ifthen || "" };
+      return { ...p, blocks: B, ifthen: yeni[g].niyet !== ilk[g].niyet ? yeni[g].niyet.replace(/\s+/g, " ").trim() : p.ifthen || "" };
     }, { taslak });
   } });
 }

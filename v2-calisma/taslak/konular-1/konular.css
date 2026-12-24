@@ -6,16 +6,16 @@
 .kn-suz{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
 .kn-suz .acilir{display:flex;align-items:center;gap:12px;min-width:0;color:var(--tx2)}.kn-suz .acilir span{flex:none}.kn-suz .acilir select{min-width:0;max-width:100%;color:var(--tx);background-color:var(--s1);text-overflow:ellipsis}
 .kn-bas{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:10px;padding-right:44px}.kn-bas span{font-size:max(.765rem,12px);color:var(--tx2);flex:none}
-.kn-hx{display:block;margin-top:6px}.kn-hx .hxs{flex-wrap:wrap}
+#ana .st:has(.kn-hx) b{hyphens:auto;-webkit-hyphens:auto}.kn-hx{display:flex;margin-top:7px}#ana .st:has(.kn-hx){padding-block:12px}.kn-hx .hxs{flex-wrap:wrap}
 .kn-bol{display:flex;align-items:center;gap:12px;color:var(--tx2);font-size:.882rem;padding:12px 18px}.kn-bol::before,.kn-bol::after{content:"";flex:1;height:1px;background:var(--thumb)}
-.kn-bek{margin:-36px 0 0 -18px}
+.kn-bek{margin:-52px 0 0 -18px}
 
 /* ---------- ayrıntı ---------- */
 #yan:has(.kn) .bas .lt,#yan:has(.kn) .bas h1{-webkit-line-clamp:none;display:block}
-#yan:has(.kn) .bas{flex-wrap:nowrap;max-width:720px}#yan:has(.kn) .bas-a{align-self:flex-start}
-.kn>.gl,.kn>.kart,.kn>textarea,.kn>dl{max-width:720px}
-.kn-ust .fn{margin-top:10px}.kn-ust .d{min-height:52px}.kn-ust .d .si{width:20px;height:20px}
-.kn-ust{max-width:720px}
+#yan:has(.kn) .bas{flex-wrap:nowrap;max-width:780px}#yan:has(.kn) .bas-a{align-self:flex-start}
+.kn>.gl,.kn>.kart,.kn>textarea,.kn>dl{max-width:780px}
+.kn-ust .fn{margin-top:10px}.kn-ust .d{min-height:52px;max-width:100%}.kn-ust .d .si{width:20px;height:20px}
+.kn-ust{max-width:780px}
 .kn-say{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.4rem,1fr));gap:16px 12px;margin:28px 0 0}.kn-say>div{display:flex;flex-direction:column;min-width:0}
 .kn-say dd{margin:0;font-size:min(1.647rem,58px);line-height:1.214;font-weight:700}.kn-say dd i{font-style:normal;color:var(--tx2);font-weight:600}.kn-say dt{font-size:.882rem;line-height:1.333;color:var(--tx2)}.kn-say small{display:block;color:var(--tx3)}
 .kn .st>.sec-t{color:var(--tx)}.kn [aria-pressed=true].st b{font-weight:700}

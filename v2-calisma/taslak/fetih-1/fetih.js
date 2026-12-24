@@ -29,11 +29,12 @@ const siradaki = sakla((L, P, ertele, gun) => {
   const U = P.filter(p => p.puan > 0 && A.has(p.k) && p.durum !== "Bilmiyorum" && !((ertele || {})[p.k] > gun) && (p.sonTestGun == null || p.sonTestGun >= SABIT.testArasi)), son = [], D = new Set();
   for (const p of U) if (son.length < 3 && !D.has(p.ders)) { D.add(p.ders); son.push({ t: A.get(p.k), neden: neden(p) }) } return son;
 });
-const oneri = () => siradaki(altilar(), puanlar(exams(), cfg(), db.hepsi("log"), db.hepsi("defter"), db.hepsi("seans"), db.al("meta", "v2"), bugun()), v2().ertele, bugun());
+const parlak = sakla((L, Z) => Z ? L.filter(t => Z.has(t.id)) : L), oneri = () => siradaki(parlak(altilar(), suzgecli(altilar(), suz.kaynak, suz.eid)), puanlar(exams(), cfg(), db.hepsi("log"), db.hepsi("defter"), db.hepsi("seans"), db.al("meta", "v2"), bugun()), v2().ertele, bugun());
 
 /* ================= süzgeç ================= */
 const KAYNAK = [["hepsi", "Hepsi"], ["genel", "Genel"], ["brans", "Branş"]]; let suz = yerel.al("harita-suz") || { kaynak: "hepsi", eid: "" };
-const suzYap = s => { suz = { kaynak: "hepsi", eid: "", ...s }; yerel.koy("harita-suz", suz.eid || suz.kaynak !== "hepsi" ? suz : null) };
+/** Süzünce bütün ülke görünür: parlayanlar ekran dışında kalmasın */
+let suzuldu = false; const suzYap = s => { suzuldu = !!(s.eid || (s.kaynak && s.kaynak !== "hepsi")); suz = { kaynak: "hepsi", eid: "", ...s }; yerel.koy("harita-suz", suz.eid || suz.kaynak !== "hepsi" ? suz : null) };
 const suzgecli = sakla((L, kaynak, eid) => eid ? new Set(L.filter(t => t.e.id === eid).map(t => t.id)) : kaynak !== "hepsi" ? new Set(L.filter(t => (kaynak === "brans") === (t.e.kind === "BRANS")).map(t => t.id)) : null);
 const suzDeneme = () => { const e = suz.eid && exams().find(x => x.id === suz.eid); if (suz.eid && !e) suzYap({}); return e };
 
@@ -47,7 +48,7 @@ function sonucYaz(t, i) {
   sayfaAc({ ad: `fetih-sonuc-${t.id}-${i}`, baslik: "Test sonucu", durum: ilk, gecerli: d => vardi || S.some(k => d[k] != null) ? true : "Bir sayı yaz",
     ciz: d => html`<p class="t3 f-ad">${ad}</p><p class="i2">${gunYaz(z.date)}</p>${sayac({ ad: "d", etiket: "Doğru", deger: d.d })}${sayac({ ad: "y", etiket: "Yanlış", deger: d.y })}${sayac({ ad: "b", etiket: "Boş", deger: d.b })}`,
     isler: { eksi: (el, e, s) => { const k = el.dataset.ad; s.d[k] = Math.max(0, (s.d[k] || 0) - 1) }, artir: (el, e, s) => { const k = el.dataset.ad; s.d[k] = Math.min(999, (s.d[k] || 0) + 1) } }, girdi: { sayi: (v, el, e, s) => { v = v.replace(/\D/g, ""); s.d[el.dataset.ad] = v === "" ? null : +v } },
-    kaydet: d => { yanlisDegistir(t, `${kisa(ad)} sonucu`, (e, mi) => { const c = structuredClone(e), T = c.mistakes[mi].testler || [], j = z.id ? T.findIndex(x => x.id === z.id) : T[i]?.date === z.date ? i : -1; if (j >= 0) for (const k of S) T[j][k] = d[k]; return c }) } });
+    kaydet: d => { const geri = yanlisDegistir(t, `${kisa(ad)} sonucu`, (e, mi) => { const c = structuredClone(e), T = c.mistakes[mi].testler || [], j = z.id ? T.findIndex(x => x.id === z.id) : T[i]?.date === z.date ? i : -1; if (j >= 0) for (const k of S) T[j][k] = d[k]; return c }); if (geri) bildir("Sonuç yazıldı", { geri }) } });
 }
 function denemeSec() {
   sayfaAc({ baslik: "Deneme seç", taslak: false, ciz: () => html`<ul class="gl">${fetihListesi(exams(), cfg()).map(e => { const s = fetihSay([e], cfg()); return satir({ k: e.id, is: "sec", id: e.id, ad: denemeAdi(e), alt: gunYaz(e.date), son: `${s.d}/${s.t}`, secili: e.id === suz.eid }) })}</ul>`,
@@ -93,7 +94,7 @@ export default {
     const cip = suzAd ? html`<button type="button" class="cip" data-k="suz" data-is="suz-kaldir" aria-label="Süzgeç: ${suzAd}. Kaldır"><span class="f-c">${suzAd}</span>${simge("kapat")}</button>` : "", yazi = `/ ${o.t} altıgen · Son 7 günde ${o.hafta}`;
     return {
       baslik: "Fetih", arac: kisaYer ? html`${cip}${arac}` : arac, alt: kisaYer ? `${o.d} ${yazi}` : "", duzen: "harita", dar: "panel", secili: !!t, geri: "#/fetih/harita",
-      ana: html`${kisaYer ? "" : html`<div class="puan num" data-k="puan"><p><b>${o.d}</b> <span class="i2">${yazi}</span></p>${cip}</div>`}<div class="harita" data-k="harita"><canvas data-sabit="harita" tabindex="0" role="img" aria-label="Fetih haritası"></canvas>${S ? html`<a class="d cam f-sira" data-engel="1" data-k="sira" href="${adres("fetih", "harita", S.t.id)}">Sıradaki yer</a>` : ""}<div class="f-yakin cam" data-engel="1" data-k="yakin" role="group" aria-label="Yakınlık"><button type="button" data-is="uzak" aria-label="Uzaklaştır">${simge("eksi")}</button><button type="button" data-is="yakin" aria-label="Yakınlaştır">${simge("arti")}</button><button type="button" data-is="sigdir" aria-label="Sığdır">${simge("sigdir")}</button></div></div>`,
+      ana: html`${kisaYer ? "" : html`<div class="puan num" data-k="puan"><p><b>${o.d}</b> <span class="i2">${yazi}</span></p>${cip}</div>`}<div class="harita" data-k="harita"><canvas data-sabit="harita" tabindex="0" role="img" aria-label="Fetih haritası"></canvas><div class="f-altlik" data-k="alt">${S ? html`<a class="d cam f-sira" data-engel="1" data-k="sira" href="${adres("fetih", "harita", S.t.id)}">Sıradaki yer</a>` : ""}<div class="f-yakin cam" data-engel="1" data-k="yakin" role="group" aria-label="Yakınlık"><button type="button" data-is="uzak" aria-label="Uzaklaştır">${simge("eksi")}</button><button type="button" data-is="yakin" aria-label="Yakınlaştır">${simge("arti")}</button><button type="button" data-is="sigdir" aria-label="Sığdır">${simge("sigdir")}</button></div></div></div>`,
       yan: t ? ayrinti(t) : ekran.genis ? bosYan(hepsi) : { ic: "" },
     };
   },
@@ -110,11 +111,13 @@ export default {
     const cv = ana.querySelector(".harita canvas"); if (!cv) { M.kapat(); sonSec = ""; return } const L = altilar(), Y = yer(L, v2().harita); if (Y.degisti) { const j = JSON.stringify(Y.yer); if (j !== sonYer) { sonYer = j; v2Yaz({ harita: Y.yer }) } }
     const C = cizim(L, Y, exams()), t = bul(id), yeni = (t?.id || "") !== sonSec, ilk = sonSec === "" && cv._ilk === undefined; cv._ilk = false; sonSec = t?.id || ""; suzDeneme();
     const o = ozet(exams(), cfg(), bugun(), "hepsi", ""); cv.setAttribute("aria-label", `Fetih haritası. ${o.t} altıgen, ${o.d} fethedildi. ${t ? `Seçili: ${konuAd(t.m)}, ${HAL[altigenHali(exams(), t.e, t.m, t.k).ad].toLocaleLowerCase("tr")}. ` : ""}Aynı işler Konular listesinde.`);
-    M.ver(C, { suzgec: suzgecli(L, suz.kaynak, suz.eid), secili: sonSec }); M.bagla(cv, { sec, tus, durdu: dugmeler }, sonSec); if (yeni && !ilk && sonSec) M.odakla(sonSec); if (yeni && !ekran.genis) yan.scrollTop = 0; dugmeler(true); cek(yan);
+    M.ver(C, { suzgec: suzgecli(L, suz.kaynak, suz.eid), secili: sonSec }); M.bagla(cv, { sec, tus, durdu: dugmeler }, sonSec); if (yeni && !ilk && sonSec) M.odakla(sonSec); else if (suzuldu) M.sigdir(); else if (yeni && !ilk && !ekran.genis) M.panelKapandi(); suzuldu = false; if (yeni && !ekran.genis) yan.scrollTop = 0; dugmeler(true); cek(yan);
   },
   kapat() { M.kapat(); sonSec = "" },
 };
-const sec = id => { if (id === null) { if (sonSec) { secimKaldir() } return } if (id !== sonSec) git(adres("fetih", "harita", id), { yerine: !!sonSec }) };
+/** Çift dokunuşun ikincisi yeni açılan panele değil haritaya gider */
+let perdeT = 0; const perde = () => { const y = document.getElementById("c-yan"); if (!y || ekran.genis || document.body.dataset.panel === "1") return; y.style.pointerEvents = "none"; clearTimeout(perdeT); perdeT = setTimeout(() => { y.style.pointerEvents = "" }, 340) };
+const sec = id => { if (id === null) { if (sonSec) { secimKaldir() } return } if (id !== sonSec) perde(), git(adres("fetih", "harita", id), { yerine: !!sonSec }) };
 function dugmeler() { const u = M.uclar(), k = document.querySelector(".f-yakin"); if (!k) return; for (const [ad, v] of [["yakin", u.yakin], ["uzak", u.uzak], ["sigdir", u.uzak]]) { const b = k.querySelector(`[data-is=${ad}]`); v ? b.setAttribute("aria-disabled", "true") : b.removeAttribute("aria-disabled") } }
 const OK = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 function tus(e) {

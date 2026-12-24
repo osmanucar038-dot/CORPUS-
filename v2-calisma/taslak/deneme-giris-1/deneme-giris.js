@@ -31,6 +31,8 @@ function hucreYaz(r, k, x) {
   else if (k === "y") { if (r.h === "y") r.h = "d" } else if (r.h === "b") r.h = !dolu(r.y) && dolu(r.d) ? "y" : "d";
   r[k] = x; r.t = true; turet(r);
 }
+/** Net için doğru ve yanlış yeter: eski kayıtta boş sayısı eksik olabilir */
+const netli = r => dolu(r.d) && dolu(r.y) && !hata(r);
 const hesapli = (r, k) => r.h ? r.h === k : k === "d" && !eksik(r) && +r.d === r.soru - r.y - r.b;
 
 /* ================= form ================= */
@@ -54,16 +56,19 @@ function bekleyenOku(p) {
   if (!tarih) t = t.replace(/(\d{1,2})[./](\d{1,2})(?:[./](\d{4}|\d{2}))?/, (m, g, a, y) => { koy(+g, +a, y); return " " });
   const s = (cfg().series || []).find(s => s.label && katla(t).includes(katla(s.label))), tur = /\bAYT\b/i.test(t) ? "AYT" : /bran[sş]/i.test(t) || (s && !/\bTYT\b/i.test(t)) ? "BRANS" : "TYT";
   t = t.replace(/\b(TYT|AYT)\b/gi, " ").replace(/(^|\s)(genel|deneme(si|yi)?|bran[sş])(?=\s)/gi, " ").replace(/\s+/g, " ").replace(/^[\s,.·:–-]+|[\s,.·:–-]+$/g, "");
-  return { p: { text: p.text, added: p.added }, tur, tarih, seriId: s?.id, yayin: tur === "BRANS" ? "" : yayinlar(tur).find(y => katla(y) === katla(t)) || t };
+  return { p: { text: p.text, added: p.added }, tur, tarih, seriId: s?.id, yayin: tur === "BRANS" ? "" : yayinBul(tur, t) };
 }
 /** Yayın adları: önce bu türün, en son kullanılandan eskiye */
 const yayinlar = tur => { const L = exams().filter(e => e.kind !== "BRANS" && e.publisher).sort((a, b) => (b.kind === tur) - (a.kind === tur) || (b.date || "").localeCompare(a.date || "")), G = new Map(); for (const e of L) if (!G.has(katla(e.publisher))) G.set(katla(e.publisher), e.publisher); return [...G.values()] };
+/** Yazılan ad bilinen yayına uyuyorsa onu verir: "Limit" → "Limit Yayınları" (tek aday varsa) */
+const yayinBul = (tur, t) => { const L = yayinlar(tur), k = katla(t), U = L.filter(y => k && katla(y).startsWith(k + " ")); return L.find(y => katla(y) === k) || (U.length === 1 ? U[0] : t) };
 const bosluklar = d => { const s = seri(cfg(), d.seri); return d.tur === "BRANS" && !d.id && s?.fillGaps && d.no ? eksikNolar(exams(), d.seri, d.no) : [] };
 const ayniNo = d => d.tur === "BRANS" && d.no ? bransi(exams(), d.seri).find(e => e.no === d.no && e.id !== d.id) : null;
 const kayit = d => ({ id: "", kind: d.tur, series: d.seri, publisher: d.tur === "BRANS" ? seri(cfg(), d.seri)?.publisher || "" : d.yayin.trim(), name: d.tur === "BRANS" ? d.no + ". Deneme" : d.ad.trim(), ...(d.tur === "BRANS" ? { no: d.no } : {}), date: d.tarih, note: d.not.trim(), scores: d.S.map(({ ders, soru, d, y, b }) => ({ ders, soru, d, y, b })), mistakes: [] });
 
 function gecerli(d) {
   if (d.tur === "BRANS" && !d.id && !d.seri) return "Önce seri ekle.";
+  if (!d.id && !d.S.length) return "Bu seride ders yok. Ayarlar'da ekle.";
   const H = d.S.find(r => (r.t || !d.id) && hata(r)); if (H) return `${H.ders}: ${hata(H)}`;
   const E = d.S.filter(r => (r.t || !d.id) && eksik(r)); if (E.length) { if (!d.id && d.S.every(bosSatir)) return "Yanlış ve boş sayılarını yaz."; return E.length < 4 ? `${ve(E.map(r => r.ders))} eksik.` : `${E.length} ders eksik.` }
   if (d.tur === "BRANS") { if (!d.no) return d.id && d.no === d.taban.no ? true : "Deneme numarasını yaz."; const a = ayniNo(d); if (a && !(a.full && !d.id)) return `${d.no}. deneme zaten var.` }
@@ -86,23 +91,26 @@ function ilerle(s, { acik = false } = {}) {
 function rakam(s, n, sert) {
   const v = s.v, r = s.d.S[v.i]; if (!r || !v.k) return; const x = v.taze || r[v.k] === "0" || hata(r) ? n : (r[v.k] + n).slice(0, 3); hucreYaz(r, v.k, x); v.taze = false;
   // Kalan yer: boş yazılırken yanlış düşülür. İkinci rakam sığmıyorsa geçilir.
-  const yer = r.soru ? r.soru - (v.k === "b" && r.h !== "y" ? +r.y || 0 : 0) : 99; if (hata(r)) return duyur(hata(r)); if (x === "0" || +x * 10 > yer) ilerle(s, { acik: sert });
+  const yer = r.soru ? r.soru - (v.k === "b" && r.h !== "y" ? +r.y || 0 : 0) : 99; if (hata(r)) return duyur(hata(r)); if (x === "0" || +x * 10 > yer) { ilerle(s, { acik: sert }); s.oto = performance.now() }
 }
 function geriSil(s) { const v = s.v, r = s.d.S[v.i]; if (!r || !v.k) return; if (!dolu(r[v.k]) || r.h === v.k) return onceki(s); hucreYaz(r, v.k, v.taze ? "" : r[v.k].slice(0, -1)); v.taze = false }
 function onceki(s) { const { i, k } = s.v; if (i == null) return; gitHucre(s, k === "b" ? { i, k: "y" } : i ? { i: i - 1, k: "b" } : { i, k: "y" }) }
 function full(s) { const { i } = s.v, r = s.d.S[i]; if (!r?.soru) return; Object.assign(r, { y: "0", b: "0", h: "d", t: true }); turet(r); s.v.k = "b"; ilerle(s) }
 
+/** İleri. Rakam zaten kendiliğinden geçirdiyse alışkanlıkla gelen İleri bir hücre daha atlatmaz. */
+function ileri(s) { const oto = performance.now() - (s.oto || -1e4) < 600; s.oto = 0; if (oto && s.v.taze) return; ilerle(s, { acik: true }) }
+
 /* ================= çizim ================= */
 const GERISIL = ham('<svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 5h10.4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8.600a2 2 0 0 1-1.500-.7L2.500 12l4.600-6.300A2 2 0 0 1 8.600 5ZM11 9.500l5 5M16 9.500l-5 5"/></svg>');
 const TUS = [["1"], ["2"], ["3"], ["full", "Full", "Full, yanlış ve boş yok"], ["4"], ["5"], ["6"], ["7"], ["8"], ["9"], ["ileri", "İleri", "İleri"], ["onceki", simge("geri"), "Önceki hücre"], ["0"], ["geriSil", GERISIL, "Rakamı sil"]];
 function satirCiz(s, r, i) {
-  const d = s.d, v = s.v, h = (r.t || !d.id) && hata(r), et = v.i === i && v.k, tam = !eksik(r) && !h, gecti = !et && i <= v.en, top = +r.d + +r.y + +r.b;
+  const d = s.d, v = s.v, h = (r.t || !d.id) && hata(r), et = v.i === i && v.k, gecti = !et && i <= v.en, top = +r.d + +r.y + +r.b;
   const not = h || (d.id && !r.t ? eksik(r) ? "Kayıtta eksik" : top !== r.soru ? `Toplam ${top}, soru ${r.soru}` : "" : gecti && eksik(r) ? bosSatir(r) ? "Boş bırakıldı" : !dolu(r.y) ? "Yanlışı yaz" : "Boşu yaz" : "");
-  return html`<li class="dg-r" data-k="r${i}" ${dn(r.ders)} ${et ? ham("data-et") : ""} ${h ? ham("data-hata") : ""}><span class="dg-d"><i class="rk"></i><span><b>${r.ders || "Ders"}</b><small class="${not ? "not" : ""}">${not || (r.soru ? r.soru + " soru" : "")}</small></span></span>${HUCRE.map(([k, ad]) => html`<input class="dg-h num${hesapli(r, k) ? " hes" : ""}" type="text" inputmode="none" autocomplete="off" data-is="hucre" data-girdi="hucre" data-i="${i}" data-hk="${k}" value="${r[k]}" placeholder="–" aria-label="${r.ders} ${ad.toLocaleLowerCase("tr")}" ${v.i === i && v.k === k ? ham("data-sec") : ""} ${h ? ham('aria-invalid="true"') : ""}>`)}<span class="dg-n num">${tam ? sayi2(net(r.d, r.y)) : "–"}</span></li>`;
+  return html`<li class="dg-r" data-k="r${i}" ${dn(r.ders)} ${et ? ham("data-et") : ""} ${h ? ham("data-hata") : ""}><span class="dg-d"><i class="rk"></i><span><b>${r.ders || "Ders"}</b><small class="${not ? "not" : ""}">${not || (r.soru ? r.soru + " soru" : "")}</small></span></span>${HUCRE.map(([k, ad]) => html`<input class="dg-h num${hesapli(r, k) ? " hes" : ""}" type="text" inputmode="none" autocomplete="off" data-is="hucre" data-girdi="hucre" data-i="${i}" data-hk="${k}" value="${r[k]}" placeholder="–" aria-label="${r.ders} ${ad.toLocaleLowerCase("tr")}" ${v.i === i && v.k === k ? ham("data-sec") : ""} ${h ? ham('aria-invalid="true"') : ""}>`)}<span class="dg-n num">${netli(r) ? sayi2(net(r.d, r.y)) : "–"}</span></li>`;
 }
 function toplamCiz(d) {
-  const T = d.S.filter(r => !eksik(r) && !hata(r)), top = k => T.reduce((a, r) => a + +r[k], 0);
-  return html`<p class="dg-top num" data-k="top"><b>${T.length ? sayi2(net(top("d"), top("y"))) : "–"}</b><span>net${T.length && T.length < d.S.length ? html`<small>${T.length} / ${d.S.length} ders</small>` : T.length ? html`<small>${top("d")} doğru, ${top("y")} yanlış, ${top("b")} boş</small>` : ""}</span></p>`;
+  const T = d.S.filter(netli), top = k => T.reduce((a, r) => a + +r[k], 0);
+  return html`<p class="dg-top num" data-k="top"><b>${T.length ? sayi2(net(top("d"), top("y"))) : "–"}</b><span>net${T.length && T.length < d.S.length ? html`<small>${T.length} / ${d.S.length} ders</small>` : T.length ? html`<small>${top("y")} yanlış, ${top("b")} boş</small>` : ""}</span></p>`;
 }
 function yayinCiz(d) {
   let L = yayinlar(d.tur).slice(0, 10); if (d.yayin && !d.yeniY && !L.some(y => katla(y) === katla(d.yayin))) L = [d.yayin, ...L]; const yaz = d.yeniY || !L.length;
@@ -114,7 +122,7 @@ function kunyeCiz(d) {
   const tarih = html`<label class="et" data-k="tarih">Tarih<input class="alan" type="date" data-girdi="tarih" value="${d.tarih}" max="${bugun()}"></label>`, not = d.id ? html`<label class="et" data-k="not">Not<textarea class="alan" rows="2" data-girdi="not">${d.not}</textarea></label>` : "", n = d.id ? (db.al("exams", d.id)?.mistakes || []).length : 0;
   const sorular = n ? html`<ul class="gl" data-k="sorular"><li><button type="button" class="st" data-is="sorular"><span class="st-o"><b>Sorular</b></span><span class="st-s num"><b>${n - d.sil.length}</b></span>${simge("ileri", "ok")}</button></li></ul>` : "";
   if (d.tur === "BRANS") return html`${d.no == null && d.id ? "" : sayac({ ad: "no", etiket: "Deneme no", deger: d.no })}${tarih}${not}${sorular}`;
-  const o = adOneri(d); return html`${yayinCiz(d)}<div class="dg-iki" data-k="iki"><div class="dg-ad"><label class="et">Kısa ad<input class="alan" type="text" data-girdi="ad" value="${d.ad}" maxlength="80" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label>${o ? html`<button type="button" class="oner" data-is="adOneri" data-v="${o}">${o} yaz</button>` : ""}</div>${tarih}</div>${not}${sorular}`;
+  const o = adOneri(d); return html`${yayinCiz(d)}<div class="dg-iki" data-k="iki"><div class="dg-ad"><label class="et">Kısa ad<input class="alan" type="text" data-girdi="ad" value="${d.ad}" maxlength="80" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label></div>${tarih}${o ? html`<button type="button" class="oner" data-k="oneri" data-is="adOneri" data-v="${o}">${o} yaz</button>` : ""}</div>${not}${sorular}`;
 }
 function seriCiz(d) {
   if (d.tur !== "BRANS" || d.id) return ""; const S = cfg().series || [];
@@ -125,7 +133,7 @@ function ciz(d, s) {
   if (s.vd !== d) { s.vd = d; s.v = null; gitHucre(s, ilkBos(d)); if (!d.id) s.v.en = s.v.i ?? d.S.length }
   if (d.adim === "sorular") return sorularCiz(d);
   const G = bosluklar(d), a = !d.id && ayniNo(d), v = s.v, acik = v.k != null;
-  return html`<div class="dg" data-k="dg" data-tus="${acik ? 1 : 0}" ${d.tur === "BRANS" ? ham("data-br") : ""}><div class="dg-k"><div class="dg-u">${d.id || d.bekleyen ? "" : bolmeli({ is: "tur", secenekler: TURLER, secili: d.tur, etiket: "Deneme türü", sinif: "tam" })}</div><section class="dg-s" aria-label="Sayılar">${seriCiz(d)}${d.S.length ? html`<div class="dg-bas" aria-hidden="true" data-k="bas"><span></span><span>Doğru</span><span>Yanlış</span><span>Boş</span><span>Net</span></div><ul class="dg-l" data-k="l-${d.tur}-${d.seri}">${d.S.map((r, i) => satirCiz(s, r, i))}</ul>` : ""}
+  return html`<div class="dg" data-k="dg" data-tus="${acik ? 1 : 0}" ${d.id ? ham("data-duz") : ""} ${d.tur === "BRANS" ? ham("data-br") : ""}><div class="dg-k"><div class="dg-u">${d.id || d.bekleyen ? "" : bolmeli({ is: "tur", secenekler: TURLER, secili: d.tur, etiket: "Deneme türü", sinif: "tam" })}</div><section class="dg-s" aria-label="Sayılar">${seriCiz(d)}${d.S.length ? html`<div class="dg-bas" aria-hidden="true" data-k="bas"><span></span><span>Doğru</span><span>Yanlış</span><span>Boş</span><span>Net</span></div><ul class="dg-l" data-k="l-${d.tur}-${d.seri}">${d.S.map((r, i) => satirCiz(s, r, i))}</ul>` : ""}
     ${G.length ? html`<label class="dg-bos" data-k="bosluk"><span>Aradaki ${nolar(G)} Full sayılsın</span><input type="checkbox" class="anahtar" role="switch" data-is="doldur" ${d.doldur ? ham("checked") : ""}></label>` : ""}${a?.full ? html`<p class="dg-not" data-k="full">${d.no}. deneme Full sayılmıştı. Bu sonuç yerine geçer.</p>` : ""}</section><section class="dg-t" aria-label="Deneme bilgisi">${d.S.length || d.id ? kunyeCiz(d) : ""}</section></div>
     ${d.S.length ? html`<div class="dg-p" data-k="pad">${toplamCiz(d)}<div class="dg-tus" role="group" aria-label="Sayı tuşları">${TUS.map(([t, y, et]) => html`<button type="button" class="t-${t}" data-is="${/\d/.test(t) ? "rakam" : t}" data-v="${t}" ${et ? html`aria-label="${et}"` : ""} ${acik ? "" : ham('aria-disabled="true"')}>${y || t}</button>`)}</div></div>` : ""}</div>`;
 }
@@ -135,6 +143,8 @@ function sorularCiz(d) {
 }
 
 /* ================= bağlama: klavye, odak, kaydırma ================= */
+/** Yazmayı bitirir: odak sayfanın dışına düşerse donanım klavyesi susar, o yüzden başlığa gider */
+const odakBirak = el => $(".sy-ust h2", el)?.focus({ preventScroll: true });
 const metinMi = t => t.matches?.("textarea,select,input:not(.dg-h):not([type=checkbox])");
 function bagla(el, s) {
   // Tuşa basmak odağı hücreden almaz
@@ -144,18 +154,19 @@ function bagla(el, s) {
   el.addEventListener("keydown", e => {
     if (acikSayfa() !== s) return; const t = e.target, m = e.metaKey || e.ctrlKey;
     if (m && e.key === "Enter") { e.preventDefault(); $('[data-is="_kaydet"]', el)?.click(); return } if (m || e.altKey) return;
-    if (metinMi(t)) { if (e.key === "Enter" && t.nodeName === "INPUT") { e.preventDefault(); t.blur() } return } if (!s.v?.k || (/^(Enter| )$/.test(e.key) && t.nodeName === "BUTTON")) return;
+    if (metinMi(t)) { if (e.key === "Enter" && t.nodeName === "INPUT") { e.preventDefault(); odakBirak(el) } return } if (!s.v?.k || (/^(Enter| )$/.test(e.key) && t.nodeName === "BUTTON")) return;
     const { i, k } = s.v, K = ["d", "y", "b"], c = K.indexOf(k), n = s.d.S.length; let is = null;
-    if (/^\d$/.test(e.key)) is = () => rakam(s, e.key, true); else if (e.key === "Backspace" || e.key === "Delete") is = () => geriSil(s); else if (e.key === "Enter") is = () => ilerle(s, { acik: true }); else if (e.key.toLowerCase() === "f") is = () => full(s);
+    if (/^\d$/.test(e.key)) is = () => rakam(s, e.key, true); else if (e.key === "Backspace" || e.key === "Delete") is = () => geriSil(s); else if (e.key === "Enter") is = () => ileri(s); else if (e.key.toLowerCase() === "f") is = () => full(s);
     else if (e.key === "ArrowDown") is = () => gitHucre(s, { i: Math.min(n - 1, i + 1), k }); else if (e.key === "ArrowUp") is = () => gitHucre(s, { i: Math.max(0, i - 1), k }); else if (e.key === "ArrowRight") is = () => gitHucre(s, { i, k: K[Math.min(2, c + 1)] }); else if (e.key === "ArrowLeft") is = () => gitHucre(s, { i, k: K[Math.max(0, c - 1)] });
     if (is) { e.preventDefault(); is(); s.ciz() }
   });
 }
 function sonra(el, s) {
+  if (s.gor) { s.gor = false; $(".dg-iki", el)?.scrollIntoView({ block: "nearest" }) }
   if (!s.bagli) { s.bagli = true; bagla(el, s) } const v = s.v; if (!v || s.d.adim) return;
   for (const x of $$(".dg-h", el)) { const y = s.d.S[x.dataset.i]?.[x.dataset.hk] ?? ""; if (x.value !== y) x.value = y }
   const iz = v.i + "|" + v.k; if (s.iz === iz && !s.kunye) return; const ilk = s.iz === undefined; s.iz = iz; const a = $(".dg-h[data-sec]", el), od = document.activeElement;
-  if (od?.matches?.(".dg-h") && od !== a) a ? a.focus({ preventScroll: true }) : od.blur();
+  if (od?.matches?.(".dg-h") && od !== a) a ? a.focus({ preventScroll: true }) : odakBirak(el);
   if (a && !ilk) a.closest("li").scrollIntoView({ block: "nearest" }); else if (s.kunye) $(".dg-t", el)?.scrollIntoView({ block: "nearest" }); s.kunye = false;
 }
 
@@ -167,7 +178,8 @@ function yeniKaydet(d, s) {
     tx.yaz("exams", e.id, e); for (const n of G) { const f = fullDeneme(S, n); if (!tx.al("exams", f.id)) tx.yaz("exams", f.id, { ...f, publisher: f.publisher || "" }) }
     if (b) tx.guncelle("meta", "config", c => { const i = (c.pending || []).findIndex(p => p.text === b.text && p.added === b.added); if (i >= 0) c.pending.splice(i, 1); return c });
   });
-  s.sonuc = () => { git(adres("denemeler", YOL[e.kind], e.id)); const m = `${denemeAdi(e)} kaydedildi. ${sayi2(denemeNet(e))} net.${G.length ? ` ${nolar(G)} Full sayıldı.` : ""}`; if (denemeYB(e)) setTimeout(() => { if (acikSayfa() || !db.al("exams", e.id)) return bildir(m, { geri: g }); konuGir({ id: e.id }); bildir(m, { geri: g }) }, 240); else bildir(m, { geri: g }) };
+  const once = location.hash, geri = () => { if (!db.geriAl(g)) return false; if (location.hash === adres("denemeler", YOL[e.kind], e.id)) git(once, { yerine: true }) };
+  s.sonuc = () => { git(adres("denemeler", YOL[e.kind], e.id)); const m = `${denemeAdi(e)} kaydedildi. ${sayi2(denemeNet(e))} net.${G.length ? ` ${nolar(G)} Full sayıldı.` : ""}`; if (denemeYB(e)) setTimeout(() => { if (acikSayfa() || !db.al("exams", e.id)) return bildir(m, { geri }); konuGir({ id: e.id }); bildir(m, { geri }) }, 240); else bildir(m, { geri }) };
 }
 function duzenKaydet(d, s) {
   if (!degisti(d)) return; const b = d.taban, sayi = x => +x || 0;
@@ -182,11 +194,11 @@ function duzenKaydet(d, s) {
 
 const isler = {
   hucre: (el, e, s) => { gitHucre(s, { i: +el.dataset.i, k: el.dataset.hk }) },
-  rakam: (el, e, s) => rakam(s, el.dataset.v), ileri: (el, e, s) => { if (s.v.k) ilerle(s, { acik: true }) }, onceki: (el, e, s) => onceki(s), geriSil: (el, e, s) => geriSil(s), full: (el, e, s) => full(s),
+  rakam: (el, e, s) => rakam(s, el.dataset.v), ileri: (el, e, s) => { if (s.v.k) ileri(s) }, onceki: (el, e, s) => onceki(s), geriSil: (el, e, s) => geriSil(s), full: (el, e, s) => full(s),
   // Her türün taslağı ayrı durur: geçiş yazılanı silmez
   tur: (el, e, s) => { const v = el.dataset.v; if (v === s.d.tur) return; yerel.koy("taslak-" + s.def.ad, degisti(s.d) ? s.d : null); s.def.ad = "deneme-" + v; s.def.durum = yeniForm(v); const t = yerel.al("taslak-" + s.def.ad); s.d = t || structuredClone(s.def.durum); if (t) taslakDe(s) },
   seri: (el, e, s) => { const d = s.d, v = el.dataset.v; if (v === d.seri) return; d.oteki[d.seri] = { S: d.S, no: d.no }; const o = d.oteki[v]; delete d.oteki[v]; d.seri = v; d.S = o?.S || satirlar("BRANS", seri(cfg(), v)); d.no = o?.no ?? sonrakiNo(v); s.v = null; gitHucre(s, ilkBos(d)); s.v.en = s.v.i ?? d.S.length },
-  doldur: (el, e, s) => { s.d.doldur = el.checked }, yayin: (el, e, s) => { const v = el.dataset.v; s.d.yayin = !s.d.yeniY && katla(s.d.yayin) === katla(v) ? "" : v; s.d.yeniY = false },
+  doldur: (el, e, s) => { s.d.doldur = el.checked }, yayin: (el, e, s) => { const v = el.dataset.v; s.d.yayin = !s.d.yeniY && katla(s.d.yayin) === katla(v) ? "" : v; s.d.yeniY = false; s.gor = true },
   yeniYayin: (el, e, s) => { s.d.yeniY = !s.d.yeniY; s.d.yayin = ""; if (s.d.yeniY) { s.ciz(); $('[data-girdi="yayinYaz"]', s.el)?.focus() } }, adOneri: (el, e, s) => { s.d.ad = el.dataset.v },
   eksi: (el, e, s) => { s.d.no = Math.max(1, (s.d.no || 2) - 1) }, artir: (el, e, s) => { s.d.no = Math.min(999, (s.d.no || 0) + 1) },
   ayar: (el, e, s) => { s.kapat(); git("#/ayarlar") }, sorular: (el, e, s) => { s.d.adim = "sorular"; $(".sy-ic", s.el).scrollTop = 0 },
@@ -223,6 +235,7 @@ function yuvalar(e) {
   }
   const S = {}; L.forEach(x => { const k = x.ders + x.durum; S[k] = (S[k] || 0) + 1; x.n = S[k] }); return L;
 }
+const noAl = y => y.no ?? y.m?.soruNo ?? "";
 const yuvaKaydi = (e, y) => { const m = y.mid ? (e.mistakes || []).find(m => m.id === y.mid) : e.mistakes?.[y.mi]; return m && (m.grup || m.konu) ? m : null };
 const dersKonulari = sakla((E, c, kapsam) => new Map(konuHaritasi(E, c, kapsam).map(([ders, L]) => [ders, L.map(g => g.grup).filter(Boolean)])));
 const ILK = 14; let sonDok = { v: "", t: 0 };
@@ -243,9 +256,10 @@ export function konuGir({ id } = {}) {
     ad: "", taslak: false, boy: "buyuk", baslik: "Konular", durum: { i: 0, q: "", hepsi: false, g: [], L: L0 }, dolu: () => false, kaydetAdi: "Sonra", kaydet() { },
     ciz(d, s) {
       const e = E(); if (!e) { setTimeout(() => s.kapat()); return html`<p class="i2">Bu deneme artık yok.</p>` } const y = d.L[d.i], v = yuvaKaydi(e, y), n = d.L.filter(x => yuvaKaydi(e, x)).length, { T, L, ayni } = konulariBul(e, y, d.q), k = d.q.trim(), G = k || d.hepsi ? L : L.slice(0, ILK), dersler = [...new Set(d.L.map(x => x.ders))];
-      return html`<div class="kg" data-k="kg"><nav class="kg-l" aria-label="Sorular">${dersler.map(ders => html`<section data-k="${ders}" ${dn(ders)}><h3>${ders}</h3><ol>${d.L.map((x, i) => [x, i]).filter(([x]) => x.ders === ders).map(([x, i]) => { const m = yuvaKaydi(e, x); return html`<li data-k="${i}"><button type="button" class="kg-s${m ? " var" : ""}" data-is="yuva" data-i="${i}" ${i === d.i ? ham('aria-current="true"') : ""} aria-label="${ders}, ${x.n}. ${x.durum.toLocaleLowerCase("tr")}, ${m ? konuAdi(m) : "konu yok"}"><i>${x.n}</i><span><b>${x.durum}</b><small>${m ? konuAdi(m) : "Konu yok"}</small></span></button></li>` })}</ol></section>`)}</nav>
+      return html`<div class="kg" data-k="kg"><nav class="kg-l" aria-label="Sorular">${dersler.map(ders => html`<section data-k="${ders}" ${dn(ders)}><h3>${ders}</h3><ol>${d.L.map((x, i) => [x, i]).filter(([x]) => x.ders === ders).map(([x, i]) => { const m = yuvaKaydi(e, x); return html`${x.n === 1 ? html`<li class="kg-e" data-k="e${i}" aria-hidden="true">${x.durum}</li>` : ""}<li data-k="${i}"><button type="button" class="kg-s${m ? " var" : ""}" data-is="yuva" data-i="${i}" ${i === d.i ? ham('aria-current="true"') : ""} aria-label="${ders}, ${x.n}. ${x.durum.toLocaleLowerCase("tr")}, ${m ? konuAdi(m) : "konu yok"}"><i>${x.n}</i><span><b>${x.durum}</b><small>${m ? konuAdi(m) : "Konu yok"}</small></span></button></li>` })}</ol></section>`)}</nav>
         <div class="kg-c" data-k="c"><header ${dn(y.ders)}><i class="rk"></i><div><h3 class="t2">${y.ders}</h3><p class="i2 num">${y.n}. ${y.durum.toLocaleLowerCase("tr")}, ${v ? konuAdi(v) : `${n} / ${d.L.length} yazıldı`}</p></div><button type="button" class="yuv dolu" data-is="geriAl" aria-label="Son konuyu geri al" ${d.g.length ? "" : ham("hidden")}>${simge("gerial")}</button>${d.L.length > 1 ? html`<button type="button" class="d" data-is="atla">Atla</button>` : ""}</header>
-          <div class="kg-ek" data-k="ek"><label class="kg-no"><span class="gizli">Soru no</span><input class="alan num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-girdi="no" value="${v ? v.soruNo ?? "" : y.no || ""}" placeholder="Soru no" ${v ? ham("disabled") : ""} enterkeyhint="done"></label>${y.img && !v ? html`<span class="kg-f" data-k="f-${y.img}"><img data-foto="${y.img}" alt="Eklenen fotoğraf"><button type="button" class="yuv" data-is="fotoSil" aria-label="Fotoğrafı kaldır">${simge("kapat")}</button></span>` : v ? "" : html`<label class="d kg-fe" data-k="fe">${simge("foto")}<span>${d.bekle === d.i ? "Ekleniyor" : "Fotoğraf"}</span><input type="file" accept="image/*" data-girdi="foto" aria-label="Fotoğraf ekle"></label>`}</div>
+          <div class="kg-ek" data-k="ek"><label class="kg-no"><span class="gizli">Soru no</span><input class="alan num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-girdi="no" value="${v ? v.soruNo ?? "" : noAl(y)}" placeholder="Soru no" ${v ? ham("disabled") : ""} enterkeyhint="done"></label>${y.img && !v ? html`<span class="kg-f" data-k="f-${y.img}"><img data-foto="${y.img}" alt="Eklenen fotoğraf"><button type="button" class="yuv" data-is="fotoSil" aria-label="Fotoğrafı kaldır">${simge("kapat")}</button></span>` : v || y.m?.img ? "" : html`<label class="d kg-fe" data-k="fe">${simge("foto")}<span>${d.bekle === d.i ? "Ekleniyor" : "Fotoğraf"}</span><input type="file" accept="image/*" data-girdi="foto" aria-label="Fotoğraf ekle"></label>`}</div>
+          ${(v || y.m)?.img ? html`<img class="kg-b" data-k="b-${(v || y.m).img}" data-foto="${(v || y.m).img}" alt="Soru fotoğrafı">` : ""}
           <input class="alan ara" data-k="ara" type="search" data-girdi="ara" value="${d.q}" placeholder="Konu ara ya da yaz" aria-label="Konu ara ya da yaz" autocomplete="off" enterkeyhint="done">
           <div class="cips sar" data-k="cips" role="group" aria-label="${y.ders} konuları">${G.map(t => html`<button type="button" class="cip" data-k="k-${t}" data-is="konu" data-v="${t}" ${v && (v.grup || v.konu) === t ? ham('aria-pressed="true"') : ""}>${t}</button>`)}${k && !ayni ? html`<button type="button" class="oner" data-k="yeni" data-is="konu" data-v="${k}">${k} ekle</button>` : ""}${!k && !d.hepsi && T.length > ILK ? html`<button type="button" class="d sade" data-k="hepsi" data-is="hepsi">Tümü (${T.length})</button>` : ""}</div>${!T.length && !k ? html`<p class="i2" data-k="yok">Bu derste kayıtlı konu yok. Adını yaz.</p>` : ""}</div></div>`;
     },
@@ -261,10 +275,11 @@ export function konuGir({ id } = {}) {
       foto: async (v, el, e, s) => { const f = el.files?.[0], i = s.d.i, y = s.d.L[i]; el.value = ""; if (!f) return; s.d.bekle = i; s.ciz(); try { const b = await db.foto.ekle(f); if (!s.acik || y.img || yuvaKaydi(E() || {}, y)) db.foto.vazgec(b); else y.img = b } catch (x) { console.warn(x); bildir("Fotoğraf eklenmedi. Tekrar dene.") } if (s.d.bekle === i) s.d.bekle = null; s.ciz() },
     },
     sonra(el, s) {
-      if (!s.bagli) { s.bagli = true; el.addEventListener("keydown", e => { if (e.key !== "Enter" || e.target.nodeName !== "INPUT" || e.isComposing) return; e.preventDefault(); if (e.target.type !== "search") return e.target.blur(); const d = s.d, k = d.q.trim(); if (!k) return e.target.blur(); const { L, ayni } = konulariBul(E(), d.L[d.i], k); s.klavye = true; yaz(s, ayni || L[0] || k); s.klavye = false; s.ciz() }) }
-      if (s.gi !== s.d.i) { s.gi = s.d.i; const n = $(".kg-no input", el); if (n) n.value = s.d.L[s.d.i].no || ""; const l = $(".kg-l", el), b = $(".kg-s[aria-current]", el); if (l && b) { const a = l.getBoundingClientRect(), r = b.getBoundingClientRect(), y = l.scrollWidth > l.clientWidth + 1; l.scrollTo({ left: y ? l.scrollLeft + r.left - a.left - (a.width - r.width) / 2 : 0, top: y ? 0 : l.scrollTop + r.top - a.top - (a.height - r.height) / 2 }) } }
+      if (!s.bagli) { s.bagli = true; el.addEventListener("keydown", e => { if (e.key !== "Enter" || e.target.nodeName !== "INPUT" || e.isComposing) return; e.preventDefault(); if (e.target.type !== "search") return odakBirak(el); const d = s.d, k = d.q.trim(); if (!k) return odakBirak(el); const { L, ayni } = konulariBul(E(), d.L[d.i], k); s.klavye = true; yaz(s, ayni || L[0] || k); s.klavye = false; s.ciz() }) }
+      $(".sy-ust .yuv", el).setAttribute("aria-label", "Kapat"); // yazılanlar zaten kayıtlı, vazgeçilecek bir şey yok
+      if (s.gi !== s.d.i) { s.gi = s.d.i; const n = $(".kg-no input", el); if (n && !n.disabled) n.value = noAl(s.d.L[s.d.i]); const l = $(".kg-l", el), b = $(".kg-s[aria-current]", el); if (l && b) { const a = l.getBoundingClientRect(), r = b.getBoundingClientRect(), y = l.scrollWidth > l.clientWidth + 1; l.scrollTo({ left: y ? l.scrollLeft + r.left - a.left - (a.width - r.width) / 2 : 0, top: y ? 0 : l.scrollTop + r.top - a.top - (a.height - r.height) / 2 }) } }
     },
-    kapandi() { birak?.(); s?.d.L.forEach(y => { if (y.img && !y.kul) db.foto.vazgec(y.img) }); if (bitti) bildir(bitti.n === 1 ? "Konu yazıldı." : `${bitti.n} sorunun konusu yazıldı.`, { geri: bitti.g }) },
+    kapandi() { birak?.(); s?.d.L.forEach(y => { if (y.img && !y.kul) db.foto.vazgec(y.img) }); if (bitti) bildir(bitti.n === 1 ? "Konu yazıldı." : "Bütün konular yazıldı.", { geri: () => { if (!db.geriAl(bitti.g)) return false; setTimeout(() => acikSayfa() || konuGir({ id })) } }) },
   });
   birak = db.dinle("exams/" + id, () => s.acik && s.ciz()); return s;
 }

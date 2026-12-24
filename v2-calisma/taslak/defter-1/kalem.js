@@ -49,7 +49,7 @@ export function kalemKur(kok, { defterId = "", img = "", t = "", surdur = false,
   function boyutla() {
     if (kapali || fotoOran == null) return; G = kagit.clientWidth; if (!G) return;
     const gor = onda || L; sayfa = Math.max(sayfa, Math.min(EN_COK_SAYFA, Math.ceil((enAlt(gor) - fotoOran) / BOS_ORAN - .02)), 1);
-    const Y = G * (fotoOran + BOS_ORAN * sayfa); D = Math.min(Math.max(2, devicePixelRatio || 1), 3, Math.sqrt(EN_COK_ALAN / (G * Y)));
+    const Y = G * (salt && eskiIm.hidden ? Math.max(fotoOran, Math.min(enAlt(gor) + .04, fotoOran + BOS_ORAN * EN_COK_SAYFA), .3) : fotoOran + BOS_ORAN * sayfa); D = Math.min(Math.max(2, devicePixelRatio || 1), 3, Math.sqrt(EN_COK_ALAN / (G * Y)));
     kagit.style.height = Y + "px"; cv.width = Math.round(G * D); cv.height = Math.round(Y * D); cv.style.height = Y + "px"; ciz();
   }
   function ciz() { ctx.globalCompositeOperation = "source-over"; ctx.clearRect(0, 0, cv.width, cv.height); hepsiniCiz(ctx, G * D, onda || L) }
@@ -167,7 +167,7 @@ export function kalemCubugu(k, { dar = false } = {}) {
 /** Çubuğun işleri; al(): açık kalem */
 export const kalemIsleri = (al, menuAc) => {
   // iPhone'da renk ya da silgi seçmek çizmek istemektir
-  const ciz = () => { if (innerWidth < 700 && !araclar.parmak) al()?.parmak(true) };
+  const ciz = () => { if ((innerWidth < 700 || innerHeight < 500) && !araclar.parmak) al()?.parmak(true) };
   return {
     "km-kalem": () => al()?.arac("kalem"), "km-silgi": () => { al()?.arac(araclar.silgi ? "kalem" : "silgi"); ciz() }, "km-renk": el => al()?.renk(el.dataset.v), "km-parmak": () => al()?.parmak(!araclar.parmak),
     "km-renkler": el => menuAc(el, RENKLER.map(([c, ad]) => ({ ad, secili: araclar.renk === c, is: () => { al()?.renk(c); ciz() } }))), "km-geri": () => al()?.geriAl(), "km-yinele": () => al()?.yinele(), "km-temizle": () => al()?.temizle(),

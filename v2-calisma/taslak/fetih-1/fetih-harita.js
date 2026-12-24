@@ -41,30 +41,32 @@ function bolgeKur() {
 }
 
 /* ================= görüş alanı ================= */
-const css = ad => parseFloat(getComputedStyle(cv.parentNode).getPropertyValue(ad)) || 0;
 /** Haritanın görünen kısmı: panel ve sekme çubuğu düşülür. engel: üstüne altıgen gelmeyecek kutular (sığdırınca) */
 function alan() {
-  const h = cv.parentNode, K = [...h.querySelectorAll("[data-engel]")].filter(e => e.offsetWidth && getComputedStyle(e).visibility !== "hidden"), p = document.body.dataset.panel === "1" ? document.getElementById("c-yan") : null; let x = 14, y = 8, x1 = W - 14, y1 = H - Math.max(12, css("--f-alt"));
-  if (p) { const r = h.getBoundingClientRect(), u = p.offsetTop - r.top, s = p.offsetLeft; if (p.offsetHeight > innerHeight * .8) x1 = Math.min(x1, s - r.left - 8); else y1 = Math.min(y1, u - 8) }
-  return { x, y, w: Math.max(40, x1 - x), h: Math.max(40, y1 - y), engel: p ? [] : K.map(e => [e.offsetLeft - 10, e.offsetTop - 10, e.offsetLeft + e.offsetWidth + 10, e.offsetTop + e.offsetHeight + 10]) };
+  const h = cv.parentNode, hr = h.getBoundingClientRect(), K = [...h.querySelectorAll("[data-engel]")].filter(e => e.offsetWidth && getComputedStyle(e).visibility !== "hidden").map(e => { const k = e.getBoundingClientRect(); return [k.left - hr.left, k.top - hr.top, k.right - hr.left, k.bottom - hr.top] }), p = document.body.dataset.panel === "1" ? document.getElementById("c-yan") : null; let x = 14, y = 8, x1 = W - 14, y1 = H - Math.max(12, K.reduce((a, e) => Math.max(a, H - e[3]), 0));
+  if (p) { const r = hr, u = p.offsetTop - r.top, s = p.offsetLeft; if (p.offsetHeight > innerHeight * .8) x1 = Math.min(x1, s - r.left - 8); else y1 = Math.min(y1, u - 8) }
+  return { x, y, w: Math.max(40, x1 - x), h: Math.max(40, y1 - y), engel: p ? [] : K.map(e => [e[0] - 10, e[1] - 10, e[2] + 10, e[3] + 10]) };
 }
 const kesisir = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 /* ================= bölge adları ================= */
-const punto = () => (W < 500 ? 13 : 14) * Math.min(1.35, olcek);
+const KALK = .07; // fethedilen altıgen bu kadar yükselir
+const punto = () => (W < 350 ? 12 : W < 500 ? 13 : 14) * Math.min(1.35, olcek);
 function olcuKur() { const p = punto(); for (const b of B) { const L = suz ? b.L.filter(t => suz.has(t.id)) : b.L; b.yok = !L.length; b.ad = b.ders; b.say = b.yok ? "" : `${L.filter(t => t.on).length}/${L.length}`; c.font = `600 ${p}px ${YAZI}`; b.w1 = c.measureText(b.ad).width; c.font = `500 ${p}px ${YAZI}`; b.w2 = b.say ? c.measureText(b.say).width : 0 } }
 /** Kutunun altında altıgen var mı (ekran pikseli, r: yarıçap) */
 function karada(k, r, X, Y, pay = 3) { const a = Math.max(4, r * .6), x0 = k[0] - pay, x1 = k[2] + pay, y0 = k[1] - pay, y1 = k[3] + pay, nx = Math.ceil((x1 - x0) / a), ny = Math.ceil((y1 - y0) / a); for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) { const [q, z] = xyGoz(x0 + (x1 - x0) * i / nx - X, y0 + (y1 - y0) * j / ny - Y, r), g = goz(q, z); if (g >= 0 && G[g]) return true } return false }
+/** Yazı altıgene değiyor mu. Satır kutusunun üst ve alt payı boştur, sayılmaz */
+const yaziKarada = (k, r, X, Y) => karada([k[0], k[1] + 2, k[2], k[3] - 1 + KALK * r], r, X, Y, 1);
 const kutuAl = (a, r, X, Y) => { const x = a.x * r + X + a.ox, y = a.y * r + Y + a.oy; return [x, y, x + a.w, y + a.h] };
 /** Her bölgeye kıyısında, denizde bir yer arar. eski: korunacak yerler. → Map(ders → yer), sığmayan yer almaz */
-function yerAra(r, X, Y, sinir, engel, eski) {
-  const M = new Map(), dolu = [...engel], p = punto(), s = Math.round(p * 1.3), ic = k => k[0] >= sinir[0] && k[1] >= sinir[1] && k[2] <= sinir[2] && k[3] <= sinir[3], uygun = k => ic(k) && !dolu.some(d => kesisir(k, d)) && !karada(k, r, X, Y);
-  const al = (b, a) => { M.set(b.ders, a); const k = kutuAl(a, r, X, Y); dolu.push([k[0] - 6, k[1] - 3, k[2] + 6, k[3] + 3]) };
+function yerAra(r, X, Y, sinir, engel, eski, once) {
+  const M = new Map(), dolu = [...engel], p = punto(), s = Math.round(p * 1.3), ic = k => k[0] >= sinir[0] && k[1] >= sinir[1] && k[2] <= sinir[2] && k[3] <= sinir[3], uygun = k => ic(k) && !dolu.some(d => kesisir(k, d)) && !yaziKarada(k, r, X, Y);
+  const al = (b, a) => { M.set(b.ders, a); const k = kutuAl(a, r, X, Y); dolu.push([k[0] - 6, k[1] - 3, k[2] + 6, k[3] + 3]); if (a.bag) { const [e, f, g, h] = a.bag, X0 = a.x * r + X, Y0 = a.y * r + Y, n = Math.ceil(Math.hypot(g - e, h - f) / 6); for (let i = 0; i <= n; i++) { const x = X0 + e + (g - e) * i / n, y = Y0 + f + (h - f) * i / n; dolu.push([x - 3, y - 3, x + 3, y + 3]) } } };
   if (eski) for (const b of B) { const a = eski.get(b.ders); if (a && a.w && uygun(kutuAl(a, r, X, Y))) al(b, a) }
-  for (const b of B) {
-    if (M.has(b.ders)) continue; let en = null; const boy = [[b.w1 + (b.w2 ? 6 + b.w2 : 0), s, 0], ...(b.w2 ? [[Math.max(b.w1, b.w2), s * 2 - 2, 1]] : [])];
+  const bitisik = b => {
+    let en = null; const boy = [[b.w1 + (b.w2 ? 6 + b.w2 : 0), s, 0], ...(b.w2 ? [[Math.max(b.w1, b.w2), s * 2 - 2, 1]] : [])];
     for (const [x, y, i] of b.kiyi) {
-      const kx = x * r + X, ky = y * r + Y; if (kx < sinir[0] - 60 || kx > sinir[2] + 60 || ky < sinir[1] - 60 || ky > sinir[3] + 60) continue; const [cx, cy] = YON[i], px = 8;
+      const kx = x * r + X, ky = y * r + Y; if (kx < sinir[0] - 60 || kx > sinir[2] + 60 || ky < sinir[1] - 60 || ky > sinir[3] + 60) continue; const [cx, cy] = YON[i], px = 7;
       for (const [w, h, iki] of boy) {
         const yerler = Math.abs(cx) > .9 ? [0, -.5, .5].map(f => [cx > 0 ? px : -px - w, -h / 2 + f * h]) : [0, .3, .6].map(f => [cx > 0 ? cx * px - f * w : cx * px - w + f * w, cy > 0 ? cy * px : cy * px - h]).concat([[cx > 0 ? px : -px - w, -h / 2]]);
         for (const [ox, oy] of yerler) {
@@ -75,9 +77,28 @@ function yerAra(r, X, Y, sinir, engel, eski) {
         }
       }
     }
-    if (en) al(b, en.a);
-  }
+    return en?.a;
+  };
+  for (const K of [B.filter(b => b.kod === "sos"), once || [], B.filter(b => b.kod !== "sos")]) for (const f of [bitisik, b => bagAra(b, r, X, Y, p, s, sinir, uygun, dolu)]) for (const b of K) if (!M.has(b.ders)) { const a = f(b); if (a) al(b, a) }
   return M;
+}
+/** Kıyıya sığmayan ad biraz açıkta durur, ince bir çizgiyle bölgesine bağlanır. Çizgi altıgenin ve başka adın üstünden geçmez */
+function bagAra(b, r, X, Y, p, s, sinir, uygun, dolu) {
+  let en = null; const boy = [[b.w1 + (b.w2 ? 6 + b.w2 : 0), s, 0], ...(b.w2 ? [[Math.max(b.w1, b.w2), s * 2 - 2, 1]] : [])];
+  const bos = (x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n, [q, z] = xyGoz(x - X, y - Y, r), g = goz(q, z); if (g >= 0 && G[g] || dolu.some(d => x > d[0] && x < d[2] && y > d[1] && y < d[3])) return false } return true };
+  for (const [x, y, i] of b.kiyi) {
+    const kx = x * r + X, ky = y * r + Y; if (kx < sinir[0] || kx > sinir[2] || ky < sinir[1] || ky > sinir[3]) continue;
+    for (const aci of [0, -.35, .35, -.7, .7, -1.05, 1.05]) {
+      const t = Math.PI / 3 * i + aci, cx = Math.cos(t), cy = Math.sin(t);
+      for (const L of [14, 22, 32, 44, 58, 74, 92, 112]) {
+        if (en && L >= en.q) break; const ux = cx * L, uy = cy * L; if (!bos(kx + cx * 4, ky + cy * 4, kx + ux, ky + uy)) break;
+        for (const [w, h, iki] of boy) for (const [ox, oy] of [[cx > 0 ? ux + 4 : ux - 4 - w, uy - (iki ? s / 2 : h / 2)], ...(Math.abs(cy) > .5 ? [[ux - w / 2, cy > 0 ? uy + 2 : uy - 2 - h]] : [])]) {
+          const q = L + iki * 6 + Math.abs(aci) * 4, a = { x, y, ox, oy, w, h, iki, bag: [cx * 2, cy * 2, ux, uy] }; if ((!en || q < en.q) && uygun(kutuAl(a, r, X, Y))) en = { q, a };
+        }
+      }
+    }
+  }
+  return en?.a;
 }
 /** Durunca adlar yeniden yerleşir; yeri hâlâ uygun olan yerinden oynamaz */
 function adYerles(hepsi) { const a = alan(), M = yerAra(R, tx, ty, [a.x - 8, a.y - 4, a.x + a.w + 8, a.y + a.h + 8], a.engel, hepsi ? null : new Map([...ad].filter(([, y]) => !y.cik))); for (const [d, y] of ad) { const n = M.get(d); if (!n) y.cik = true; else if (n !== y) { n.al = y.cik ? 0 : n.x === y.x && n.y === y.y && n.ox === y.ox && n.oy === y.oy ? y.al : 0; ad.set(d, n) } else y.cik = false } for (const [d, n] of M) if (!ad.has(d)) { n.al = 0; ad.set(d, n) } }
@@ -87,12 +108,12 @@ let sigOn = null;
 /** Bütün ülke, bütün adlar ve düğmelere pay: adların hepsi sığana dek küçülür */
 function sigHesap() {
   const a = alan(), an = [W, H, a.x, a.y, a.w, a.h, a.engel.join(), punto(), suz ? [...suz].length + "|" + [...suz][0] : ""].join("|"); if (sigOn && sigOn.T === T && sigOn.an === an) return sigOn;
-  const [x0, y0, x1, y1] = kutu, gw = x1 - x0, gh = y1 - y0, enR = Math.min(R_SIG, a.w / gw, a.h / gh), sinir = [a.x - 6, a.y - 4, a.x + a.w + 6, a.y + a.h + 6]; let en = null; olcuKur();
-  for (let r = enR, n = 0; n < 16; n++, r *= .965) {
+  const [x0, y0, x1, y1] = kutu, gw = x1 - x0, gh = y1 - y0, enR = Math.min(R_SIG, a.w / gw, a.h / gh), sinir = [a.x - 8, a.y - 4, a.x + a.w + 8, a.y + a.h + 6]; let en = null; olcuKur();
+  for (let r = enR, n = 0; n < 9; n++, r *= .965) {
     const bx = (a.w - gw * r) / 2, by = (a.h - gh * r) / 2;
     for (const [fx_, fy] of [[0, 0], [0, -.5], [0, -1], [.6, 0], [-.6, 0], [.6, -.6], [-.6, -.6], [.6, .6], [-.6, .6]]) {
       const X = a.x + bx + fx_ * bx - x0 * r, Y = a.y + by + fy * by - y0 * r; if (a.engel.some(e => T.some(t => { const px = t.x * r + X, py = t.y * r + Y; return px + AP * r > e[0] && px - AP * r < e[2] && py + r > e[1] && py - r < e[3] }))) continue;
-      const M = yerAra(r, X, Y, sinir, a.engel, null), p = B.reduce((s, b) => s + (M.has(b.ders) ? b.kod === "sos" ? 3 : 1 : 0), 0) - n * .12 - (fx_ || fy ? .05 : 0); if (!en || p > en.p) en = { p, R: r, tx: X, ty: Y, M, tam: M.size === B.length }; if (en.tam && en.R === r) break;
+      let M = yerAra(r, X, Y, sinir, a.engel, null); const yok = B.filter(b => !M.has(b.ders) && b.kod !== "sos"); if (yok.length) { const N = yerAra(r, X, Y, sinir, a.engel, null, yok); if (N.size > M.size) M = N } const p = B.reduce((s, b) => s + (M.has(b.ders) ? b.kod === "sos" ? 3 : 1 : 0), 0) - n * .22 - (Math.abs(fx_) + Math.abs(fy)) * .1; if (!en || p > en.p) en = { p, R: r, tx: X, ty: Y, M, tam: M.size === B.length }; if (en.tam && en.R === r) break;
     }
     if (en?.tam) break;
   }
@@ -117,7 +138,10 @@ export function odakla(id, { hemen = false, zorla = false } = {}) {
 export function bolgeye(ders) { const b = B.find(b => b.ders === ders); if (!b) return; const a = alan(), k = b.L.reduce((k, t) => [Math.min(k[0], t.x - 1.6), Math.min(k[1], t.y - 1.6), Math.max(k[2], t.x + 1.6), Math.max(k[3], t.y + 1.6)], [1e9, 1e9, -1e9, -1e9]); sigik = false; uc(merkezle((k[0] + k[2]) / 2, (k[1] + k[3]) / 2, sinirla(Math.min(a.w / (k[2] - k[0]), a.h / (k[3] - k[1])), enAz(), R_YAKIN()))) }
 /** + ve − düğmelerinin sınırda olup olmadığı */
 export const uclar = () => ({ yakin: R >= R_COK - .2, uzak: sigik });
-function durdu() { durgun = true; adR = R; adYerles(); olay.durdu?.(); clearTimeout(kayT); kayT = setTimeout(sakla_, 200) }
+let orta = null;
+/** Panel kapandı: panelin üstündeki dar alanın ortası, geniş alanın ortasına gelir */
+export function panelKapandi() { if (!cv || !orta) return; if (sigik) return sigdir(); uc(merkezle(...orta, ucus?.b.R || R)) }
+function durdu() { durgun = true; const a = alan(); orta = [(a.x + a.w / 2 - tx) / R, (a.y + a.h / 2 - ty) / R]; adR = R; adYerles(); olay.durdu?.(); clearTimeout(kayT); kayT = setTimeout(sakla_, 200) }
 function sakla_() { if (!cv || !W) return; const a = alan(); yerel.koy("harita-kam", { R: +R.toFixed(2), x: +((a.x + a.w / 2 - tx) / R).toFixed(3), y: +((a.y + a.h / 2 - ty) / R).toFixed(3), sigik }) }
 /** Yön tuşu: seçiliden o yöndeki en yakın altıgen; seçili yoksa ortadaki */
 export function yonde(dx, dy) { const s = T[sec]; if (!s) { const a = alan(), X = (a.x + a.w / 2 - tx) / R, Y = (a.y + a.h / 2 - ty) / R; return [...T].sort((a, b) => Math.hypot(a.x - X, a.y - Y) - Math.hypot(b.x - X, b.y - Y))[0]?.id } let en = null, p = 1e9; for (const t of T) { const x = t.x - s.x, y = t.y - s.y, i = x * dx + y * dy, yan = Math.abs(x * dy - y * dx); if (i < .5 || yan > i * 1.3) continue; const z = i + yan * 1.4; if (z < p) { p = z; en = t } } return en?.id }
@@ -136,12 +160,14 @@ function adSigdir(metin, r, ust) {
     if (sat) L.push(sat); return L.length === n ? { s, L } : null;
   };
   for (let s = Math.floor(cok); s >= min && !son; s--) for (let n = 1; n <= 4 && !son; n++) son = dene(s, n, false); for (let s = Math.min(14, Math.floor(cok)); s >= min && !son; s--) for (let n = 2; n <= 4 && !son; n++) son = dene(s, n, true);
-  if (!son && r >= 40) for (const n of [4, 3]) son ||= dene(min, n, true, true); sig.set(an, son); return son;
+  if (!son && r >= 40) { for (const n of [4, 3, 2]) son ||= dene(min, n, true, true); if (!son) { c.font = `600 ${min}px ${YAZI}`; const e = 2 * AP * r - r * .24; let z = metin; while (z.length > 1 && c.measureText(z + "…").width > e) z = z.slice(0, -1).trimEnd(); son = { s: min, L: [z + "…"] } } } sig.set(an, son); return son;
 }
+
+/** Adların göründüğü en küçük yarıçap: konuların onda dokuzu kısalmadan sığınca, en geç 70 px altıgende. Yarısı adsız harita olmaz */
+let adE = null; function adEsik() { if (adE?.T === T && adE.o === olcek) return adE.r; const K = [...new Set(T.map(t => t.ad))]; let r = Math.ceil(R_SEC); for (; r < 40; r += 2) if (K.filter(k => adSigdir(k, r, 0)).length >= K.length * .9) break; adE = { T, o: olcek, r }; return r }
 
 /* ================= çizim ================= */
 const iz = (p, P) => { p.moveTo(...P[0]); for (let i = 1; i < 6; i++) p.lineTo(...P[i]); p.closePath() }, karis = (h, k) => { const n = parseInt(h.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * k)).join()})` };
-const KALK = .07; // fethedilen altıgen bu kadar yükselir
 function yolKur() { yol = new Map(); const f = new Set(fx.map(x => x.id)); for (const t of T) { if (f.has(t.id)) continue; const a = `${t.kod}|${t.on ? 1 : 0}|${suz && !suz.has(t.id) ? 1 : 0}`; if (!yol.has(a)) yol.set(a, new Path2D()); iz(yol.get(a), t.p) } }
 const renkAl = () => { const s = getComputedStyle(document.documentElement); renk = Object.fromEntries(["mat", "geo", "fiz", "kim", "biy", "tur", "sos", "yok"].map(k => [k, s.getPropertyValue("--" + k).trim()])); renk.brs = renk.biy; renk.yazi2 = s.getPropertyValue("--tx2").trim(); olcek = parseFloat(s.fontSize) / 17 };
 function acik(p, k, a) { c.fillStyle = c.strokeStyle = renk[k]; c.globalAlpha = .25 * a; c.fill(p); c.globalAlpha = .75 * a; c.lineWidth = 1.5 / R; c.stroke(p) }
@@ -150,7 +176,7 @@ function ciz(t0) {
   if (!yol) { yolKur(); olcuKur() } c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H); c.setTransform(D * R, 0, 0, D * R, D * tx, D * ty); c.lineJoin = "round";
   for (const son of [0, 1]) for (const [a, p] of yol) { const [k, on, solgun] = a.split("|"); if (+on === son) (son ? dolu : acik)(p, k, +solgun ? .3 : 1) }
   for (const f of fx) { const t = T.find(x => x.id === f.id); if (!t) continue; const a = suz && !suz.has(t.id) ? .3 : 1, p = new Path2D(); iz(p, t.p); acik(p, t.kod, a); if (azHareket()) { dolu(p, t.kod, a * f.v); continue } const e = 1 - (1 - f.v) ** 3, b = new Path2D(), k = .2 + .8 * e; iz(b, t.p.map(([x, y]) => [t.x + (x - t.x) * k, t.y + (y - t.y) * k])); dolu(b, t.kod, a * Math.min(1, f.v * 2.5), 1 + 1.6 * Math.sin(Math.PI * f.v)) }
-  c.globalAlpha = 1; c.setTransform(D, 0, 0, D, 0, 0); c.textAlign = "center"; c.textBaseline = "alphabetic"; const yaziVar = adR >= R_SEC, or = adR ? R / adR : 1;
+  c.globalAlpha = 1; c.setTransform(D, 0, 0, D, 0, 0); c.textAlign = "center"; c.textBaseline = "alphabetic"; const yaziVar = adR >= adEsik(), or = adR ? R / adR : 1;
   for (const t of T) {
     const x = t.x * R + tx, y = t.y * R + ty - (t.on ? KALK * R : 0); if (x < -R || y < -R || x > W + R || y > H + R) continue; const s = suz && !suz.has(t.id), n = yaziVar && !s ? adSigdir(t.ad, adR, t.saglam ? .22 : 0) : null; c.globalAlpha = s ? .3 : 1;
     if (t.saglam) { const k = n ? .2 : .36, my = y - (n ? .56 * R : 0); c.strokeStyle = "#000"; c.lineWidth = Math.max(1.8, R * (n ? .085 : .15)); c.lineCap = "round"; c.beginPath(); c.moveTo(x - k * R, my + .02 * R); c.lineTo(x - k * .28 * R, my + k * .72 * R); c.lineTo(x + k * R, my - k * .68 * R); c.stroke() }
@@ -158,9 +184,12 @@ function ciz(t0) {
   }
   const s = T[sec]; if (s) { c.globalAlpha = 1; c.setTransform(D * R, 0, 0, D * R, D * tx, D * (ty - (s.on ? KALK * R : 0))); c.strokeStyle = "#fff"; c.lineWidth = 3 / R; const p = new Path2D(), o = 1 + 1.2 / R; iz(p, s.p.map(([x, y]) => [s.x + (x - s.x) * o, s.y + (y - s.y) * o])); c.stroke(p); c.setTransform(D, 0, 0, D, 0, 0) }
   // bölge adları: yalnız denizde, tam görünüyorsa
-  let suren = false; c.textAlign = "left"; const p = punto(), kay = p * 1.3; for (const b of B) { const y = ad.get(b.ders); if (!y) continue; const k = kutuAl(y, R, tx, ty), gor = !y.cik && k[0] >= 4 && k[1] >= 2 && k[2] <= W - 4 && k[3] <= H - 2 && (durgun && y.r === R || !karada(k, R, tx, ty, 2)); if (durgun && gor) y.r = R; const h = gor ? 1 : 0, ad_ = azHareket() ? 1 : .14; if (y.al !== h) { y.al = h > y.al ? Math.min(1, y.al + ad_) : Math.max(0, y.al - ad_ * 1.6); suren = true } if (!y.al) { if (y.cik) ad.delete(b.ders); continue }
+  let suren = false; c.textAlign = "left"; const p = punto(), kay = p * 1.3; for (const b of B) { const y = ad.get(b.ders); if (!y) continue; const k = kutuAl(y, R, tx, ty), gor = !y.cik && k[0] >= 4 && k[1] >= 2 && k[2] <= W - 4 && k[3] <= H - 2 && (durgun && y.r === R || !yaziKarada(k, R, tx, ty)); if (durgun && gor) y.r = R; const h = gor ? 1 : 0, ad_ = azHareket() ? 1 : .14; if (y.al !== h) { y.al = h > y.al ? Math.min(1, y.al + ad_) : Math.max(0, y.al - ad_ * 1.6); suren = true } if (!y.al) { if (y.cik) ad.delete(b.ders); continue }
+    if (y.bag) { c.globalAlpha = .75 * y.al * (b.yok ? .5 : 1); c.strokeStyle = renk[b.kod]; c.lineWidth = 1.5; const X = y.x * R + tx, Y = y.y * R + ty; c.beginPath(); c.moveTo(X + y.bag[0], Y + y.bag[1]); c.lineTo(X + y.bag[2], Y + y.bag[3]); c.stroke() }
     c.globalAlpha = y.al * (b.yok ? .5 : 1); const orta = y.ox + y.w / 2 < 0 ? 1 : 0, w1 = y.iki && orta ? k[2] - b.w1 : k[0]; c.font = `600 ${p}px ${YAZI}`; c.fillStyle = "#fff"; c.fillText(b.ad, w1, k[1] + kay * .76); if (b.say) { c.font = `500 ${p}px ${YAZI}`; c.fillStyle = renk.yazi2; if (y.iki) c.fillText(b.say, orta ? k[2] - b.w2 : k[0], k[1] + kay * 1.7); else c.fillText(b.say, k[0] + b.w1 + 6, k[1] + kay * .76) } }
-  c.globalAlpha = 1; return suren;
+  // Yakındayken kara başlığın altında kesilmez, söner
+  c.globalAlpha = 1; if (!sigik) { c.globalCompositeOperation = "destination-out"; for (const [y, b] of [[0, 20], [H, H - 20]]) { const g = c.createLinearGradient(0, y, 0, b); g.addColorStop(0, "#000"); g.addColorStop(1, "transparent"); c.fillStyle = g; c.fillRect(0, Math.min(y, b), W, 20) } c.globalCompositeOperation = "source-over" }
+  return suren;
 }
 function iste() { kirli = true; if (!kare && cv) kare = requestAnimationFrame(adim) }
 function adim(t) {
@@ -213,4 +242,4 @@ function boy(ilk, ilkSec) {
 }
 export function kapat() { clearTimeout(kayT); clearTimeout(tek); if (cv) { sakla_(); for (const [a, f] of Object.entries(bin)) cv.removeEventListener(a, f) } bak?.disconnect(); if (kare) cancelAnimationFrame(kare); kare = 0; bak = cv = c = null; W = H = 0; P.clear(); ucus = hiz = null; ad = new Map() }
 /** Ölçümler için (deneme koşumu): ekrandaki altıgenler ve adlar */
-export const durumOku = () => ({ R, tx, ty, W, H, sigik, durgun: durgun && !ucus && !hiz, fx: fx.length, T: T.map(t => ({ id: t.id, ders: t.ders, on: t.on, saglam: !!t.saglam, x: t.x * R + tx, y: t.y * R + ty })), ad: [...ad].map(([d, y]) => ({ d, k: kutuAl(y, R, tx, ty), al: y.al, kara: karada(kutuAl(y, R, tx, ty), R, tx, ty, 0) })), alan: alan(), bolge: B.length });
+export const durumOku = () => ({ R, tx, ty, W, H, sigik, durgun: durgun && !ucus && !hiz, fx: fx.length, T: T.map(t => ({ id: t.id, ders: t.ders, on: t.on, saglam: !!t.saglam, x: t.x * R + tx, y: t.y * R + ty })), ad: [...ad].map(([d, y]) => ({ d, k: kutuAl(y, R, tx, ty), al: y.al, kara: yaziKarada(kutuAl(y, R, tx, ty), R, tx, ty) })), alan: alan(), bolge: B.length });
