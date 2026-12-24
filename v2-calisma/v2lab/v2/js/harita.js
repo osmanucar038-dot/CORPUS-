@@ -4,7 +4,7 @@ import { fetihAdet, testSayisi, konuAnahtari, ALTIGEN_YON } from "./core.js";
 const K = (q, r) => q + "," + r, XY = (q, r) => [Math.sqrt(3) * (q + r / 2), 1.5 * r], S = k => k.split(",").map(Number);
 // Her dersin merkezden denize uzanan bir dilimi vardır; kimse kimsenin önünü kapatamaz. [ders, beklenen pay]. Dilim genişliği ilk kurulumda bir kez hesaplanır ve "#" anahtarında saklanır.
 const DILIM = [["Matematik", 30], ["Geometri", 11], ["Fizik", 13], ["Kimya", 9], ["Biyoloji", 9], ["Türkçe", 14], ["Tarih", 4], ["Coğrafya", 3], ["Felsefe", 3], ["Din Kültürü", 3]], ALAN = 26, ACIKLIK = 3;
-const paylar = L => { const n = {}; for (const t of L) n[t.ders] = (n[t.ders] || 0) + 1; const T = L.length || 1, w = DILIM.map(([d, p]) => Math.max(.047, (.4 * p / 99) + .6 * (n[d] || 0) / T)), S = w.reduce((a, b) => a + b, 0); return w.map(x => Math.round(x / S * 1000)) };
+const paylar = L => { const n = {}; for (const t of L) n[t.ders] = (n[t.ders] || 0) + 1; const T = L.length || 1, w = DILIM.map(([d, p]) => Math.max(.065, (.4 * p / 99) + .6 * (n[d] || 0) / T)), S = w.reduce((a, b) => a + b, 0); return w.map(x => Math.round(x / S * 1000)) };
 let sahipK = "", sahipM = null;
 /** Göz → o gözün sahibi ders. Dar dilimlerin merkeze yakın kopuk gözleri komşu derse verilir. */
 function sahipler(W) {

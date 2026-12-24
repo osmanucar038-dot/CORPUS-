@@ -24,7 +24,7 @@ function oneri() {
   const L = [o.test && [o.test, "fetih" && "soru", 20, "test"], o.konu && [o.konu, "konu", 40, "konu"]].filter(Boolean).map(([t, tur, dk, ne]) => satir({ k: t.k, git: adres("fetih", "konular", t.k), ders: t.ders, ad: t.grup, alt: `${t.sc} ${t.ders} · ${neden(t)}`, son: dk + " dk", sonAlt: ne }));
   if (dn_) L.push(satir({ k: "tekrar", git: "#/defter", on: simge("defter"), ad: `${Math.min(dn_, GUNLUK_SINIR)} soru tekrar`, alt: "Karışık set", son: "" })); return L;
 }
-const bekleyen = () => { const k = kodListesi(exams(), cfg()).length, P = cfg().pending || []; return [...(k ? [satir({ k: "kod", git: "#/denemeler/tyt", ad: "Kod bekleyen soru", son: k })] : []), ...P.map((p, i) => satir({ k: "p" + i, is: "deneme-gir", id: i, ad: p.text, alt: "Sonucu bekliyor", ok: true }))] };
+const bekleyen = () => { const k = kodListesi(exams(), cfg()).length, P = cfg().pending || []; return [...(k ? [satir({ k: "kod", git: "#/denemeler/tyt", ad: "Kod bekleyen soru", son: k })] : []), ...P.map((p, i) => satir({ k: "p" + i, is: "bekleyen", id: i, ad: p.text, alt: "Sonucu bekliyor", ok: true }))] };
 
 export default {
   ciz() {
@@ -36,6 +36,7 @@ export default {
     };
   },
   isler: {
+    bekleyen(el) { import("./deneme-giris.js").then(m => m.denemeGir({ pending: +el.dataset.id })) },
     tikle(el) { const p = plan(), b = p.blocks.find(x => x.id === el.dataset.id), g = O.planTiki(bugun(), b.id, !b.done, `${planAdi(b.ders)[0]} ${b.done ? "geri açıldı" : "bitti"}`); if (secili === b.id) secili = null; bildir(`${planAdi(b.ders)[0]} ${b.done ? "geri açıldı" : "bitti"}`, { geri: g }) },
     sec(el) { secili = el.dataset.id }, baska() { const A = plan().blocks.filter(b => !b.done), i = A.findIndex(b => b.id === sirada(plan()).id); secili = A[(i + 1) % A.length].id },
     enerji(el) { const v = +el.dataset.v, d = db.al("log", bugun()); db.yaz("log", bugun(), enerjiVer(d, bugun(), d?.enerji === v ? undefined : v), { etiket: "Enerji" }) },
