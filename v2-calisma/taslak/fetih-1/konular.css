@@ -1,0 +1,2 @@
+/* Konular — sahibi: konular.js */
+.bolen{display:flex;align-items:center;gap:12px;color:var(--tx2);font-size:.882rem;padding:10px 18px;background:var(--bg)}.bolen::before,.bolen::after{content:"";flex:1;height:1.5px;background:var(--thumb)}

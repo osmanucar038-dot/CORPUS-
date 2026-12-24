@@ -1,0 +1,9 @@
+/* Oturum — sahibi: seans.js. Koyu kat ile dolu kat aynı yerleşimin iki rengidir; sınır neredeyse orada kesilir. */
+.otr{position:absolute;inset:0;background:var(--k);overflow:hidden;user-select:none;-webkit-user-select:none}
+.otr .kat{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(var(--st) + 24px) calc(var(--m) + 8px) calc(var(--sb) + 24px);color:#fff}.otr .kat.dolu{background:var(--dolgu);color:#000;clip-path:inset(calc((1 - var(--p))*100%) 0 0 0);pointer-events:none}
+.otr h1{padding-right:120px;font-size:min(2rem,60px)}.otr .bit{font-size:1.059rem;margin-top:4px}.otr .say{margin-top:auto;font-size:clamp(120px,min(46vw,48vh),440px);line-height:.86;font-weight:700;font-variant-numeric:tabular-nums}.otr .bir{font-size:1.294rem;font-weight:600;margin:14px 0 0 6px}
+.otr .kat{padding-bottom:calc(var(--sb) + 116px)}.otr>.dgr{position:absolute;z-index:2;left:calc(var(--m) + 8px);right:calc(var(--m) + 8px);bottom:calc(var(--sb) + 24px)}.otr .dgr .d{min-height:64px;padding:0 34px;border-radius:32px;font-size:1.059rem;background:#000;color:#fff;flex:0 1 220px}.otr .dgr .d:active{background:var(--s2)}
+.otr .sg-ust{position:absolute;z-index:2;right:calc(var(--m) + 8px);top:calc(var(--st) + 20px);display:flex;gap:12px}.otr .sg-ust .yuv{background:rgb(0 0 0/.5);color:#fff}
+.otr.kis{--k:color-mix(in srgb,var(--c) 7%,#000)}.otr.kis .kat{color:#aeaeb2}.otr.kis .kat.dolu{background:color-mix(in srgb,var(--c) 32%,#000);color:#fff}.otr.kis .dgr .d{color:#d1d1d6}
+@media (max-height:499px){.otr .say{font-size:44vh;margin-top:auto}.otr .kat{padding-bottom:calc(var(--sb) + 20px)}.otr .bir{margin:4px 0 0}.otr>.dgr{left:auto;right:calc(var(--m) + var(--sr) + 8px);bottom:calc(var(--sb) + 20px)}.otr h1{font-size:1.294rem}}
+@media (max-width:699px){.otr .dgr .d{flex:1 1 0;padding:0 12px}}

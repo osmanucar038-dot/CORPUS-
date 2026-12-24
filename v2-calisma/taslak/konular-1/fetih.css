@@ -1,0 +1,4 @@
+/* Fetih haritası — sahibi: fetih.js */
+.harita canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.yakin{position:absolute;right:calc(var(--m) + var(--sr));bottom:calc(var(--altbos) + 16px);display:flex;flex-direction:column;border-radius:26px;overflow:hidden}.yakin button{width:52px;height:48px;display:grid;place-items:center}.yakin button:active{background:var(--s3)}
+.puan{display:flex;align-items:baseline;gap:10px}.puan b{font-size:min(2.35rem,64px);line-height:1;font-weight:700}

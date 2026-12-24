@@ -1,0 +1,2 @@
+/* Defter ve kalem — sahibi: defter.js, kalem.js */
+.iz{display:inline-flex;gap:4px}.iz i{width:14px;height:6px;border-radius:3px;background:var(--s3)}.iz i.on{background:#fff}

@@ -1,0 +1,3 @@
+// Ayarlar — en çok 8 satır. SAHİBİ: ayarlar mühendisi. CSS: css/ayarlar.css.
+import { html, satir } from "../ui.js"; import { db, v2 } from "../ortak.js"; import { tarihKisa } from "../core.js";
+export default { ciz() { return { baslik: "Ayarlar", geri: "#/bugun", geriHep: true, ana: html`<ul class="gl">${satir({ k: "sinav", ad: "Sınav günü", son: tarihKisa(v2().sinav.TYT) })}${satir({ k: "esit", is: "esitle", ad: "Eşitle", son: db.durum().metin })}${satir({ k: "eski", git: "../app.html", ad: "Eski sürüm" })}</ul><p style="margin-top:32px"><button type="button" class="d sil" data-is="cikis">Çıkış yap</button></p>` } }, isler: {} };
