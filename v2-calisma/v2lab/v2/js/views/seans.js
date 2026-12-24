@@ -2,7 +2,7 @@
 // SAHİBİ: seans mühendisi. Dışa açılan: oturumBitir(). CSS: css/seans.css. Süre ve yazma kuralları oturum.js'tedir.
 import { html, simge, dn, bildir, duyur, sayfaAc, sayac, planAdi, menuAc } from "../ui.js";
 import { db, git, yerel, yenile, exams, cfg, defter, seans, bugun, v2 } from "../ortak.js";
-import { KONU_DURUM, KONU_DURUM_ACIKLAMA, konuYaz, fetihOzeti, tarihUzun } from "../core.js";
+import { KONU_DURUM, KONU_DURUM_ACIKLAMA, fetihOzeti, tarihUzun } from "../core.js";
 import { bekleyenler } from "../tekrar.js"; import * as O from "../oturum.js";
 
 /* ---------- okuma ---------- */
@@ -105,8 +105,7 @@ export function oturumBitir() {
     isler: {
       eksi: (el, e, z) => adim(z, el.dataset.ad, -1), artir: (el, e, z) => adim(z, el.dataset.ad, 1), oneri: (el, e, z) => koy(z, el.dataset.ad, +el.dataset.v),
       durum: (el, e, z) => { z.d.durum = z.d.durum === el.dataset.v ? null : el.dataset.v },
-      // Sayfa her işten sonra yeniden çizilir; menü çizimden sonra açılır ki silinmesin
-      diger: (el, e, z) => { setTimeout(() => menuAc(el, [{ ad: "Oturumdan vazgeç", simge: "sil", is: () => { z.kapat(); if (O.aktif()?.id === s.id) O.vazgec(); cik(); bildir(`${kisa(ad)} yazılmadı`, { geri: geriAc }) } }])) },
+      diger: (el, e, z) => { menuAc(el, [{ ad: "Oturumdan vazgeç", simge: "sil", is: () => { z.kapat(); if (O.aktif()?.id === s.id) O.vazgec(); cik(); bildir(`${kisa(ad)} yazılmadı`, { geri: geriAc }) } }]) },
     },
     girdi: { sayi: (v, el, e, z) => { const t = v.replace(/\D/g, ""); if (t !== v) el.value = t; z.d[el.dataset.ad] = t === "" ? null : +t; if (el.dataset.ad === "dk") z.d.dkEl = true } },
     sonra: (el, z) => { if (el._hazir) return; el._hazir = true;
@@ -122,13 +121,13 @@ export function oturumBitir() {
     const simdi = O.aktif(); if (seans().some(g => g.list?.some(x => x.id === s.id))) { if (simdi?.id === s.id) O.vazgec(); cik(); bildir("Bu oturum başka cihazda kaydedilmiş."); return }
     const m = refSoru(s), sonuc = d.d != null, n = { dk: d.dk, soru: A.includes("d") ? (sonuc ? d.d + top(d) : null) : A.length ? d.soru : null, y: A.includes("y") ? d.y : null, b: A.includes("b") ? d.b : null };
     if (n.soru === 0) n.y = n.b = null; const durum = konulu && d.durum && d.durum !== eskiDurum() ? d.durum : ""; if (durum) n.konuDurum = durum;
-    const once = fetihOzeti(exams(), cfg(), bugun()).t; let g = [];
-    try { g.push(O.bitir(m ? s : { ...s, ref: "" }, n).geri); if (durum && eskiDurum() !== durum) g.unshift(db.guncelle("meta", "config", c => konuYaz(c, s.konu, { s: durum }, bugun()), { taslak: {}, etiket: `${ad}: ${durum}` })) }
+    const once = fetihOzeti(exams(), cfg(), bugun()).t; let g;
+    try { g = O.bitir(m ? s : { ...s, ref: "" }, n).geri }
     catch (e) { console.error(e); bildir("Kaydedilemedi.", { eylem: ["Tekrar dene", () => { if (yaz(d) !== false) S.kapat() }] }); return false }
     if (simdi && simdi.id !== s.id) O.geriKoy(simdi); // bu arada başka oturum başladıysa o sürer
     const fark = durum ? fetihOzeti(exams(), cfg(), bugun()).t - once : 0, K = kisa(ad);
     const metin = `${K} ${m ? "fethedildi" : "kaydedildi"}${fark ? `. ${Math.abs(fark)} altıgen ${fark > 0 ? "açıldı" : "haritadan çıktı"}` : ""}`;
     const eylem = s.tur === "brans" || s.ders === "Deneme" ? ["Denemeyi gir", () => import("./deneme-giris.js").then(x => x.denemeGir(s.ders === "Deneme" ? {} : { tur: "BRANS" }))] : null;
-    cik(); bildir(metin, { eylem, geri: () => { const ok = g.filter(Boolean).every(x => db.geriAl(x)); if (ok) geriAc(); return ok } });
+    cik(); bildir(metin, { eylem, geri: () => { const ok = db.geriAl(g); if (ok) geriAc(); return ok } });
   }
 }

@@ -1,8 +1,6 @@
 /* Ajanda — sahibi: ajanda.js. Bütün ölçüler yazı boyuyla büyür. */
 /* hafta seçici */
-.aj-ust{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-4px 0 16px}
 .aj-gez{display:flex;align-items:center;background:var(--s1);border-radius:22px;min-width:0}.aj-gez button{width:44px;height:44px;flex:none;border-radius:22px;display:grid;place-items:center}.aj-gez button:active{background:var(--s3)}.aj-gez button:disabled{color:var(--thumb)}.aj-gez .si{width:18px;height:18px}.aj-gez span{font-weight:600;font-size:.941rem;text-align:center;flex:1 1 auto;min-width:min(8.6rem,100vw - 250px);padding:4px 2px}
-.aj-ust .aj-gez{flex:0 1 auto}
 /* sonuç cümlesi, bölmeli seçim */
 .aj-z{margin-bottom:16px}.aj-z .i2{margin-top:4px}
 #ana>.aj-seg{margin-bottom:20px}
@@ -18,12 +16,11 @@
 .aj-l{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:max(.824rem,12px);line-height:1.35;color:var(--tx2)}.aj-l li{display:flex;align-items:center;gap:7px}.aj-l b{color:var(--tx)}.aj-l .rk{width:8px;height:14px}
 /* gün */
 .aj-gb{display:flex;align-items:center;gap:8px 16px;margin:32px 0 14px}.aj-gb>div{flex:1 1 0;min-width:0}.aj-gb .i2{margin-top:2px}.aj-alt .bos{padding:4px 0 0}
-#yan>.bos{padding:12px 0 0}body[data-sekme=ajanda] #yan .bas{align-items:center}body[data-sekme=ajanda] #yan .bas-y{flex:1 1 12rem}
+#yan>.bos{padding:12px 0 0}body[data-sekme=ajanda] #yan .bas-y{flex:1 1 12rem}
 .aj-gun .st{min-height:52px}.aj-gun .st-s>b{font-size:1rem}
 .aj-n{color:var(--tx2);margin:14px 18px 0;line-height:1.4;overflow-wrap:anywhere;max-width:65ch}.aj-n:first-child,.bas+.aj-n,.aj-gb+.aj-n{margin:0}
 .aj-en{margin-top:20px}.aj-en .st-s{font-size:1rem}.aj-en .ok{margin-right:-2px}.bos+.aj-en{margin-top:28px}
 .aj-yz{margin-top:14px}.aj-sil{margin-top:12px}
-.aj-t{justify-content:center;font-weight:600}
 /* günü yaz */
 .aj-y{display:flex;flex-direction:column;gap:14px}.aj-t2{display:flex;flex-wrap:wrap;gap:12px}.aj-t2 .seg{flex:1 1 11rem}.aj-d{flex:1 1 9.5rem;width:auto;min-width:0;min-height:44px;border-radius:22px;text-align:center;font-weight:500}.sayfa .alan.aj-d{padding:0 14px;min-height:44px}
 .aj-cip .cip .rk{height:14px}.aj-cip .si{width:14px;height:14px;color:var(--tx2)}

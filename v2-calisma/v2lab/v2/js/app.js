@@ -1,5 +1,5 @@
 // CORPUS 2 — kabuk: açılış, giriş, yönlendirme, sekmeler, + menüsü, süren oturum kapsülü, eşitleme satırı.
-import { db, yerel, yolOku, adres, git, yenile, cizimBagla, ekran, bugun, cfg, sinavaGun } from "./ortak.js";
+import { db, yerel, yolOku, git, yenile, cizimBagla, ekran, bugun } from "./ortak.js";
 import { html, ham, yama, simge, dn, $, $$, olayBagla, menuAc, menuKapat, secSor, bildir, bildirimIsleri, bildirimKapat, sonuGeriAl, acikSayfa, fotoDoldur, grafikBagla, planAdi } from "./ui.js";
 import * as O from "./oturum.js";
 import { araAc } from "./ara.js";

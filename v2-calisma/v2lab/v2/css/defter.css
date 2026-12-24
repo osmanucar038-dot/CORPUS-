@@ -9,13 +9,13 @@
 /* ---------- liste ---------- */
 .df-kr{width:66px;height:48px;border-radius:9px;background:#d6d6da center/cover no-repeat;flex:none;filter:brightness(.92)}.df-kr:is([data-img=""],.yok){background:var(--s2);filter:none}.st[aria-current] .df-kr:is([data-img=""],.yok){background:var(--thumb)}
 .df-l small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media (max-width:699px){.df-l .st{gap:11px;padding-inline:16px}.df-l .df-kr{width:54px;height:44px}}
+.df-basla{width:100%}body[data-genis="0"][data-ust="1"] .df-basla{width:auto;min-width:210px}
 .df-suz{margin-top:20px}body[data-genis="1"][data-duzen=liste] #ana .df-suz .cips{margin-right:-20px;padding-right:20px}.df-bit{margin-top:32px}.df-bit summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;border-radius:var(--r-f)}.df-bit summary::-webkit-details-marker{display:none}.df-bit summary span{color:var(--tx2);font-size:.882rem}.df-bit summary .si{margin-left:auto;width:20px;height:20px;color:var(--tx3);transition:rotate .18s}.df-bit[open] summary .si{rotate:180deg}.df-bit summary:active{background:var(--s1)}.df-bit .gl{margin-top:8px}
-.gb+.gl+.d.sade{margin-top:8px}
 
 /* ---------- soru ---------- */
 .df-s{display:flex;flex-direction:column}.df-coz{margin-bottom:16px}
 .df-foto{position:relative}.df-foto:not(.cz) img{max-height:max(44vh,280px);object-fit:contain;background:#fff}.df-foto.cz{min-height:200px}.df-foto:has(img.yok){display:grid;place-items:center}.df-foto:has(img.yok) img{grid-area:1/1}.df-foto:has(img.yok)::after{content:"Fotoğraf açılmadı.";grid-area:1/1;color:#3a3a3c}
-body[data-sekme=defter] #yan .bas{flex-wrap:nowrap;align-items:flex-start}
+body[data-sekme=defter] #yan .bas{flex-wrap:nowrap}
 .df-yok{color:#3a3a3c;padding:44px 20px;text-align:center;display:flex;flex-direction:column;gap:4px}.df-yok span{color:#1c1c1e;font-weight:600;overflow-wrap:anywhere}
 .df-dg{margin-top:16px}.df-dg .d{min-height:52px;padding:0 24px}.df-s section .gb{margin-top:28px}.df-s .yol{max-width:560px}
 .df-gec{margin-top:12px;font-size:.941rem;line-height:1.4}.df-ned{margin-top:14px}.df-ned b{font-weight:400}.df-not{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}.df-bag{margin-top:28px}.df-bag .si:first-child{color:var(--tx2)}

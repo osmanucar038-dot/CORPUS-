@@ -1,7 +1,7 @@
 // Denemeler — liste (sol), deneme ayrıntısı ve tek soru (sağ). SAHİBİ: denemeler mühendisi. CSS: css/denemeler.css.
 // Yol: #/denemeler/<tyt|ayt|brans>[/<denemeId>[/<yanlışSırası>]]
 // Dışa açılan: kodla({id?}) kod sırası (id yoksa bütün bekleyenler) · seriDuzenle({id?}) branş serisi formu.
-import { html, ham, dn, simge, satir, bolmeli, cipler, bos, bildir, menuAc, sayfaAc, acikSayfa, netGrafik, sutunGrafik, netCubugu, soruSeridi, altigenSira, konuAdi, katla, paylas, $ } from "../ui.js";
+import { html, ham, dn, simge, satir, bolmeli, cipler, bos, bildir, menuAc, geriOgesi, sayfaAc, acikSayfa, netGrafik, sutunGrafik, netCubugu, soruSeridi, altigenSira, konuAdi, katla, paylas, $ } from "../ui.js";
 import { db, exams, cfg, adres, bugun, ekran, git, sakla, yerel } from "../ortak.js";
 import { SABLON, HATA_KODU, HATA_KODU_ACIKLAMA, KONU_DURUM, genel, bransi, net, denemeNet, denemeToplam, denemeYB, denemeEksik, sayi2, yuzde, tarihUzun, tarihKisa, uyarilar, eksikNolar, karsilastir, kodListesi, kodVer, yanlisYeri, konuAnahtari, konuYaz, deftereTasi, fetihAdet, fetihOzeti, testSayisi, kimlik } from "../core.js";
 import { gidis, dersGidisi, dersOynamasi, farkSinifi, FARK_SOZU, SONRAKI_ADIM } from "../motor.js";
@@ -15,7 +15,7 @@ const gecerliGun = d => /^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(d || "");
 const kap = e => e.kind === "AYT" ? "AYT" : "TYT", tane = m => +m.adet || 1, kucuk = s => (s || "").toLocaleLowerCase("tr");
 const adi = e => e.name || (e.no ? e.no + ". Deneme" : "Adsız deneme"), tamAd = e => e.kind === "BRANS" ? [(cfg().series || []).find(s => s.id === e.series)?.label || e.series, adi(e)].filter(Boolean).join(" ") : `${e.kind} ${adi(e)}`;
 const gun = d => !gecerliGun(d) ? "Tarih yok" : d.slice(0, 4) === bugun().slice(0, 4) ? tarihUzun(d) : tarihKisa(d);
-const altYazi = e => [e.full && !gecerliGun(e.date) ? "Full sayıldı" : gun(e.date), e.publisher].filter(Boolean).join(", ");
+const altYazi = (e, ara = " · ") => [e.full && !gecerliGun(e.date) ? "Full sayıldı" : gun(e.date), e.publisher].filter(Boolean).join(ara);
 const say2 = n => sayi2(n).replace("-", "−"); // eksi net, tire değil eksi işaretiyle
 const fark = f => (f > 0 ? "+" : f < 0 ? "−" : "") + say2(Math.abs(f));
 const sonucVar = e => { const t = denemeToplam(e); return t.d + t.y + t.b > 0 };
@@ -42,14 +42,14 @@ export default {
     if (!TUR[t]) t = "tyt"; const tur = TUR[t], br = tur === "BRANS", L0 = D(), S = br ? seriler(L0, cfg()) : [];
     const acik = id && L0.find(x => x.id === id && x.kind === tur), sid = br ? acik ? acik.series || "" : S.some(s => s.id === yerel.al("brans-seri")) ? yerel.al("brans-seri") : (S[0]?.id ?? "") : "";
     const L = listeAl(L0, tur, sid), e = acik || (ekran.genis ? L[0] : null), M = e && acik && mi != null ? e.mistakes[+mi] : null;
-    const arac = html`${bolmeli({ secenekler: [["tyt", "TYT"], ["ayt", "AYT"], ["brans", "Branş"]], secili: t, etiket: "Deneme türü", href: v => adres("denemeler", v) })}${L.length || S.length ? html`<button type="button" class="yuv dolu dn-sag" data-is="liste-menu" data-t="${t}" data-seri="${sid}" aria-label="Diğer" aria-haspopup="menu">${simge("nokta3")}</button>` : ""}`;
+    const arac = html`${bolmeli({ secenekler: [["tyt", "TYT"], ["ayt", "AYT"], ["brans", "Branş"]], secili: t, etiket: "Deneme türü", href: v => adres("denemeler", v) })}${L.length || S.length ? html`<button type="button" class="yuv dolu" data-is="liste-menu" data-t="${t}" data-seri="${sid}" aria-label="Diğer" aria-haspopup="menu">${simge("nokta3")}</button>` : ""}`;
     const kok = { baslik: "Denemeler", arac };
     if (br && !S.length) return { ...kok, ana: bos("Branş serisi yok.", "Seri ekle", "seri-ekle") };
     const cip = br ? html`<div class="dn-cip">${cipler({ is: "seri", secili: sid, etiket: "Seri", L: S.map(s => ({ v: s.id, ad: s.label || s.id, ders: s.parts?.[0]?.ders })) })}</div>` : "";
     if (!L.length) return { ...kok, ana: html`${cip}${bos(br ? "Bu seride deneme yok." : "Deneme yok.", "Deneme gir", "deneme-gir", { tur, ...(br ? { seri: sid } : {}) })}` };
     return { ...kok, secili: !!acik, geri: M ? satirYol(e) : adres("denemeler", t), duzen: "liste", dar: "it",
-      ana: html`${cip}${br ? bransUst(L, S.find(s => s.id === sid), e) : genelUst(tur, e)}<h2 class="gb">${br ? "Denemeler" : "Tüm denemeler"}<span class="num">${L.length}</span></h2>
-        <ul class="gl dn-l">${L.map(x => satir({ k: x.id, git: satirYol(x), secili: ekran.genis && x === e, ad: adi(x), alt: altYazi(x), ek: sonucVar(x) ? netCubugu(x) : "", son: sonucVar(x) ? say2(denemeNet(x)) : "–", etiket: `${tamAd(x)}, ${altYazi(x)}, ${sonucVar(x) ? say2(denemeNet(x)) + " net" : "sonuç yok"}` }))}</ul>`,
+      ana: html`${cip}${br ? bransUst(L, S.find(s => s.id === sid), e) : genelUst(tur, e)}<h2 class="gb">Tüm denemeler<span class="num">${L.length}</span></h2>
+        <ul class="gl dn-l">${L.map(x => satir({ k: x.id, git: satirYol(x), secili: ekran.genis && x === e, ad: adi(x), alt: altYazi(x), ek: sonucVar(x) ? netCubugu(x) : "", son: sonucVar(x) ? say2(denemeNet(x)) : "–", etiket: `${tamAd(x)}, ${altYazi(x, ", ")}, ${sonucVar(x) ? say2(denemeNet(x)) + " net" : "sonuç yok"}` }))}</ul>`,
       yan: e && (M ? soru(e, +mi, M) : ayrinti(e)) };
   },
 
@@ -64,12 +64,12 @@ export default {
         { ad: "Deneme gir", simge: "arti", is: () => disari("denemeGir", { tur, ...(br ? { seri: sid } : {}) }) },
         L.length > 1 && { ad: "Karşılaştır", simge: "denemeler", is: () => karsilastirAc(tur, sid) },
         n > 0 && { ad: `Kodla (${n})`, simge: "tik", is: () => kodla({ tur }) },
-        br && s && !s.yok && { ad: "Seriyi düzenle", simge: "kalem", is: () => seriDuzenle({ id: sid }) }, br && { ad: "Seri ekle", simge: "arti", is: () => seriDuzenle() }, ...geriAlOgesi()]);
+        br && s && !s.yok && { ad: "Seriyi düzenle", simge: "kalem", is: () => seriDuzenle({ id: sid }) }, br && { ad: "Seri ekle", simge: "arti", is: () => seriDuzenle() }, geriOgesi()]);
     },
     "deneme-menu"(el) {
       const e = db.al("exams", el.dataset.id); if (!e) return; const n = kodsuz(e).length;
       menuAc(el, [{ ad: "Düzenle", simge: "kalem", is: () => disari("denemeGir", { id: e.id, tur: e.kind }) }, { ad: "Paylaş", simge: "paylas", is: () => paylas(tamAd(e), denemeMetni(e)) },
-        n > 0 && !bekleyen(e.id).length && { ad: `Kodla (${n})`, simge: "tik", is: () => kodla({ id: e.id, hepsi: true }) }, ...geriAlOgesi(), "-", { ad: "Sil", simge: "sil", kirmizi: true, is: () => denemeSil(e) }]);
+        n > 0 && !bekleyen(e.id).length && { ad: `Kodla (${n})`, simge: "tik", is: () => kodla({ id: e.id, hepsi: true }) }, geriOgesi(), "-", { ad: "Sil", simge: "sil", kirmizi: true, is: () => denemeSil(e) }]);
     },
     kodla: el => kodla({ id: el.dataset.id }),
     "konu-gir": el => disari("konuGir", { id: el.dataset.id }),
@@ -211,8 +211,6 @@ function denemeSil(e) {
   const g = db.sil("exams", e.id, { etiket: tamAd(e) + " silindi" }), h = satirYol(e); git(adres("denemeler", YOL[e.kind]), { yerine: true });
   bildir(`${tamAd(e)} silindi`, { geri: () => { const ok = db.geriAl(g); if (ok) git(h, { yerine: ekran.genis }); return ok } });
 }
-const geriAlOgesi = () => { const g = db.gecmis()[0]; return g ? [{ ad: `Geri al: ${g.etiket || "son değişiklik"}`, simge: "gerial", is: () => geriAl(g) }] : [] };
-function geriAl(g) { bildir(db.geriAl(g.id) ? `Geri alındı: ${g.etiket || "son değişiklik"}` : "Geri alınamadı. Kayıt sonradan değişmiş.") }
 /** Deneme girişindeki sayfalar */
 const disari = (f, o) => import("./deneme-giris.js").then(m => m[f](o), x => { console.error(x); bildir("Açılamadı. Tekrar dene.") });
 

@@ -1,7 +1,7 @@
 // CORPUS 2 — çalışma oturumu. Tek motor: plan tiki, ajanda satırı, toplam süre, seans kaydı ve Fetih testi aynı adımda yazılır, tek "Geri al" hepsini geri alır.
 // Süre hep saatten hesaplanır (başlangıç damgası + duraklar), sayaçtan değil; kilit, yenileme ve başka cihaz sayıyı bozmaz.
 import { db, v2, bugun, log as logAl, seans as seansAl, planlar as planAl } from "./ortak.js";
-import { gunEkle, kimlik, planGetir, planIsaretle, testEkle, isSuresi } from "./core.js";
+import { gunEkle, kimlik, planGetir, planIsaretle, testEkle, konuYaz, isSuresi } from "./core.js";
 import { gunKur, gunKaydi, toplamSureMi } from "./ajanda-metin.js";
 
 export const UZUN_DK = 240, KISA_MS = 60e3, VARSAYILAN_DK = 40;
@@ -75,6 +75,7 @@ export function bitir(s, n) {
     tx.guncelle("seans", gun, d => ({ ...d, list: [...(d.list || []), { id: s.id, bas: new Date(s.bas).toISOString(), dk: n.dk, tur: s.tur, sc: s.sc, ders: s.ders, konu: s.konu || "", soru: n.soru ?? null, y: n.y ?? null, b: n.b ?? null, plan: s.plan || "", ref: s.ref || "" }] }), { taslak: { date: gun, list: [] } });
     if (s.plan) { const { auto, ...t } = planGetir(planAl(), gun, bugun()) || {}; if (t.blocks) tx.guncelle("plan", gun, p => planIsaretle(p, s.plan, true), { taslak: t }) }
     if (s.ref) { const [eid, mi] = ayirRef(s.ref); tx.guncelle("exams", eid, e => testEkle(e, mi, { date: bugun(), d: n.soru == null ? null : Math.max(0, soru - (+n.y || 0) - (+n.b || 0)), y: n.y ?? null, b: n.b ?? null })) }
+    if (n.konuDurum && s.konu) tx.guncelle("meta", "config", c => konuYaz(c, s.konu, { s: n.konuDurum }, bugun()), { taslak: {} });
   });
   koy(null); return { geri, satir };
 }

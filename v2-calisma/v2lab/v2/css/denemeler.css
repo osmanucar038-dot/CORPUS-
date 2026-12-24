@@ -1,11 +1,10 @@
 /* Denemeler — sahibi: denemeler.js */
 /* liste üstü */
-.dn-sag{margin-left:auto}#ana .bas-a:has(.dn-sag){flex:1 1 100%}
 .dn-cip{margin-bottom:20px}body[data-genis="1"][data-duzen=liste] .dn-cip .cips{margin-right:-20px;padding-right:20px}
 .dn-son{margin-bottom:20px}.dn-say{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px}.dn-son>p+p{margin-top:4px;line-height:1.4}
 .dn-orta{font-size:min(2rem,60px);line-height:1.206;font-weight:700}.dn-eks{margin-top:12px;line-height:1.4}
 .dn-g .gr-oku{color:var(--tx)}.dn-g .gr-alan{cursor:pointer}
-body[data-genis="1"][data-duzen=liste] .dn-l .ok{display:none}.dn-l .st{min-height:76px}.dn-l small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.dn-l .st{min-height:76px}.dn-l small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 /* ayrıntı */
 .dn-say .dev{font-size:min(clamp(3.4rem,15vw,5.6rem),24vw)}
 .dn-net{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 28px;margin-bottom:20px}.dn-net>div{flex:1 1 15rem;padding-bottom:6px}.dn-net>div>p+p{margin-top:8px}
@@ -42,7 +41,7 @@ body[data-genis="1"][data-duzen=liste] .dn-l .ok{display:none}.dn-l .st{min-heig
 .dn-ac{margin-top:12px;line-height:1.4}.dn-ac+.dn-ek{margin-top:12px}.dn-ad{display:flex;flex-direction:column;align-items:flex-start;gap:14px}.dn-ad p{line-height:1.4}.dn-ad .d,.dn-fe,.dn-ek .d{white-space:normal;padding-block:6px;max-width:100%}.dn-bag{margin-top:32px}.dn-s .alan{background:var(--s1);field-sizing:content;min-height:76px}
 .dn-i{min-width:26px;display:flex;justify-content:center}.dn-i .hxs .hx{width:22px;height:22px}.dn-i .si{color:var(--txg)}.dn-bag>li+li::before{left:58px}
 /* "…" ve ‹ › hep başlığın yanında, uzun ad da onları alta itmez */
-#yan .bas:has([data-is=deneme-menu]){flex-wrap:nowrap;align-items:flex-start}#yan .bas:has([data-is=deneme-menu]) :is(.bas-y,.bas-a){flex:0 1 auto}#yan .bas:has([data-is=deneme-menu]) .bas-y{flex:1 1 0}#yan .bas:has([data-is=deneme-menu]) .bas-a{flex:none}
+#yan .bas:has([data-is=deneme-menu]){flex-wrap:nowrap}#yan .bas:has([data-is=deneme-menu]) :is(.bas-y,.bas-a){flex:0 1 auto}#yan .bas:has([data-is=deneme-menu]) .bas-y{flex:1 1 0}#yan .bas:has([data-is=deneme-menu]) .bas-a{flex:none}
 #yan .bas:has(.dn-gez) .bas-y{flex:1 1 10rem}#yan .dn-gez{margin-left:auto}
 .dn-net+.dn-ko{margin:0 0 20px}
 @media (max-width:699px){#yan .bas:has(.dn-gez) .bas-a{flex:1 1 100%}#yan .dn-gez{flex:1;justify-content:space-between}}
@@ -64,4 +63,3 @@ body[data-genis="1"][data-duzen=liste] .dn-l .ok{display:none}.dn-l .st{min-heig
 .dn-pr{margin-bottom:12px}.dn-pr legend{padding:0;margin-bottom:6px}.dn-p{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:8px;margin-bottom:8px;align-items:center}.dn-p select{min-height:52px;border-radius:var(--r-f);width:100%;font-weight:400}.dn-p .alan{text-align:center;padding:0 8px}
 .dn-an{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;margin-top:16px}
 .dn-p:not(:has(button)){grid-template-columns:minmax(0,1fr) 92px}.dn-p:not(:has(button))>i{display:none}
-body[data-genis="1"][data-duzen=tek] .dn-sag{margin-left:0}

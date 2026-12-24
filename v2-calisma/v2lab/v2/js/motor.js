@@ -8,6 +8,9 @@ export const SABIT = {
   testArasi: 7,                                                                               // arastirma Kural 4
   fark: { TYT: [8, 12], AYT: [9, 14] }, ortalamaFarki: 6,                                      // arastirma Kural 8
 };
+export const SAGLAM_GUN = 7;
+/** Sağlam sayılan işaretlerin günleri: testten en az 7 gün sonra ve konunun son kaçtığı günden beri. İki ayrı gün = sağlam. Eskiler silinmez, sayılmaz. */
+export const saglamGunleri = (m, test, sonKayip = "") => { const ac = test?.date ? gunEkle(test.date, SAGLAM_GUN) : ""; return [...new Set((m.saglam || []).map(x => x?.date).filter(Boolean))].filter(d => d >= ac && d >= sonKayip).sort() };
 /** Hata kodunun sonraki adımı (arastirma Kural 5). is: basla-konu | basla-test | defter */
 export const SONRAKI_ADIM = {
   K: { ad: "Konuyu çalış", is: "basla-konu", dk: 40, metin: "Önce 1-2 çözümlü örnek, sonra 3-5 benzer soru." },

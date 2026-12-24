@@ -19,7 +19,7 @@ body[data-panel="1"] :is(.f-yakin,.f-sira){visibility:hidden}
 .f-sag p+.d{margin-top:14px;white-space:normal}body[data-sekme=fetih][data-duzen=harita] #yan .lt{display:block;overflow:visible;-webkit-line-clamp:none;overflow-wrap:anywhere}.f-sag .f-not{margin-top:14px}
 .f-test>li{display:flex;align-items:center;padding-right:10px}.f-test .st{flex:1;min-width:0}.f-test .yuv{color:var(--tx2)}
 .f-foto{display:block;margin-bottom:12px}.f-foto img{max-height:340px;object-fit:contain}.f-foto:has(img.yok){display:none}
-.f-tasi{margin:16px 0 0 -18px}.f-ad{overflow-wrap:anywhere}
+.f-tasi{margin:16px 0 0 -18px}
 
 /* dar ekran paneli: yüzey s1 olduğu için içindekiler bir basamak açık */
 body[data-duzen=harita][data-panel="1"] #c-yan{transition:transform .2s var(--ease)}
@@ -34,7 +34,7 @@ body[data-ust="1"][data-duzen=harita][data-panel="1"] #alt{bottom:calc(var(--sb)
 body[data-ust="1"][data-duzen=harita][data-panel="1"]:has(#alt :is(.kapsul,.bil)) #yan{bottom:calc(var(--alt-h) + 8px)}
 
 /* yatay iPhone: başlık tek sıra, panel sağda */
-body[data-kisa="1"][data-duzen=harita] #ana .bas{flex-wrap:nowrap;align-items:center;margin-bottom:0;padding-right:56px}body[data-kisa="1"][data-duzen=harita] #ana .bas-y{padding-right:0!important;flex:1 1 0!important}body[data-kisa="1"][data-duzen=harita] #ana .bas-a{flex-wrap:nowrap;min-width:0}body[data-kisa="1"][data-duzen=harita] .cip{max-width:180px}
+body[data-kisa="1"][data-duzen=harita] #ana .bas{flex-wrap:nowrap;align-items:center;margin-bottom:0;padding-right:56px}body[data-kisa="1"][data-duzen=harita] #ana .bas-y{padding-right:0!important;flex:1 1 0!important}body[data-kisa="1"][data-duzen=harita] #ana .bas-a{flex:0 1 auto;flex-wrap:nowrap;min-width:0}body[data-kisa="1"][data-duzen=harita] .cip{max-width:180px}
 body[data-kisa="1"][data-duzen=harita] h1{font-size:min(1.294rem,28px)}body[data-kisa="1"][data-duzen=harita] #ana .bas-alt{font-size:.882rem;margin:0}
 body[data-kisa="1"][data-panel="1"] #c-yan{left:auto;right:0;top:0;height:auto;width:min(46%,420px);border-radius:var(--r-s) 0 0 var(--r-s);z-index:12}body[data-kisa="1"][data-panel="1"] #yan{padding-right:calc(20px + var(--sr))}
 body[data-kisa="1"][data-duzen=harita][data-panel="1"] #alt{left:auto;right:calc(12px + var(--sr));width:calc(min(46%,420px) - 24px);translate:none}

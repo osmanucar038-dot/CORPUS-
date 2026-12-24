@@ -496,6 +496,8 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
 
   return {
     baslat, giris, cikis, durum, dinle, hepsi, al, toplu, guncelle, yaz, sil, geriAl,
+    /** Bütün belgeler, tablodaki biçimiyle: [{coll,id,data}]. Fotoğraflar yok. */
+    dokum: () => [...gorunum].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([k, data]) => { const [coll, id] = ayir(k); return { coll, id, data } }),
     /** Geri alınabilecek son adımlar, yeniden eskiye: [{id,etiket,zaman}] */
     gecmis: () => gecmis.map(({ id, etiket, zaman }) => ({ id, etiket, zaman })).reverse(),
     /** Elle eşitle: gönder + çek. Her şey gittiyse true. */

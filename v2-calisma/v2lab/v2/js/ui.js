@@ -33,6 +33,8 @@ export function olayBagla({ genel, ekran }) {
 export function fotoDoldur(kok = document) { for (const im of $$("img[data-foto]:not([data-dol])", kok)) { const id = im.dataset.foto; im.setAttribute("data-dol", ""); if (!id) continue; db.foto.url(id).then(u => { if (im.dataset.foto !== id) return; u ? im.src = u : im.classList.add("yok") }, () => { im.classList.add("yok"); im.removeAttribute("data-dol") }) } }
 
 /* ================= bildirim: tek yer, alt orta ================= */
+/** Tek cümle noktasız, birden çok cümle noktalı: bildirim ve "neden kapalı" satırı hep aynı yazılır */
+const tekCumle = t => /[.:] /.test(t) ? t : String(t).replace(/\.$/, "");
 let bT = null, bDef = null;
 /**
  * bildir("Fizik testi fethedildi", {geri: gid})           "Geri al" 7 sn durur, yığında kalır
@@ -42,18 +44,20 @@ let bT = null, bDef = null;
  * Yer ayrılır: içerik alanı kısalır, bildirim hiçbir düğmeyi örtmez. Sayfa açıksa sayfanın alt şeridine yazılır.
  */
 export function bildir(metin, { geri = null, eylem = null, sure } = {}) {
-  clearTimeout(bT); bDef = { metin, geri, eylem }; bildirimCiz(); duyur(metin); bT = setTimeout(bildirimKapat, sure || (geri || eylem ? 7000 : 3000));
+  clearTimeout(bT); metin = tekCumle(metin); bDef = { metin, geri, eylem }; bildirimCiz(); duyur(metin); bT = setTimeout(bildirimKapat, sure || (geri || eylem ? 7000 : 3000));
 }
 export function bildirimKapat() { clearTimeout(bT); bDef = null; bildirimCiz() }
 function bildirimCiz() {
   const s = sayfalar.at(-1), yer = s?.el.querySelector(".sy-alt") || $("#bildirim"); $$(".bil").forEach(b => { if (b.parentNode !== yer) b.remove() });
-  if (!bDef) { $$(".bil").forEach(b => b.remove()); document.body.toggleAttribute("data-bildirim", false); return }
+  if (!bDef) { $$(".bil").forEach(b => b.remove()); document.body.toggleAttribute("data-bildirim", false); s?.ciz(); return }
   yama(yer, html`<div class="bil cam"><span>${bDef.metin}</span>${bDef.eylem ? html`<button type="button" data-is="_eylem">${bDef.eylem[0]}</button>` : ""}${bDef.geri ? html`<button type="button" data-is="_geri">Geri al</button>` : ""}</div>`); document.body.toggleAttribute("data-bildirim", !s);
 }
 const _geri = () => { const d = bDef; bildirimKapat(); if (!d) return; const o = typeof d.geri === "function" ? d.geri() : db.geriAl(d.geri); if (o !== false) { bildir(geriMetni(d.metin)); yenile() } else bildir("Geri alınamadı. Kayıt sonradan değişmiş.") };
 const geriMetni = m => `Geri alındı: ${m}`;
 /** ⌘Z ve "…" menüsündeki "Geri al: X" */
-export function sonuGeriAl() { const g = db.gecmis()[0]; if (!g) return bildir("Geri alınacak bir şey yok"); if (db.geriAl(g.id)) { bildir(geriMetni(g.etiket || "son değişiklik")); yenile() } }
+export function sonuGeriAl() { const g = db.gecmis()[0]; if (!g) return bildir("Geri alınacak bir şey yok"); bildir(db.geriAl(g.id) ? geriMetni(g.etiket || "son değişiklik") : "Geri alınamadı. Kayıt sonradan değişmiş."); yenile() }
+/** Her "…" menüsündeki aynı satır; geri alınacak bir şey yoksa null */
+export const geriOgesi = () => { const g = db.gecmis()[0], t = g?.etiket || "son değişiklik"; return g ? { ad: "Geri al: " + (t.length > 32 ? t.slice(0, 31).trimEnd() + "…" : t), simge: "gerial", is: sonuGeriAl } : null };
 export const bildirimIsleri = { _geri, _eylem: () => { const f = bDef?.eylem?.[1]; bildirimKapat(); f?.() } };
 
 /* ================= sayfa (sheet) ================= */
@@ -82,12 +86,12 @@ export function sayfaAc(def) {
   s.ciz = () => {
     if (!s.acik) return; const g = def.gecerli ? def.gecerli(s.d) : true, geri = def.geri?.(s.d), B = typeof def.baslik === "function" ? def.baslik(s.d) : def.baslik;
     yama(el, html`<div class="sy-ust"><button type="button" class="yuv" data-is="_kapat" aria-label="${geri ? "Geri" : def.kaydet ? "Vazgeç" : "Kapat"}">${simge(geri ? "geri" : "kapat")}</button><h2 id="sy-b${no}" tabindex="-1">${B}</h2>${def.kaydet ? html`<button type="button" class="d ana kucuk" data-is="_kaydet" ${g === true ? "" : ham('aria-disabled="true"')}>${typeof def.kaydetAdi === "function" ? def.kaydetAdi(s.d) : def.kaydetAdi || "Kaydet"}</button>` : html`<i class="bosluk"></i>`}</div>
-      <div class="sy-ic">${def.ciz(s.d, s)}</div><div class="sy-alt"></div>`);
-    const alt = el.querySelector(".sy-alt"); if (!alt.querySelector(".bil")) yama(alt, typeof g === "string" && g ? html`<p class="sy-neden">${g}</p>` : "");
+      <div class="sy-ic">${def.ciz(s.d, s)}</div><div class="sy-alt" data-sabit="alt"></div><div data-sabit="menu"></div>`);
+    const alt = el.querySelector(".sy-alt"); if (!alt.querySelector(".bil")) yama(alt, typeof g === "string" && g ? html`<p class="sy-neden">${tekCumle(g)}</p>` : "");
     if (def.ad && def.taslak !== false) { if (dolu()) yerel.koy("taslak-" + def.ad, s.d); else yerel.koy("taslak-" + def.ad, null) } fotoDoldur(el); def.sonra?.(el, s);
   };
   s.kapat = (sil = true) => { if (!s.acik) return; s.acik = false; if (sil && def.ad) yerel.koy("taslak-" + def.ad, null); sayfalar.splice(sayfalar.indexOf(s), 1); el.classList.add("gidiyor"); setTimeout(() => { el.close(); el.remove() }, azHareket() ? 120 : 220); def.kapandi?.(); try { s.acan?.focus?.({ preventScroll: true }) } catch { } if (bDef) bildirimCiz(); yenile() };
-  // Tek çıkış yolu: X, arka plan, aşağı çekme, Esc
+  // .sy-alt ve menü yeri data-sabit: sayfa yeniden çizilse de bildirim ve açık menü kalır. Tek çıkış yolu: X, arka plan, aşağı çekme, Esc
   s.cik = async () => { if (def.geri?.(s.d)) { def.geriGit(s.d, s); s.ciz(); el.querySelector(".sy-ic").scrollTop = 0; return } if (!def.kaydet || !dolu()) return s.kapat(); const c = await secSor({ baslik: "Yazdıkların ne olsun?", secenekler: [{ id: "sil", ad: "Taslağı sil", kirmizi: true }, ...(def.ad && def.taslak !== false ? [{ id: "sakla", ad: "Taslağı sakla" }] : [])] }); if (c === "sil") s.kapat(); else if (c === "sakla") s.kapat(false) };
   def.isler = { ...def.isler, _kapat: () => { s.cik() }, _kaydet: async () => { if (def.gecerli && def.gecerli(s.d) !== true) return; const r = await def.kaydet(s.d, s); if (r !== false) s.kapat() }, ...bildirimIsleri };
   document.body.append(el); el.addEventListener("cancel", e => { e.preventDefault(); s.cik() }); el.addEventListener("pointerdown", e => { if (e.target === el) { e.preventDefault(); s.cik() } }); asagiCek(el, s);
@@ -113,8 +117,8 @@ export function menuKapat() { if (menuEl) { const m = menuEl; menuEl = null; m._
 export function menuAc(acan, L) {
   if (menuEl?._acan === acan) return menuKapat(); menuKapat(); const m = menuEl = document.createElement("div"); m.className = "menu"; m.setAttribute("role", "menu"); m._acan = acan; acan.setAttribute("aria-expanded", "true"); const O = L.filter(Boolean);
   yama(m, html`${O.map((o, i) => o === "-" ? html`<hr>` : html`<button type="button" role="menuitem" data-i="${i}" class="${o.kirmizi ? "sil" : ""}">${"secili" in o ? html`<i class="mt">${o.secili ? simge("tik") : ""}</i>` : ""}<span>${o.ad}</span>${o.simge ? simge(o.simge) : ""}</button>`)}`);
-  m.addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b) return; e.stopPropagation(); const f = O[+b.dataset.i].is; menuKapat(); f?.(); acikSayfa()?.ciz(); yenile() }); m.addEventListener("keydown", e => { const B = $$("button", m), i = B.indexOf(document.activeElement); if (e.key === "Escape") { e.stopPropagation(); menuKapat(); acan.focus() } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); B[(i + (e.key === "ArrowDown" ? 1 : -1) + B.length) % B.length].focus() } });
-  (acan.closest("dialog") || document.body).append(m); const r = acan.getBoundingClientRect(), g = m.offsetWidth, y = m.offsetHeight; m.style.left = Math.max(12, Math.min(innerWidth - g - 12, r.right - g > 12 && r.left > innerWidth / 2 ? r.right - g : r.left)) + "px"; const alt = r.bottom + 8 + y < innerHeight - 12; m.style.top = (alt ? r.bottom + 8 : Math.max(12, r.top - 8 - y)) + "px"; m.style.transformOrigin = `${r.left > innerWidth / 2 ? "right" : "left"} ${alt ? "top" : "bottom"}`; $("button", m)?.focus({ preventScroll: true });
+  m.addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b) return; e.stopPropagation(); const f = O[+b.dataset.i].is; menuKapat(); f?.(); acikSayfa()?.ciz(); yenile() }); m.addEventListener("keydown", e => { const B = $$("button", m), i = B.indexOf(document.activeElement); if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); menuKapat(); acan.focus() } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); B[(i + (e.key === "ArrowDown" ? 1 : -1) + B.length) % B.length].focus() } });
+  (acan.closest("dialog")?.querySelector('[data-sabit="menu"]') || document.body).append(m); const r = acan.getBoundingClientRect(), g = m.offsetWidth, y = m.offsetHeight; m.style.left = Math.max(12, Math.min(innerWidth - g - 12, r.right - g > 12 && r.left > innerWidth / 2 ? r.right - g : r.left)) + "px"; const alt = r.bottom + 8 + y < innerHeight - 12; m.style.top = (alt ? r.bottom + 8 : Math.max(12, r.top - 8 - y)) + "px"; m.style.transformOrigin = `${r.left > innerWidth / 2 ? "right" : "left"} ${alt ? "top" : "bottom"}`; $("button", m)?.focus({ preventScroll: true });
 }
 document.addEventListener("pointerdown", e => { if (menuEl && !menuEl.contains(e.target) && !menuEl._acan.contains(e.target)) { menuKapat(); const yut = x => { x.stopPropagation(); x.preventDefault() }; document.addEventListener("click", yut, { capture: true, once: true }); setTimeout(() => document.removeEventListener("click", yut, true), 400) } }, true);
 
@@ -131,6 +135,8 @@ export const satir = o => { const ic = html`${o.on ?? (o.ders ? ham('<i class="r
   return html`<li data-k="${o.k ?? o.ad}">${o.git ? html`<a href="${o.git}" ${oz}>${ic}</a>` : o.is ? html`<button type="button" data-is="${o.is}" data-id="${o.id ?? ""}" ${oz}>${ic}</button>` : html`<div ${oz}>${ic}</div>`}</li>` };
 /** Gruplu liste: zemin s1, köşe 26. */
 export const liste = (S, sinif = "") => html`<ul class="gl ${sinif}">${S}</ul>`;
+/** Uzun listenin son satırı: "Tümünü göster  12" */
+export const tumuSatiri = ({ is, v = "", n, acik = false }) => html`<li data-k="hepsi"><button type="button" class="st st-h" data-is="${is}" data-v="${v}"><span class="st-o"><b>${acik ? "Daha az göster" : "Tümünü göster"}</b></span>${acik ? "" : html`<span class="st-s num"><small>${n}</small></span>`}</button></li>`;
 /** Boş durum: tek cümle, tek düğme. bos("Deneme yok.", "Deneme gir", "deneme-gir") */
 export const bos = (metin, dugme, is, veri = {}) => html`<div class="bos"><p>${metin}</p>${dugme ? html`<button type="button" class="d ana" data-is="${is}" ${ham(Object.entries(veri).map(([k, v]) => `data-${k}="${kac(v)}"`).join(" "))}>${dugme}</button>` : ""}</div>`;
 /** − sayı + : sayıya dokununca yazılır. Değer null ise soluk öneri görünür, "öneri" dokunulmadan sayılmaz. */

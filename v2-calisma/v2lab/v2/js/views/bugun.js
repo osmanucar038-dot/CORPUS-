@@ -105,7 +105,7 @@ function damga(g, saat) { const f = -new Date(`${g}T${saat}:00`).getTimezoneOffs
 
 function bekleyenSatirlari() {
   const R = remler().filter(x => { const g = remGun(x.r); return !g || g <= bugun() }), K = kodsuz(exams(), cfg()), T = konusuz(exams(), cfg().fetihStart), P = cfg().pending || [];
-  const enYeni = (L, e, n) => L.some(x => x.e !== e) ? `En yenisi ${n} soru, ${denemeAdi(e)}` : denemeAdi(e);
+  const enYeni = (L, e, n) => L.some(x => x.e !== e) ? `En yenisi ${n} soru · ${denemeAdi(e)}` : denemeAdi(e);
   return [
     ...R.map(({ r, i }) => html`<li data-k="hat:${i}:${r.at || ""}"><button type="button" class="st" role="checkbox" aria-checked="false" data-is="hat-bitir" data-id="${i}"><i class="dr"></i><span class="st-o"><b>${r.text}</b>${remSozu(r) ? html`<small class="num">${remSozu(r)}</small>` : ""}</span></button></li>`),
     ...(K.length ? [satir({ k: "kod", is: "kodla", id: K[0].e.id, ok: true, on: ikon("foto"), ad: "Kod bekleyen soru", alt: enYeni(K, K[0].e, K.filter(x => x.e === K[0].e).length), son: K.length })] : []),
@@ -227,7 +227,7 @@ export function hatirlatmaEkle() {
   const g = bugun(), hs = gunEkle(g, (6 - new Date(g + "T12:00:00").getDay() + 7) % 7), H = [[g, "Bugün"], [yarin(), "Yarın"], ...(hs > yarin() && haftaGunu(g) !== "Pazar" ? [[hs, "Hafta sonu"]] : [])];
   return sayfaAc({
     ad: "hatirlatma", baslik: "Hatırlatma", durum: { metin: "", gun: "", saat: "" }, dolu: d => !!d.metin.trim(),
-    gecerli: d => !d.metin.trim() ? "Ne hatırlatılsın?" : !d.gun ? "Gün seç" : d.gun < bugun() ? "Geçmiş gün olmaz" : true,
+    gecerli: d => !d.metin.trim() ? "Hatırlatmayı yaz" : !d.gun ? "Gün seç" : d.gun < bugun() ? "Geçmiş gün olmaz" : true,
     ciz: d => { const S = remler().filter(x => remGun(x.r) > bugun()); return html`<label class="et">Ne<input class="alan" type="text" data-girdi="metin" value="${d.metin}" placeholder="Kitapları iade et" maxlength="200" enterkeyhint="done"></label>
       <p class="et" id="ht-g">Gün</p><div class="cips sar ht-c" role="group" aria-labelledby="ht-g">${H.map(([v, ad]) => html`<button type="button" class="cip" data-is="gun" data-v="${v}" aria-pressed="${String(d.gun === v)}">${ad}</button>`)}</div>
       <div class="ht-i"><label class="et">Tarih<input class="alan" type="date" data-girdi="gun" min="${bugun()}" value="${d.gun}"></label><label class="et">Saat, istersen<input class="alan" type="time" data-girdi="saat" value="${d.saat}"></label></div>

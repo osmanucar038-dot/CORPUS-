@@ -1,6 +1,6 @@
 // CORPUS 2 — arama: konu, deneme, defter sorusu. ⌘F ya da büyüteç. "ucgen" → "Üçgende Benzerlik".
-import { html, sayfaAc, satir, liste, katla, bolmeli, konuAdi, altigenSira } from "./ui.js";
-import { exams, cfg, defter, adres, yerel } from "./ortak.js"; import { konuHaritasi, denemeNet, sayi2, tarihUzun, etiket } from "./core.js";
+import { html, sayfaAc, satir, liste, katla, bolmeli, konuAdi } from "./ui.js";
+import { exams, cfg, defter, adres } from "./ortak.js"; import { konuHaritasi, denemeNet, sayi2, tarihUzun, etiket } from "./core.js";
 
 const tara = (q, kap) => {
   const K = katla(q).split(/\s+/).filter(Boolean), puan = s => { const t = katla(s); return K.every(k => t.includes(k)) ? (t.startsWith(K[0]) ? 2 : 1) : 0 }, uy = sc => kap === "hepsi" || sc === kap;

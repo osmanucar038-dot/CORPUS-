@@ -1,9 +1,9 @@
 // Ajanda — "Bu hafta ne yaptım?" Hafta grafiği, seçili gün, haftalar. Yol: #/ajanda/<YYYY-AA-GG>. CSS: css/ajanda.css. Saf satır işleri: ajanda-satir.js.
 // SAHİBİ: ajanda mühendisi. Dışa açılan: gunYaz({gun}).
-import { html, ham, simge, dn, satir, liste, bos, bolmeli, bildir, paylas, sayfaAc, menuAc, planAdi, aralikYaz, azHareket } from "../ui.js";
-import { db, log, bugun, exams, seans, cfg, veri, adres, ekran, git, sakla, yerel, yenile } from "../ortak.js";
-import { haftaBasi, gunEkle, gunAdi, haftaOzeti, haftaMetni, haftalar, sure, tarihUzun, tarihKisa, binlik, gunSoru, denemeGunleri, denemeNet, sayi2, enerjiVer, ENERJI } from "../core.js";
-import { toplamSureMi, ogeOku } from "../ajanda-metin.js";
+import { html, ham, simge, dn, satir, liste, bos, bolmeli, bildir, paylas, sayfaAc, menuAc, geriOgesi, tumuSatiri, planAdi, aralikYaz, azHareket } from "../ui.js";
+import { db, log, bugun, exams, seans, veri, adres, ekran, git, sakla, yerel } from "../ortak.js";
+import { haftaBasi, gunEkle, gunAdi, haftaOzeti, haftaMetni, haftalar, sure, tarihUzun, binlik, gunSoru, denemeGunleri, denemeNet, sayi2, enerjiVer, ENERJI } from "../core.js";
+import { toplamSureMi } from "../ajanda-metin.js";
 import * as S from "./ajanda-satir.js";
 
 const GUN = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"], gunUzun = g => GUN[new Date(g + "T12:00:00").getDay()];
@@ -58,7 +58,7 @@ const okuma = (gun, k) => { const d = denemeler(exams(), gunler()).get(gun), s =
 const saatYaz = t => { const d = new Date(t ?? NaN); return isNaN(d) ? "" : `${String(d.getHours()).padStart(2, "0")}.${String(d.getMinutes()).padStart(2, "0")}` };
 function gunIci(gun) {
   const k = harita(gunler()).get(gun), yazili = S.yaziliMi(k), L = yazili ? S.gunSatirlari(k) : [], D = (denemeler(exams(), gunler()).get(gun)?.E || []), O = (seans().find(x => x.date === gun || x.id === gun)?.list || []).filter(x => x && +x.dk > 0).sort((a, b) => (Date.parse(new Date(a.bas ?? 0)) || 0) - (Date.parse(new Date(b.bas ?? 0)) || 0)), en = +k?.enerji || 0, not = String(k?.note || "").split(" · ").filter(x => !(k?.off && /^offday$/i.test(x))).join(" · "); // "Boş gün" başlıkta yazıyor
-  const E = D.map(e => satir({ k: "e" + e.id, git: adres("denemeler", e.kind.toLowerCase(), e.id), ad: `${e.kind} ${e.name || "Adsız"}`, alt: e.publisher || "", ...(e.scores?.length ? { son: sayi2(denemeNet(e)), sonAlt: "net" } : { son: "—", etiket: `${e.kind} ${e.name || "Adsız"}, net girilmedi` }) }));
+  const E = D.map(e => satir({ k: "e" + e.id, git: adres("denemeler", e.kind.toLowerCase(), e.id), ad: `${e.kind} ${e.name || "Adsız"}`, alt: e.publisher || "", ...(e.scores?.length ? { son: sayi2(denemeNet(e)), sonAlt: "net" } : { son: "–", etiket: `${e.kind} ${e.name || "Adsız"}, net girilmedi` }) }));
   return html`${yazili || D.length ? "" : bos(gun === bugun() ? "Bugün yazılmadı." : "Yazılmadı.", "Günü yaz", "gun-yaz", gun === bugun() ? {} : { gun })}
     ${E.length || L.length ? liste([...E, ...L.map(x => satir({ k: x.k, ders: x.ders, on: x.ders ? undefined : ham('<i class="rk" data-d="yok"></i>'), ad: x.ad, alt: x.alt, son: x.son || undefined }))], "aj-gun") : yazili && !not && !k.off ? html`<p class="aj-n" data-k="yok">Ders yazılmadı.</p>` : ""}
     ${not ? html`<p class="aj-n" data-k="not">${not}</p>` : ""}
@@ -74,7 +74,7 @@ let hepsi = false; const mod = () => yerel.al("ajanda-grafik", "soru");
 const ilkHafta = () => haftaListe(gunler()).at(-1)?.ws || haftaBasi(bugun()), sonHafta = () => { const a = haftaBasi(bugun()), b = haftaListe(gunler())[0]?.ws || a; return b > a ? b : a };
 /** Haftaya geçince: yazılmış son gün, yoksa ilk gün */
 const haftaGunu = ws => { const L = gunler().filter(g => g.date >= ws && g.date <= gunEkle(ws, 6)).map(g => g.date); return ws === haftaBasi(bugun()) ? bugun() : L.at(-1) || ws };
-const gez = (gun, ws) => { const geri = ws > ilkHafta(), ileri = ws < sonHafta(); return html`<div class="aj-gez" data-k="gez"><button type="button" data-is="hafta" data-id="-7" aria-label="Önceki hafta" ${geri ? "" : "disabled"}>${simge("geri")}</button><span class="num">${aralikYaz(ws, gunEkle(ws, 6))}</span><button type="button" data-is="hafta" data-id="7" aria-label="Sonraki hafta" ${ileri ? "" : "disabled"}>${simge("ileri")}</button></div><button type="button" class="yuv dolu" data-k="menu" data-is="menu" data-id="${ws}" aria-label="Hafta için diğer işler" aria-haspopup="menu">${simge("nokta3")}</button>` };
+const gez = (gun, ws) => { const geri = ws > ilkHafta(), ileri = ws < sonHafta(); return html`<div class="aj-gez" data-k="gez"><button type="button" data-is="hafta" data-id="-7" aria-label="Önceki hafta" ${geri ? "" : "disabled"}>${simge("geri")}</button><span class="num">${aralikYaz(ws, gunEkle(ws, 6))}</span><button type="button" data-is="hafta" data-id="7" aria-label="Sonraki hafta" ${ileri ? "" : "disabled"}>${simge("ileri")}</button></div><button type="button" class="yuv dolu" data-k="menu" data-is="menu" data-id="${ws}" aria-label="Diğer" aria-haspopup="menu">${simge("nokta3")}</button>` };
 let simdiki = "", sonHaftaBasi = "", basaDon = false;
 
 export default {
@@ -83,10 +83,10 @@ export default {
     if (bosAjanda) return { baslik: "Ajanda", alt: "", ana: bos("Bugün yazılmadı.", "Günü yaz", "gun-yaz"), yan: null };
     const say = 6, A = hepsi ? W : W.slice(0, say), genis = ekran.genis; if (sonHaftaBasi && ws !== sonHaftaBasi) basaDon = true; sonHaftaBasi = ws;
     const hafta = html`${cumle(ws)}${bolmeli({ is: "tur", secili: tur, etiket: "Grafik", secenekler: [["soru", "Soru"], ["sure", "Süre"]], sinif: "aj-seg" })}${grafik(ws, gun, tur)}${tur === "soru" ? aciklama(ws) : ""}`;
-    const haftaL = W.length > 1 ? html`<h2 class="gb" data-k="ha-b">Haftalar</h2><ul class="gl" data-k="ha">${A.map(w => satir({ k: w.ws, git: adres("ajanda", haftaGunu(w.ws)), ad: aralikYaz(w.ws, w.we) + (w.ws.slice(0, 4) === bugun().slice(0, 4) || w.we.slice(0, 4) === bugun().slice(0, 4) ? "" : " " + w.ws.slice(0, 4)), alt: binlik(w.so) + " soru", son: w.mi ? dkYaz(w.mi) : "—", secili: w.ws === ws }))}${W.length > say ? html`<li data-k="hepsi"><button type="button" class="st aj-t" data-is="hepsi">${hepsi ? "Daha az" : `Tümünü göster (${W.length})`}</button></li>` : ""}</ul>` : "";
+    const haftaL = W.length > 1 ? html`<h2 class="gb" data-k="ha-b">Haftalar</h2><ul class="gl" data-k="ha">${A.map(w => satir({ k: w.ws, git: adres("ajanda", haftaGunu(w.ws)), ad: aralikYaz(w.ws, w.we) + (w.ws.slice(0, 4) === bugun().slice(0, 4) || w.we.slice(0, 4) === bugun().slice(0, 4) ? "" : " " + w.ws.slice(0, 4)), alt: binlik(w.so) + " soru", son: w.mi ? dkYaz(w.mi) : "–", secili: w.ws === ws }))}${W.length > say ? tumuSatiri({ is: "hepsi", n: W.length, acik: hepsi }) : ""}</ul>` : "";
     return {
-      baslik: "Ajanda", arac: genis || ekran.ustte ? gez(gun, ws) : "", secili: !!g, geri: "#/ajanda", duzen: "esit", dar: "alt",
-      ana: html`${genis || ekran.ustte ? "" : html`<div class="aj-ust" data-k="ust">${gez(gun, ws)}</div>`}${hafta}${genis ? "" : html`<section class="aj-alt" data-k="gun"><div class="aj-gb"><div><h2>${yilli(gun)}</h2><p class="i2 num">${okuma(gun, k)}</p></div>${duzenle(gun, k)}</div>${gunIci(gun)}</section>`}${haftaL}`,
+      baslik: "Ajanda", arac: gez(gun, ws), secili: !!g, geri: "#/ajanda", duzen: "esit", dar: "alt",
+      ana: html`${hafta}${genis ? "" : html`<section class="aj-alt" data-k="gun"><div class="aj-gb"><div><h2>${yilli(gun)}</h2><p class="i2 num">${okuma(gun, k)}</p></div>${duzenle(gun, k)}</div>${gunIci(gun)}</section>`}${haftaL}`,
       yan: genis ? { baslik: yilli(gun), alt: okuma(gun, k), arac: duzenle(gun, k), ic: gunIci(gun) } : null,
     };
   },
@@ -97,9 +97,9 @@ export default {
     tur(el) { yerel.koy("ajanda-grafik", el.dataset.v) },
     hepsi() { hepsi = !hepsi },
     menu(el) {
-      const ws = el.dataset.id, son = db.gecmis()[0];
+      const ws = el.dataset.id;
       menuAc(el, [{ ad: "Haftalık özet", simge: "paylas", is: () => paylas("Haftalık özet", haftaMetni(haftaOzeti(gunler(), ws))) }, { ad: "Koç raporu", simge: "paylas", is: () => paylas("Koç raporu", S.kocRaporu({ ...veri(), log: gunler() }, ws, bugun())) },
-        ...(son?.etiket ? ["-", { ad: `Geri al: ${son.etiket}`, simge: "gerial", is: () => { if (db.geriAl(son.id)) bildir(`Geri alındı: ${son.etiket}`); else bildir("Geri alınamadı. Kayıt sonradan değişmiş.") } }] : [])]);
+        geriOgesi()]);
     },
     enerji(el) { const gun = el.dataset.id, k = kayitOf(gun), v = +k?.enerji || 0; menuAc(el, [5, 4, 3, 2, 1].map(i => ({ ad: ENERJI[i], secili: i === v, is: () => enerjiYaz(gun, i === v ? undefined : i) }))) },
     "gun-sil"(el) { const gun = el.dataset.id, g = db.sil("log", gun, { etiket: `${tarihUzun(gun)} silindi` }); if (g) bildir(`${tarihUzun(gun)} silindi`, { geri: g }) },
@@ -181,7 +181,7 @@ function metinCiz(d) {
 }
 function onizleme(d) {
   const o = oku(d), Y = o.gunler.filter(x => !x.ayni), ay = o.gunler.length - Y.length, tek = o.uyarilar.filter(u => u.neden === "tekrar-gun"), sat = g => [g.off && !g.min ? "Boş gün" : "", g.items.length ? `${g.items.length} iş` : "", +gunSoru(g) ? `${binlik(+gunSoru(g))} soru` : "", g.note].filter(Boolean).join(", ");
-  return html`<div data-k="onizleme"><ul class="gl">${Y.map(({ gun: g, eski }) => satir({ k: g.date, ad: `${yilli(g.date)} ${gunUzun(g.date)}`, alt: sat(g), ek: eski ? html`<small class="aj-us">Üstüne yazılır. Eski kayıt: ${eski.min == null ? "süre yok" : dkYaz(+eski.min || 0)}, ${binlik(+gunSoru(eski) || 0)} soru</small>` : "", son: g.min == null ? "—" : dkYaz(g.min) }))}</ul>${ay ? html`<p class="bos-s">${ay} gün zaten aynı.</p>` : ""}${tek.length ? html`<p class="bos-s">${tek.map(u => u.satir.replace(/\s*:$/, "")).join(", ")} birden çok kez geçiyor. Satırlar birleşti.</p>` : ""}</div>`;
+  return html`<div data-k="onizleme"><ul class="gl">${Y.map(({ gun: g, eski }) => satir({ k: g.date, ad: `${yilli(g.date)} ${gunUzun(g.date)}`, alt: sat(g), ek: eski ? html`<small class="aj-us">Üstüne yazılır. Eski kayıt: ${eski.min == null ? "süre yok" : dkYaz(+eski.min || 0)}, ${binlik(+gunSoru(eski) || 0)} soru</small>` : "", son: g.min == null ? "–" : dkYaz(g.min) }))}</ul>${ay ? html`<p class="bos-s">${ay} gün zaten aynı.</p>` : ""}${tek.length ? html`<p class="bos-s">${tek.map(u => u.satir.replace(/\s*:$/, "")).join(", ")} birden çok kez geçiyor. Satırlar birleşti.</p>` : ""}</div>`;
 }
 const iki = d => d.mod === "metin" && oku(d).cok;
 

@@ -217,7 +217,7 @@ export function denemeGir({ tur, id, seri: seriId, pending } = {}) {
   else if (P) { const b = bekleyenOku(P); durum = yeniForm(b.tur, { seriId: b.seriId, bekleyen: b }); ad = "deneme-b-" + katla(P.text).replace(/[^a-z0-9]+/g, "-") }
   else { tur = SABLON[tur] || tur === "BRANS" ? tur : "TYT"; durum = yeniForm(tur, { seriId }); ad = "deneme-" + tur }
   return sayfaAc({
-    ad, boy: "buyuk", durum, ciz, sonra, gecerli, dolu: degisti, isler: { ...isler }, girdi, baslik: d => d.adim ? "Sorular" : d.id ? "Düzenle" : d.tur === "BRANS" ? "Branş gir" : "Deneme gir",
+    ad, boy: "buyuk", durum, ciz, sonra, gecerli, dolu: degisti, isler: { ...isler }, girdi, baslik: d => d.adim ? "Sorular" : d.id ? (d.tur === "BRANS" ? "Branşı düzenle" : "Denemeyi düzenle") : d.tur === "BRANS" ? "Branş gir" : "Deneme gir",
     geri: d => !!d.adim, geriGit: d => { d.adim = "" }, kapandi() { this.s?.sonuc?.() },
     kaydet(d, s) { this.s = s; try { d.id ? duzenKaydet(d, s) : yeniKaydet(d, s) } catch (e) { console.error(e); bildir("Kaydedilemedi. Tekrar dene."); return false } },
   });
