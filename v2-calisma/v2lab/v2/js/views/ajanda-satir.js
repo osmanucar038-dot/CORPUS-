@@ -90,7 +90,9 @@ export const yeniAlan = c => ({ ad: c.ad, tip: c.tip, soru: "", dk: "", brans: "
 export const KAYNAK = { Paragraf: "Türkçe", Problem: "Matematik", Coğrafya: "Sosyal", Tarih: "Sosyal", Felsefe: "Sosyal" };
 /** Grafikteki renk kümesi */
 export const kume = i => i.tur === "deneme" ? "Deneme" : i.d ? KAYNAK[i.d] || i.d : "Diğer";
-const ayrinti = i => [i.sure || i.dk ? (i.dk && (i.soru || i.brans) ? `${i.dk + i.sure} dk video` : sure(i.sure + i.dk).replace(/^0 sa /, "")) : "", (i.sonuc || "").replace(/=\s*/g, "").trim()].filter(Boolean);
+/** "3Y 1B" → "3 yanlış 1 boş" (yalnız gösterim) */
+export const sozle = t => String(t).replace(/\b(\d+)y\b/gi, "$1 yanlış").replace(/\b(\d+)b\b/gi, "$1 boş");
+const ayrinti = i => [i.sure || i.dk ? (i.dk && (i.soru || i.brans) ? `${i.dk + i.sure} dk video` : sure(i.sure + i.dk).replace(/^0 sa /, "")) : "", sozle((i.sonuc || "").replace(/=\s*/g, "")).trim()].filter(Boolean);
 const miktar = i => i.soru && i.brans ? `${i.soru} soru, ${i.brans} deneme` : i.soru ? `${i.soru} soru` : i.brans ? `${i.brans} deneme` : "";
 /** Kayıt satırlarını derse göre toplar → [{k, ad, ders, son, alt}] */
 export function gunSatirlari(kayit) {

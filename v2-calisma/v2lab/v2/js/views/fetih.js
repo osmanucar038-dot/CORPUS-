@@ -29,11 +29,12 @@ const siradaki = sakla((L, P, ertele, gun) => {
   const U = P.filter(p => p.puan > 0 && A.has(p.k) && p.durum !== "Bilmiyorum" && !((ertele || {})[p.k] > gun) && (p.sonTestGun == null || p.sonTestGun >= SABIT.testArasi)), son = [], D = new Set();
   for (const p of U) if (son.length < 3 && !D.has(p.ders)) { D.add(p.ders); son.push({ t: A.get(p.k), neden: neden(p) }) } return son;
 });
-const oneri = () => siradaki(altilar(), puanlar(exams(), cfg(), db.hepsi("log"), db.hepsi("defter"), db.hepsi("seans"), db.al("meta", "v2"), bugun()), v2().ertele, bugun());
+const parlak = sakla((L, Z) => Z ? L.filter(t => Z.has(t.id)) : L), oneri = () => siradaki(parlak(altilar(), suzgecli(altilar(), suz.kaynak, suz.eid)), puanlar(exams(), cfg(), db.hepsi("log"), db.hepsi("defter"), db.hepsi("seans"), db.al("meta", "v2"), bugun()), v2().ertele, bugun());
 
 /* ================= süzgeç ================= */
 const KAYNAK = [["hepsi", "Hepsi"], ["genel", "Genel"], ["brans", "Branş"]]; let suz = yerel.al("harita-suz") || { kaynak: "hepsi", eid: "" };
-const suzYap = s => { suz = { kaynak: "hepsi", eid: "", ...s }; yerel.koy("harita-suz", suz.eid || suz.kaynak !== "hepsi" ? suz : null) };
+/** Süzünce bütün ülke görünür: parlayanlar ekran dışında kalmasın */
+let suzuldu = false; const suzYap = s => { suzuldu = !!(s.eid || (s.kaynak && s.kaynak !== "hepsi")); suz = { kaynak: "hepsi", eid: "", ...s }; yerel.koy("harita-suz", suz.eid || suz.kaynak !== "hepsi" ? suz : null) };
 const suzgecli = sakla((L, kaynak, eid) => eid ? new Set(L.filter(t => t.e.id === eid).map(t => t.id)) : kaynak !== "hepsi" ? new Set(L.filter(t => (kaynak === "brans") === (t.e.kind === "BRANS")).map(t => t.id)) : null);
 const suzDeneme = () => { const e = suz.eid && exams().find(x => x.id === suz.eid); if (suz.eid && !e) suzYap({}); return e };
 
@@ -110,11 +111,13 @@ export default {
     const cv = ana.querySelector(".harita canvas"); if (!cv) { M.kapat(); sonSec = ""; return } const L = altilar(), Y = yer(L, v2().harita); if (Y.degisti) { const j = JSON.stringify(Y.yer); if (j !== sonYer) { sonYer = j; v2Yaz({ harita: Y.yer }) } }
     const C = cizim(L, Y, exams()), t = bul(id), yeni = (t?.id || "") !== sonSec, ilk = sonSec === "" && cv._ilk === undefined; cv._ilk = false; sonSec = t?.id || ""; suzDeneme();
     const o = ozet(exams(), cfg(), bugun(), "hepsi", ""); cv.setAttribute("aria-label", `Fetih haritası. ${o.t} altıgen, ${o.d} fethedildi. ${t ? `Seçili: ${konuAd(t.m)}, ${HAL[altigenHali(exams(), t.e, t.m, t.k).ad].toLocaleLowerCase("tr")}. ` : ""}Aynı işler Konular listesinde.`);
-    M.ver(C, { suzgec: suzgecli(L, suz.kaynak, suz.eid), secili: sonSec }); M.bagla(cv, { sec, tus, durdu: dugmeler }, sonSec); if (yeni && !ilk && sonSec) M.odakla(sonSec); if (yeni && !ekran.genis) yan.scrollTop = 0; dugmeler(true); cek(yan);
+    const orta = M.ortasi(); M.ver(C, { suzgec: suzgecli(L, suz.kaynak, suz.eid), secili: sonSec }); M.bagla(cv, { sec, tus, durdu: dugmeler }, sonSec); if (yeni && !ilk && sonSec) M.odakla(sonSec); else if (suzuldu) M.sigdir(); else if (yeni && !ilk && !ekran.genis) M.panelKapandi(orta); suzuldu = false; if (yeni && !ekran.genis) yan.scrollTop = 0; dugmeler(true); cek(yan);
   },
   kapat() { M.kapat(); sonSec = "" },
 };
-const sec = id => { if (id === null) { if (sonSec) { secimKaldir() } return } if (id !== sonSec) git(adres("fetih", "harita", id), { yerine: !!sonSec }) };
+/** Çift dokunuşun ikincisi yeni açılan panele değil haritaya gider */
+let perdeT = 0; const perde = () => { const y = document.getElementById("c-yan"); if (!y || ekran.genis || document.body.dataset.panel === "1") return; y.style.pointerEvents = "none"; clearTimeout(perdeT); perdeT = setTimeout(() => { y.style.pointerEvents = "" }, 340) };
+const sec = id => { if (id === null) { if (sonSec) { secimKaldir() } return } if (id !== sonSec) perde(), git(adres("fetih", "harita", id), { yerine: !!sonSec }) };
 function dugmeler() { const u = M.uclar(), k = document.querySelector(".f-yakin"); if (!k) return; for (const [ad, v] of [["yakin", u.yakin], ["uzak", u.uzak], ["sigdir", u.uzak]]) { const b = k.querySelector(`[data-is=${ad}]`); v ? b.setAttribute("aria-disabled", "true") : b.removeAttribute("aria-disabled") } }
 const OK = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 function tus(e) {

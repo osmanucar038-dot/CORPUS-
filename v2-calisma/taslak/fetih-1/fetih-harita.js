@@ -140,7 +140,8 @@ export function bolgeye(ders) { const b = B.find(b => b.ders === ders); if (!b) 
 export const uclar = () => ({ yakin: R >= R_COK - .2, uzak: sigik });
 let orta = null;
 /** Panel kapandı: panelin üstündeki dar alanın ortası, geniş alanın ortasına gelir */
-export function panelKapandi() { if (!cv || !orta) return; if (sigik) return sigdir(); uc(merkezle(...orta, ucus?.b.R || R)) }
+export function panelKapandi(o) { if (!cv || !o) return; const r = ucus?.b.R || R; if (sigik || r < enAz() * 1.08) return sigdir(); uc(merkezle(...o, r)) }
+export const ortasi = () => orta;
 function durdu() { durgun = true; const a = alan(); orta = [(a.x + a.w / 2 - tx) / R, (a.y + a.h / 2 - ty) / R]; adR = R; adYerles(); olay.durdu?.(); clearTimeout(kayT); kayT = setTimeout(sakla_, 200) }
 function sakla_() { if (!cv || !W) return; const a = alan(); yerel.koy("harita-kam", { R: +R.toFixed(2), x: +((a.x + a.w / 2 - tx) / R).toFixed(3), y: +((a.y + a.h / 2 - ty) / R).toFixed(3), sigik }) }
 /** Yön tuşu: seçiliden o yöndeki en yakın altıgen; seçili yoksa ortadaki */
@@ -188,7 +189,7 @@ function ciz(t0) {
     if (y.bag) { c.globalAlpha = .75 * y.al * (b.yok ? .5 : 1); c.strokeStyle = renk[b.kod]; c.lineWidth = 1.5; const X = y.x * R + tx, Y = y.y * R + ty; c.beginPath(); c.moveTo(X + y.bag[0], Y + y.bag[1]); c.lineTo(X + y.bag[2], Y + y.bag[3]); c.stroke() }
     c.globalAlpha = y.al * (b.yok ? .5 : 1); const orta = y.ox + y.w / 2 < 0 ? 1 : 0, w1 = y.iki && orta ? k[2] - b.w1 : k[0]; c.font = `600 ${p}px ${YAZI}`; c.fillStyle = "#fff"; c.fillText(b.ad, w1, k[1] + kay * .76); if (b.say) { c.font = `500 ${p}px ${YAZI}`; c.fillStyle = renk.yazi2; if (y.iki) c.fillText(b.say, orta ? k[2] - b.w2 : k[0], k[1] + kay * 1.7); else c.fillText(b.say, k[0] + b.w1 + 6, k[1] + kay * .76) } }
   // Yakındayken kara başlığın altında kesilmez, söner
-  c.globalAlpha = 1; if (!sigik) { c.globalCompositeOperation = "destination-out"; for (const [y, b] of [[0, 20], [H, H - 20]]) { const g = c.createLinearGradient(0, y, 0, b); g.addColorStop(0, "#000"); g.addColorStop(1, "transparent"); c.fillStyle = g; c.fillRect(0, Math.min(y, b), W, 20) } c.globalCompositeOperation = "source-over" }
+  c.globalAlpha = 1; if (!sigik || document.body.hasAttribute("data-bildirim")) { c.globalCompositeOperation = "destination-out"; for (const [y, b] of sigik ? [[H, H - 20]] : [[0, 20], [H, H - 20]]) { const g = c.createLinearGradient(0, y, 0, b); g.addColorStop(0, "#000"); g.addColorStop(1, "transparent"); c.fillStyle = g; c.fillRect(0, Math.min(y, b), W, 20) } c.globalCompositeOperation = "source-over" }
   return suren;
 }
 function iste() { kirli = true; if (!kare && cv) kare = requestAnimationFrame(adim) }

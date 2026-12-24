@@ -167,7 +167,7 @@ export function kalemCubugu(k, { dar = false } = {}) {
 /** Çubuğun işleri; al(): açık kalem */
 export const kalemIsleri = (al, menuAc) => {
   // iPhone'da renk ya da silgi seçmek çizmek istemektir
-  const ciz = () => { if (innerWidth < 700 && !araclar.parmak) al()?.parmak(true) };
+  const ciz = () => { if ((innerWidth < 700 || innerHeight < 500) && !araclar.parmak) al()?.parmak(true) };
   return {
     "km-kalem": () => al()?.arac("kalem"), "km-silgi": () => { al()?.arac(araclar.silgi ? "kalem" : "silgi"); ciz() }, "km-renk": el => al()?.renk(el.dataset.v), "km-parmak": () => al()?.parmak(!araclar.parmak),
     "km-renkler": el => menuAc(el, RENKLER.map(([c, ad]) => ({ ad, secili: araclar.renk === c, is: () => { al()?.renk(c); ciz() } }))), "km-geri": () => al()?.geriAl(), "km-yinele": () => al()?.yinele(), "km-temizle": () => al()?.temizle(),

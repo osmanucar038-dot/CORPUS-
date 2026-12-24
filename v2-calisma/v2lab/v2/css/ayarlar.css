@@ -1,1 +1,22 @@
 /* Ayarlar — sahibi: ayarlar.js */
+/* Dar: tek sütun. Geniş: günler ve seriler solda, kayıtlar ve hesap sağda. */
+.ay-k:first-child>.gb:first-child{margin-top:0}
+body[data-genis="1"] #ana>.ay-s{max-width:1120px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;align-items:start}body[data-genis="1"] .ay-k>.gb:first-child{margin-top:0}
+.ay-s .st{min-height:60px}.ay-s small,.ay-sr small,.ay-dz small{overflow-wrap:anywhere}
+.ay-not{color:var(--tx2);font-size:.882rem;line-height:1.4;margin:10px 18px 0}.ay-ay{margin-top:24px}
+/* gün satırı: sağda küçük tarih düğmesi */
+.ay-gn{flex-wrap:wrap;cursor:pointer;gap:8px}.ay-gn .st-o{flex-basis:4.4rem}
+.ay-t{min-height:44px;min-width:min(9rem,100%);max-width:100%;padding:0 12px;border:0;border-radius:22px;background:var(--s2);font-size:max(1rem,17px);font-weight:500;text-align:center;-webkit-appearance:none;appearance:none}.ay-t::-webkit-date-and-time-value{text-align:center}.ay-gn:active{background:none}.ay-gn:active .ay-t{background:var(--s3)}
+.ay-sr .st-s>b{font-weight:400;color:var(--tx2)}
+/* iş satırları: sağdaki soluk simge ne yapacağını söyler */
+.ay-is .st-s .si{color:var(--tx3);width:22px;height:22px}.ay-is .st-s .ay-ok{color:var(--tx)}
+.ay-don{animation:ay-don 1s linear infinite}@keyframes ay-don{to{rotate:360deg}}
+@media (prefers-reduced-motion:reduce){.ay-don{animation:none}}
+.ay-ek{margin-top:16px}
+/* sırala ve sil */
+.ay-dz{padding-right:8px;gap:12px}.ay-ar{display:flex;flex:none}.ay-ar .yuv{color:var(--txg)}.ay-ar .yuv:disabled{color:var(--thumb);background:none;cursor:default}.ay-ar .ay-sl{padding:0 12px}
+.ay-ck b{color:var(--sil)}.ay-ck[aria-disabled=true] b{color:var(--tx3)}
+/* büyük yazıda sayı ve düğmeler adın altına iner, ad harf harf bölünmez */
+.ay-sr .st{flex-wrap:wrap}.ay-sr .st-o{flex-basis:6rem}.ay-sr .st-s{margin-left:auto}.ay-sr .ay-dz .st-o{flex-basis:4.5rem}.ay-ar{margin-left:auto}
+/* dokunmatikte iOS gibi: yalnız tarih, takvim simgesi yok */
+@media (pointer:coarse){.ay-t::-webkit-calendar-picker-indicator{display:none}}

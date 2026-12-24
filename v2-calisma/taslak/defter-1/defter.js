@@ -1,7 +1,7 @@
 // Defter — bugünün tekrarları, soru, kalemle çözüm. SAHİBİ: defter mühendisi (kalem.js dahil). CSS: css/defter.css.
 // Yol: #/defter[/<id>] liste + soru · #/defter/tekrar günün turu (tam ekran) · #/defter/tekrar/<id> tek soru. Dışa açılan: soruEkle({id?, dosyalar?}).
 // v2'nin defter belgesine eklediği alanlar: gec (tekrar.js) · cevap "A".."E" · neden {"YYYY-AA-GG": metin} · eskiCozum (kalem.js) · reviews[].benzer
-import { html, ham, simge, dn, satir, bos, cipler, bolmeli, sayac, sayfaAc, menuAc, bildir, sonuGeriAl, konuAdi, altigen, katla } from "../ui.js";
+import { html, ham, simge, dn, satir, bos, cipler, bolmeli, sayac, sayfaAc, menuAc, bildir, bildirimKapat, sonuGeriAl, konuAdi, altigen, katla } from "../ui.js";
 import { db, defter, exams, cfg, planlar, bugun, v2, adres, git, yenile, yerel, ekran, sakla } from "../ortak.js";
 import { bekleyenler, oturumSirasi, sonrakiGun, tekrarla, adimIzi, benzerZamani, GUNLUK_SINIR } from "../tekrar.js";
 import { tarihUzun, gunEkle, HATA_KODU, SABLON, konuHaritasi, defterYeni, planGetir } from "../core.js"; import { SONRAKI_ADIM } from "../motor.js";
@@ -146,17 +146,17 @@ function turBitir(R) {
   R.bitti = true; R.cevap = false; const L = Object.values(R.sonuc), s = benimSayac(R); if (!s) return turKoy(); const dk = O.sayilar(s).gecen;
   if (dk > O.UZUN_DK) { R.sor = true; R.dk = null } else sureYaz(R, dk); turKoy();
 }
-function sureYaz(R, dk) { const s = benimSayac(R), L = Object.values(R.sonuc); R.sor = false; if (!s) return; const r = O.bitir(s, { dk, soru: L.length, y: L.filter(x => !x.ok).length, b: null }); R.yazi = r.kisa ? "1 dakikadan kısa. Ajandaya yazılmadı." : `Ajandaya yazıldı: ${L.length} soru, ${dk} dk`; turKoy(); if (!r.kisa) bildir("Tekrar kaydedildi", { geri: r.geri }) }
+function sureYaz(R, dk) { const s = benimSayac(R), L = Object.values(R.sonuc); R.sor = false; if (!s) return; const r = O.bitir(s, { dk, soru: L.length, y: L.filter(x => !x.ok).length, b: null }); R.yazi = r.kisa ? "1 dakikadan kısa. Ajandaya yazılmadı." : `Ajandaya yazıldı: ${L.length} soru, ${dk} dk`; R.geri = r.geri; turKoy(); if (!r.kisa) bildir("Tekrar kaydedildi", { geri: r.geri }) }
 function sonCiz(R) {
   const L = R.ids.filter(id => R.sonuc[id]).map(id => [al(id), R.sonuc[id]]), d = L.filter(x => x[1].ok).length, kalan = bekleyenler(defter(), bugun(), sinav()).length;
   return { baslik: "Tekrar bitti", tam: true, geri: "#/defter", ana: html`<div class="dt-bitti" data-k="bitti"><div class="dt-bk"><h1>${L.length} soru bitti. ${d} doğru.</h1><p class="i2">Karışık set daha zor gelir. Düşük skor normal.</p>
-    ${R.sor ? html`<div class="kart dt-sor"><p><b>Sayaç açık kalmış. Kaç dakika çalıştın?</b></p>${sayac({ ad: "dk", etiket: "Dakika", deger: R.dk, oneri: O.aktif()?.hedefDk })}</div>` : R.yazi ? html`<p class="i2 num">${R.yazi}</p>` : ""}
+    ${R.sor ? html`<div class="kart dt-sor"><p><b>Sayaç açık kalmış. Kaç dakika çalıştın?</b></p>${sayac({ ad: "dk", etiket: "Dakika", deger: R.dk, oneri: O.aktif()?.hedefDk })}</div>` : R.yazi ? html`<p class="i2 num">${R.geri && !db.gecmis().some(g => g.id === R.geri) ? "Süre geri alındı." : R.yazi}</p>` : ""}
     <ul class="gl">${L.map(([q, s]) => satir({ k: q.id, git: adres("defter", q.id), ders: q.ders, ad: konuAdi(q), alt: dersYaz(q), son: s.ok ? "Doğru" : "Yanlış", sonAlt: sonrakiGun(q, sinav()) ? gunYaz(sonrakiGun(q, sinav())) : saglamMi(q) }))}</ul></div>
     <div class="dt-dg">${R.sor ? html`<button type="button" class="d" data-is="sureAtla">Süreyi yazma</button><button type="button" class="d ana" data-is="sureKaydet" ${R.dk ? "" : ham('aria-disabled="true"')}>Süreyi kaydet</button>` : html`${kalan ? html`<button type="button" class="d" data-is="turBasla">${Math.min(kalan, GUNLUK_SINIR)} soru daha</button>` : ""}<button type="button" class="d ana" data-is="turTamam">Bitir</button>`}</div></div>` };
 }
 /** Kâğıdı kurar; aynı soruda dokunmaz */
 function kagitBagla(ana) {
-  const el = ana.querySelector(".dt-kagit"); if (el === Kel) return; if (K) { K.kapat(); K = null } Kel = el; eskiGoster = false; if (!el) return;
+  const el = ana.querySelector(".dt-kagit"); if (el === Kel) return; if (K) { K.kapat(); K = null } Kel = el; eskiGoster = false; if (!el) return; bildirimKapat(); // kâğıdın üstünde bildirim durmaz
   const R = TEK || TUR, q = al(R.ids[R.i]), bz = R.benzer[q.id], b = bz && !bz.kapali, a = q.id + (b ? "|b" : ""), surdur = !!R.t[a], img = b ? bz.img || "" : q.img || ""; R.t[a] ||= Date.now().toString(36); if (!R.tek) turKoy();
   K = kalemKur(el, { defterId: q.id, img, t: R.t[a], surdur, foto: b ? bz.img || "-" : "", bosMetin: b && bz.kitap ? `Kitabından bu konudan 1 soru çöz: ${konuAdi(q)}` : img ? "" : `Fotoğraf yok. ${yerYaz(q) || "Soruyu kitaptan aç."}`, degisti: yenile });
   const sonraki = al(R.ids[R.i + 1]); if (sonraki?.img) db.foto.url(sonraki.img).catch(() => { });

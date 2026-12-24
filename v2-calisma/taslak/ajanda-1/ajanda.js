@@ -57,7 +57,7 @@ const okuma = (gun, k) => { const d = denemeler(exams(), gunler()).get(gun), s =
 /* ================= gün ================= */
 const saatYaz = t => { const d = new Date(t ?? NaN); return isNaN(d) ? "" : `${String(d.getHours()).padStart(2, "0")}.${String(d.getMinutes()).padStart(2, "0")}` };
 function gunIci(gun) {
-  const k = harita(gunler()).get(gun), yazili = S.yaziliMi(k), L = yazili ? S.gunSatirlari(k) : [], D = (denemeler(exams(), gunler()).get(gun)?.E || []), O = (seans().find(x => x.date === gun || x.id === gun)?.list || []).filter(x => x && +x.dk > 0).sort((a, b) => (Date.parse(new Date(a.bas ?? 0)) || 0) - (Date.parse(new Date(b.bas ?? 0)) || 0)), en = +k?.enerji || 0, not = String(k?.note || "").split(" · ").filter(x => !(k.off && /^offday$/i.test(x))).join(" · "); // "Boş gün" başlıkta yazıyor
+  const k = harita(gunler()).get(gun), yazili = S.yaziliMi(k), L = yazili ? S.gunSatirlari(k) : [], D = (denemeler(exams(), gunler()).get(gun)?.E || []), O = (seans().find(x => x.date === gun || x.id === gun)?.list || []).filter(x => x && +x.dk > 0).sort((a, b) => (Date.parse(new Date(a.bas ?? 0)) || 0) - (Date.parse(new Date(b.bas ?? 0)) || 0)), en = +k?.enerji || 0, not = String(k?.note || "").split(" · ").filter(x => !(k?.off && /^offday$/i.test(x))).join(" · "); // "Boş gün" başlıkta yazıyor
   const E = D.map(e => satir({ k: "e" + e.id, git: adres("denemeler", e.kind.toLowerCase(), e.id), ad: `${e.kind} ${e.name || "Adsız"}`, alt: e.publisher || "", ...(e.scores?.length ? { son: sayi2(denemeNet(e)), sonAlt: "net" } : { son: "—", etiket: `${e.kind} ${e.name || "Adsız"}, net girilmedi` }) }));
   return html`${yazili || D.length ? "" : bos(gun === bugun() ? "Bugün yazılmadı." : "Yazılmadı.", "Günü yaz", "gun-yaz", gun === bugun() ? {} : { gun })}
     ${E.length || L.length ? liste([...E, ...L.map(x => satir({ k: x.k, ders: x.ders, on: x.ders ? undefined : ham('<i class="rk" data-d="yok"></i>'), ad: x.ad, alt: x.alt, son: x.son || undefined }))], "aj-gun") : yazili && !not && !k.off ? html`<p class="aj-n" data-k="yok">Ders yazılmadı.</p>` : ""}
@@ -165,7 +165,7 @@ const alan = (r, ad, birim, etiket) => html`<label class="aj-f"><input class="nu
 const silD = r => html`<button type="button" class="yuv" data-is="satir-sil" data-id="${r.k}" aria-label="${r.a?.ad || r.t || "Satır"}, satırı sil">${simge("kapat")}</button>`;
 function satirCiz(r) {
   if (!r.a) return html`<li class="aj-r" data-k="${r.k}"><input class="aj-ham" type="text" autocomplete="off" enterkeyhint="done" data-girdi="ham" data-id="${r.k}" value="${r.t}" aria-label="Satır">${silD(r)}</li>`;
-  const a = r.a, br = a.tip === "brans", ek = a.par || (a.tip === "soru" && a.yer === "arti" && +a.soru ? "video süresi" : "");
+  const a = r.a, br = a.tip === "brans", ek = S.sozle(a.par) || (a.tip === "soru" && a.yer === "arti" && +a.soru ? "video süresi" : "");
   return html`<li class="aj-r" data-k="${r.k}" ${dn(S.KAYNAK[a.ders] || a.ders || "yok")}><i class="rk"></i><div class="aj-o"><span class="aj-ad"><b>${a.ad}${br ? " branş" : ""}</b>${ek ? html`<small>${ek}</small>` : ""}</span><span class="aj-fs">${a.tip === "soru" || (br && a.soru) ? alan(r, "soru", "soru") : ""}${br ? alan(r, "brans", "deneme") : ""}${br && a.yanlis != null ? alan(r, "yanlis", "yanlış") : ""}${br ? "" : alan(r, "dk", "dk", "dakika")}</span></div>${silD(r)}</li>`;
 }
 function derslerCiz(d) {

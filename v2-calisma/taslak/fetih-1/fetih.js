@@ -111,7 +111,7 @@ export default {
     const cv = ana.querySelector(".harita canvas"); if (!cv) { M.kapat(); sonSec = ""; return } const L = altilar(), Y = yer(L, v2().harita); if (Y.degisti) { const j = JSON.stringify(Y.yer); if (j !== sonYer) { sonYer = j; v2Yaz({ harita: Y.yer }) } }
     const C = cizim(L, Y, exams()), t = bul(id), yeni = (t?.id || "") !== sonSec, ilk = sonSec === "" && cv._ilk === undefined; cv._ilk = false; sonSec = t?.id || ""; suzDeneme();
     const o = ozet(exams(), cfg(), bugun(), "hepsi", ""); cv.setAttribute("aria-label", `Fetih haritası. ${o.t} altıgen, ${o.d} fethedildi. ${t ? `Seçili: ${konuAd(t.m)}, ${HAL[altigenHali(exams(), t.e, t.m, t.k).ad].toLocaleLowerCase("tr")}. ` : ""}Aynı işler Konular listesinde.`);
-    M.ver(C, { suzgec: suzgecli(L, suz.kaynak, suz.eid), secili: sonSec }); M.bagla(cv, { sec, tus, durdu: dugmeler }, sonSec); if (yeni && !ilk && sonSec) M.odakla(sonSec); else if (suzuldu) M.sigdir(); else if (yeni && !ilk && !ekran.genis) M.panelKapandi(); suzuldu = false; if (yeni && !ekran.genis) yan.scrollTop = 0; dugmeler(true); cek(yan);
+    const orta = M.ortasi(); M.ver(C, { suzgec: suzgecli(L, suz.kaynak, suz.eid), secili: sonSec }); M.bagla(cv, { sec, tus, durdu: dugmeler }, sonSec); if (yeni && !ilk && sonSec) M.odakla(sonSec); else if (suzuldu) M.sigdir(); else if (yeni && !ilk && !ekran.genis) M.panelKapandi(orta); suzuldu = false; if (yeni && !ekran.genis) yan.scrollTop = 0; dugmeler(true); cek(yan);
   },
   kapat() { M.kapat(); sonSec = "" },
 };

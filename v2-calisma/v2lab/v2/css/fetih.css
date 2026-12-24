@@ -37,3 +37,5 @@ body[data-ust="1"][data-duzen=harita][data-panel="1"]:has(#alt :is(.kapsul,.bil)
 body[data-kisa="1"][data-duzen=harita] #ana .bas{flex-wrap:nowrap;align-items:center;margin-bottom:0;padding-right:56px}body[data-kisa="1"][data-duzen=harita] #ana .bas-y{padding-right:0!important;flex:1 1 0!important}body[data-kisa="1"][data-duzen=harita] #ana .bas-a{flex-wrap:nowrap;min-width:0}body[data-kisa="1"][data-duzen=harita] .cip{max-width:180px}
 body[data-kisa="1"][data-duzen=harita] h1{font-size:min(1.294rem,28px)}body[data-kisa="1"][data-duzen=harita] #ana .bas-alt{font-size:.882rem;margin:0}
 body[data-kisa="1"][data-panel="1"] #c-yan{left:auto;right:0;top:0;height:auto;width:min(46%,420px);border-radius:var(--r-s) 0 0 var(--r-s);z-index:12}body[data-kisa="1"][data-panel="1"] #yan{padding-right:calc(20px + var(--sr))}
+body[data-kisa="1"][data-duzen=harita][data-panel="1"] #alt{left:auto;right:calc(12px + var(--sr));width:calc(min(46%,420px) - 24px);translate:none}
+body[data-duzen=harita][data-panel="1"] .tutamak{margin-bottom:-6px}
