@@ -1,0 +1,7 @@
+const fs=require("fs");const src=fs.readFileSync("/home/user/corpus-/kaynak/corpus.html","utf8");
+const a=src.indexOf("function parseItem"),z=src.indexOf("/* ---------- AJANDA ---------- */");
+const {parseAgenda,parseItem}=new Function(src.slice(a,z)+";return {parseAgenda,parseItem}")();
+for(const l of ["45 Ayt Fizik (50dk)","45 Ayt Fizik (50dk 3Y 2B)","45 Ayt Fizik (50 dk, 3Y 2B)","Ayt Fizik + 50dk","20 Ayt Fizik + 30dk (25dk 2Y)","Tyt Kim + 7 (1Y)","Tyt Kim + 7 (12dk 1Y)","Tyt Bio + 12 (1Y 1B)","25 Paragraf (17dk 2Y)","30 Problem (40dk 4Y)","20 Tarih (10dk)","Tarih + 30dk","20 Felsefe (10dk)","20 Din (10dk)","40 Tyt Mat (75dk)","Koçluk + 30dk","Deneme analizi + 60dk","120 soru Tyt Deneme (Epsilon)","80 soru Ayt Deneme (Beta 41,5 net)","Defter + 25dk","10 Defter (25dk)","20 Dil bilgisi (10dk)","20 Türkçe (10dk)","Yazım + 20dk","20 Coğrafya (10dk)","15 Sosyal (10dk)"]){const i=parseItem(l);console.log(l.padEnd(40),JSON.stringify({tur:i.tur,s:i.s,d:i.d,soru:i.soru,dk:i.dk,sure:i.sure,br:i.brans,so:i.sonuc,ad:i.ad}))}
+const d=parseAgenda("24 Aralık:\n45 Ayt Fizik (50dk)\nAyt Fizik + 50dk\n1 Saat 40 Dakika",2026)[0];console.log(JSON.stringify({...d,items:d.items.length}));
+for(const t of ["0 Saat 50 Dakika","50 Dakika","3 Saat","3 Saat 0 Dakika","10 Saat 5 Dakika (rekor)"]){const d=parseAgenda("24 Aralık:\n45 Ayt Fizik (50dk)\n"+t,2026)[0];console.log(t,d.min,d.items.length)}
+for(const [h,y] of [["5 Ocak:",2026],["5 Ocak:",2027],["5 Ekim:",2027],["5 Ocak:",2028]])console.log(h,y,parseAgenda(h+"\n3 Saat",y)[0].date);

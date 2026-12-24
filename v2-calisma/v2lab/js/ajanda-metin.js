@@ -1,0 +1,177 @@
+// CORPUS 2 — ajanda metni ayrıştırıcı. Saf modül: DOM yok, ağ yok, saat dışarıdan verilir.
+// Satır kuralları eski uygulamayla birebir aynıdır (test/ajanda.test.js eski kodla karşılaştırır).
+
+const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+const kucuk = s => s.toLocaleLowerCase("tr");
+const AY_NO = Object.fromEntries(AYLAR.map((a, i) => [kucuk(a), i + 1]));
+const AY_RE = Object.keys(AY_NO).join("|");
+
+// "20 Aralık", "20 Aralık Pazar:", "20 Aralık 2026 Pazar (offday):", "3-4 Aralık", "3-4-5 Aralık:"
+const GUN_BASLIGI = new RegExp(`^(\\d{1,2})(?:[-–](\\d{1,2}))?(?:[-–](\\d{1,2}))?\\s+(${AY_RE})(?:\\s+(\\d{4}))?(?:\\s+\\S+)?\\s*:?\\s*(\\(.*\\))?\\s*:?$`);
+// "20.12.2026", "20/12/2026 Pazar:" (yalnız dört haneli yılla)
+const SAYISAL_BASLIK = /^(\d{1,2})[./](\d{1,2})[./](\d{4})(?:\s+\S+)?\s*:?\s*(\(.*\))?\s*:?$/;
+// "Aralık 26:" ay başlığı; gün değildir, atlanır
+const AY_BASLIGI = new RegExp(`^(${AY_RE})\\s*\\d{2}:?$`);
+const TOPLAM_SURE = /^\d+(?:[.,]\d+)?\s*saat(\s*\d+\s*(dk|dakika))?(\s*\(.*\))?\s*$/;
+const SORU_OZETI = /^(\d+)\s*soru\s*[,+]?\s*(\d+)?\s*(dk|dakika)?/;
+
+const iki = n => String(n).padStart(2, "0");
+const gecerli = (y, a, g) => { const d = new Date(Date.UTC(y, a - 1, g)); return a >= 1 && a <= 12 && d.getUTCMonth() === a - 1 && d.getUTCDate() === g };
+const gunNo = s => { const [y, a, g] = s.split("-").map(Number); return Date.UTC(y, a - 1, g) / 864e5 };
+
+/** Bu satır günün toplam süresi mi ("7 Saat 30 Dakika")? */
+export const toplamSureMi = satir => { const l = kucuk(satir.trim()); return TOPLAM_SURE.test(l) || /^saat dakika/.test(l) };
+
+/**
+ * Yılı yazılmamış gün için yıl seçer. Ajanda yapılmış işin kaydıdır; bu yüzden bugüne en yakın yıl
+ * seçilirken gelecek iki kat uzak sayılır: 1 Ocak'ta "31 Aralık" geçen yıldır, 30 Aralık'ta "2 Ocak" gelecek yıl.
+ * Hiçbir yılda olmayan gün (31 Kasım) için null döner.
+ */
+export function yilSec(ay, gun, bugun) {
+  const b = gunNo(bugun), y0 = +bugun.slice(0, 4);
+  let en = null, enUzak = Infinity;
+  // 29 Şubat için en yakın artık yıl 4 yıl uzakta olabilir
+  for (let y = y0 - 4; y <= y0 + 4; y++) {
+    if (!gecerli(y, ay, gun)) continue;
+    const f = gunNo(`${y}-${iki(ay)}-${iki(gun)}`) - b, uzak = f > 0 ? f * 2 : -f;
+    if (uzak < enUzak) { enUzak = uzak; en = y }
+  }
+  return en;
+}
+
+const dakika = t => {
+  let m = 0; const sa = t.match(/(\d+(?:[.,]\d+)?)\s*saat/);
+  // "2.15 saat" = 2 sa 15 dk; "2.5" ve "2.50" = iki buçuk saat
+  if (sa) { const v = sa[1].replace(",", "."); if (/\.\d\d$/.test(v) && !/\.5$/.test(v)) { const [h, mm] = v.split("."); m += +h * 60 + +mm } else m += parseFloat(v) * 60 }
+  const dk = t.match(/(\d+)\s*(dk|dakika)/); if (dk) m += +dk[1];
+  return Math.round(m);
+};
+const DERS = [[/paragraf/, "Paragraf"], [/problem/, "Problem"], [/sosyal/, "Sosyal"], [/geo/, "Geometri"], [/mat/, "Matematik"], [/fiz/, "Fizik"], [/kim/, "Kimya"], [/bio|biyo/, "Biyoloji"], [/türk/, "Türkçe"], [/coğ/, "Coğrafya"]];
+const HEP_TYT = ["Paragraf", "Problem", "Sosyal", "Türkçe", "Coğrafya"];
+
+/** Tek satır → {raw,tur,s,d,soru,dk,sure,brans,sonuc,ad?}. tur: soru|branş|konu|deneme|koçluk|analiz|planlama|not|diğer */
+export function ogeOku(satir) {
+  const L = satir.trim(), l = kucuk(L).replace(/paragtaf/g, "paragraf");
+  const o = { raw: L, tur: "soru", s: "", d: "", soru: 0, dk: 0, sure: 0, brans: 0, sonuc: "" };
+  const par = [...l.matchAll(/\(([^)]*)\)/g)].map(x => x[1]);
+  let govde = l.replace(/\([^)]*\)/g, " ");
+  const net = govde.match(/=\s*([\d.,]+\s*net)/); if (net) { par.push(net[1]); govde = govde.replace(net[0], " ") }
+  if (/\bfull\b/.test(govde)) { par.push("full"); govde = govde.replace(/\bfull\b/g, " ") }
+
+  if (/deneme/.test(l) && !/analiz/.test(l)) {
+    o.tur = "deneme"; const q = l.match(/(\d+)\s*soru/) || l.match(/^(\d+)/); o.soru = q ? +q[1] : 0;
+    o.s = /ayt/.test(l) ? "AYT" : "TYT"; o.sonuc = par.join(" "); const ad = L.match(/\(([^)]*)\)/); o.ad = ad ? ad[1] : ""; return o;
+  }
+  if (/koçluk/.test(l)) { o.tur = "koçluk"; o.dk = dakika(l); o.sonuc = par.join(" "); return o }
+  if (/analiz/.test(l)) { o.tur = "analiz"; o.dk = dakika(l); return o }
+  if (/ajanda|program düzenleme/.test(l)) { o.tur = "planlama"; o.dk = dakika(l); return o }
+  if (/offday|diş|hastalık|gezisi|maç/.test(l) && !/\d+\s*(tyt|ayt|geo|paragraf)/.test(l)) { o.tur = "not"; return o }
+
+  for (const [r, ad] of DERS) if (r.test(govde)) { o.d = ad; break }
+  o.s = /ayt/.test(govde) ? "AYT" : /tyt/.test(govde) || HEP_TYT.includes(o.d) ? "TYT" : "";
+  if (!o.d) o.tur = "diğer";
+
+  // "+" sonrası: süre ya da branş denemesi sayısı
+  const arti = govde.indexOf("+"), ana = arti < 0 ? govde : govde.slice(0, arti), ek = arti < 0 ? "" : govde.slice(arti + 1);
+  if (ek) { if (/dk|saat|dakika/.test(ek)) o.dk += dakika(ek); else { const n = ek.match(/(\d+)/); if (n) { o.brans = +n[1]; o.sonuc = par.join(" ").trim() } } }
+  const dkSoru = ana.match(/(\d+)\s*(dk|dakika)\s*(\d+)\s*soru/);
+  if (dkSoru) { o.dk += +dkSoru[1]; o.soru = +dkSoru[3] }
+  else {
+    let kalan = ana;
+    if (/saat/.test(ana) || /\d+\s*(dk|dakika)/.test(ana)) { o.dk += dakika(ana); kalan = ana.replace(/\d+(?:[.,]\d+)?\s*(saat|dk|dakika)/g, "") }
+    const n = kalan.match(/(\d+)/); if (n) o.soru = +n[1];
+  }
+  for (const p of par) {
+    const sureli = /dk|saat/.test(p);
+    if (o.brans && !sureli) continue;
+    let not = p;
+    if (sureli) { o.sure += dakika(p); not = p.replace(/\d+(?:[.,]\d+)?\s*(saat|dk|dakika)/g, "").trim() }
+    if (not || !sureli) o.sonuc = (o.sonuc + " " + not).trim();
+  }
+  if (/tarama/.test(l)) { o.brans = 0; o.sonuc = par.join(" "); o.soru = 40 }
+  if (o.tur === "soru" && !o.soru && o.brans) o.tur = "branş";
+  else if (o.soru === 0 && o.dk > 0 && o.tur === "soru") o.tur = "konu";
+  if (o.sonuc) o.sonuc = o.sonuc.replace(/\b(\d+)([ybn])\b/g, (_, a, b) => a + b.toUpperCase()).replace(/\bfull\b/, "Full");
+  return o;
+}
+
+const bosGun = date => ({ date, lines: [], items: [], min: null, soruTop: null, videoTop: null, off: false, note: "" });
+const toplamla = g => {
+  g.soruCalc = g.items.reduce((a, i) => a + (i.soru || 0) + (i.brans || 0), 0);
+  g.dkCalc = g.items.filter(i => i.tur !== "planlama").reduce((a, i) => a + (i.dk || 0), 0);
+  return g;
+};
+function satirEkle(g, satir) {
+  const l = kucuk(satir); g.lines.push(satir);
+  if (toplamSureMi(satir)) {
+    if (/bilinmiyor/.test(l)) { g.min = null; return }
+    g.min = ogeOku(satir.replace(/\(.*\)/, "")).dk || 0;
+    if (/offday/.test(l)) g.off = true;
+    if (/rekor/.test(l)) g.note = "Yeni rekor";
+    return;
+  }
+  const oz = l.match(SORU_OZETI);
+  if (oz && !/tyt|ayt|deneme/.test(l)) { g.soruTop = +oz[1]; g.videoTop = oz[2] ? +oz[2] : 0; return }
+  const o = ogeOku(satir);
+  if (o.tur === "not") {
+    g.note = (g.note ? g.note + " · " : "") + satir;
+    if (/offday/i.test(satir) || /hastalık|gezisi|çekimi/i.test(satir)) g.off = true;
+    return;
+  }
+  g.items.push(o);
+}
+
+/** Satırlardan bir günü baştan kurar. */
+export function gunKur(date, satirlar) {
+  const g = bosGun(date);
+  for (const s of satirlar) if (s.trim()) satirEkle(g, s.trim());
+  return toplamla(g);
+}
+
+function baslikOku(satir, bugun) {
+  const l = kucuk(satir); let m;
+  if ((m = l.match(GUN_BASLIGI))) {
+    const ay = AY_NO[m[4]], gunler = [m[1], m[2], m[3]].filter(Boolean).map(Number);
+    return { off: /offday/.test(m[6] || ""), tarihler: gunler.map(g => { const y = m[5] ? +m[5] : yilSec(ay, g, bugun); return y && gecerli(y, ay, g) ? `${y}-${iki(ay)}-${iki(g)}` : null }) };
+  }
+  if ((m = l.match(SAYISAL_BASLIK))) {
+    const [g, ay, y] = [+m[1], +m[2], +m[3]];
+    return { off: /offday/.test(m[4] || ""), tarihler: [gecerli(y, ay, g) ? `${y}-${iki(ay)}-${iki(g)}` : null] };
+  }
+  return null;
+}
+
+/**
+ * Ajanda metnini okur.
+ * @param metin  bir ya da çok gün
+ * @param o.bugun "YYYY-AA-GG" (yılı yazılmamış günler buna göre yerleşir)
+ * @param o.tarih verilirse başlıksız satırlar bu güne yazılır (tek gün düzenleme)
+ * @returns {{gunler:object[], uyarilar:{satir:string,neden:"baslik-yok"|"gecersiz-tarih"|"tekrar-gun"}[]}}
+ */
+export function ajandaOku(metin, { bugun, tarih } = {}) {
+  if (!bugun) throw new Error("ajandaOku: bugun gerekli");
+  const gunler = new Map(), uyarilar = [];
+  const gun = d => { if (!gunler.has(d)) gunler.set(d, bosGun(d)); return gunler.get(d) };
+  let simdiki = tarih ? [gun(tarih)] : null;
+  for (const ham of String(metin ?? "").split(/\r?\n/)) {
+    const satir = ham.trim(); if (!satir || AY_BASLIGI.test(kucuk(satir))) continue;
+    const b = baslikOku(satir, bugun);
+    if (b) {
+      if (b.tarihler.includes(null)) uyarilar.push({ satir, neden: "gecersiz-tarih" });
+      const t = b.tarihler.filter(Boolean);
+      if (t.some(d => gunler.has(d) && d !== tarih)) uyarilar.push({ satir, neden: "tekrar-gun" });
+      simdiki = t.map(gun); if (b.off) simdiki.forEach(g => { g.off = true });
+      continue;
+    }
+    if (!simdiki) { uyarilar.push({ satir, neden: "baslik-yok" }); continue }
+    simdiki.forEach(g => satirEkle(g, satir));
+  }
+  return { gunler: [...gunler.values()].map(toplamla), uyarilar };
+}
+
+/** Kayıtlı günü düzenleme kutusuna koymak için metne çevirir. */
+export const gunMetni = g => (g?.lines || []).join("\n");
+/** "2026-12-20" → "20 Aralık 2026:" (yılı açık başlık) */
+export const gunBasligi = d => { const [y, a, g] = d.split("-"); return `${+g} ${AYLAR[+a - 1]} ${y}:` };
+/** Ayrıştırılan günü eski kaydın üstüne koyar: enerji ve bilinmeyen alanlar korunur. */
+export const gunKaydi = (gun, eski) => ({ ...(eski || {}), ...gun });

@@ -1,0 +1,26 @@
+// Depodaki gerçek supabase.js + bellekte PostgREST taklidi: sorguların doğru kurulduğunu gösterir. Ağa çıkmaz.
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import vm from "node:vm";
+import "./sahte-supabase.js"; import { storeOlustur, bellekDepo } from "../v2/js/store.js"; import * as C from "../v2/js/core.js";
+const REPO = process.env.CORPUS_REPO || "/home/user/corpus-";
+test("gerçek istemciyle oku, sürüm denetimli yaz, çakış, sil, fotoğraf", async () => {
+  const S = sahteSunucu({ latency: 0, realtime: false, docs: [{ coll: "exams", id: "tyt-ğüş, (1)", data: { kind: "TYT", name: "A", scores: [], mistakes: [{ ders: "Fizik", grup: "Optik", konu: "A", adet: 1 }] } }, { coll: "meta", id: "config", data: { topics: {} } }], blobs: [] }), arka = S.istemci(), istek = []; let kop = false;
+  const cevap = (d, s = 200, h = {}) => new Response(d === null ? null : JSON.stringify(d), { status: s, headers: { "content-type": "application/json", ...h } });
+  const fetchT = async (u, o = {}) => {
+    if (kop) throw new TypeError("Load failed"); const url = new URL(u), H = new Headers(o.headers), tablo = url.pathname.split("/").pop(), yon = o.method || "GET", pr = H.get("prefer") || ""; istek.push(yon + " " + decodeURIComponent(url.pathname + url.search));
+    assert.equal(url.host, "ornek.test"); if (url.pathname.includes("/rpc/")) return cevap(true);
+    let q = arka.from(tablo); const govde = o.body ? JSON.parse(o.body) : null; if (yon === "GET") q = q.select(url.searchParams.get("select"), { count: pr.includes("count=exact") ? "exact" : null }); else if (yon === "PATCH") q = q.update(govde); else if (yon === "DELETE") q = q.delete(); else q = pr.includes("merge-duplicates") ? q.upsert(govde) : q.insert(govde);
+    if (yon !== "GET" && pr.includes("representation")) q = q.select();
+    for (const [k, v] of url.searchParams) { if (v.startsWith("eq.")) q = q.eq(k, k === "version" ? +v.slice(3) : v.slice(3)); if (v.startsWith("in.(")) q = q.in(k, [...v.slice(4, -1).matchAll(/"((?:[^"\\]|\\.)*)"|([^,]+)/g)].map(x => x[1] ?? x[2])); if (k === "order") v.split(",").forEach(x => q.order(x.split(".")[0])) }
+    const bas = +url.searchParams.get("offset") || 0, lim = +url.searchParams.get("limit"); if (lim) q = q.range(bas, bas + lim - 1); const r = await q; if (r.error) return cevap(r.error, r.status || 400);
+    if (r.data === null) return cevap(null, yon === "POST" ? 201 : 204); return cevap(r.data, 200, r.count != null ? { "content-range": `${r.data.length ? bas + "-" + (bas + r.data.length - 1) : "*"}/${r.count}` } : {});
+  };
+  const g = { console, URL, URLSearchParams, Headers, Response, Request, AbortController, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() { }, TextEncoder, TextDecoder, crypto, atob, btoa, fetch: fetchT, WebSocket: class { close() { } send() { } }, queueMicrotask, structuredClone, performance }; g.globalThis = g.window = g; vm.createContext(g); vm.runInContext(fs.readFileSync(REPO + "/supabase.js", "utf8"), g);
+  const b64u = x => Buffer.from(JSON.stringify(x)).toString("base64url"), exp = Math.floor(Date.now() / 1000) + 3600, tok = `${b64u({ alg: "HS256", typ: "JWT" })}.${b64u({ sub: "u1", exp, aud: "authenticated" })}.x`, kasa = { "sb-ornek-auth-token": JSON.stringify({ access_token: tok, refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: exp, user: { id: "u1" } }) };
+  const sb = g.supabase.createClient("https://ornek.test", "acik", { auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "sb-ornek-auth-token", storage: { getItem: k => kasa[k] ?? null, setItem: (k, v) => { kasa[k] = v }, removeItem: k => { delete kasa[k] } } }, global: { fetch: fetchT } }); sb.channel = () => { const c = { on: () => c, subscribe: () => c }; return c }; sb.removeChannel = () => { };
+  const a = storeOlustur({ sb, depo: bellekDepo(), gecikme: 1 }), id = "tyt-ğüş, (1)"; assert.equal(await a.baslat(), "hazir"); assert.equal(a.al("exams", id).name, "A");
+  a.guncelle("exams", id, e => C.kodVer(e, 0, "İ")); assert.ok(await a.esitle()); assert.equal(S.get("exams", id).mistakes[0].hk, "İ"); const p = istek.find(x => x.startsWith("PATCH")); assert.match(p, /version=eq\.1/); assert.match(p, /updated_at=eq\.[^&]*\+00:00/); assert.match(p, /select=version,updated_at/);
+  const d = S.get("exams", id); d.mistakes[0].tip = "DİKKAT HATASI"; S.remote("exams", id, d); a.guncelle("exams", id, e => C.testEkle(e, 0, { date: "2026-12-24" })); assert.ok(await a.esitle()); const s = S.get("exams", id).mistakes[0]; assert.deepEqual([s.tip, s.testler.length, s.hk], ["DİKKAT HATASI", 1, "İ"]);
+  S.remote("exams", id, { ...S.get("exams", id), name: "B" }); assert.ok(await a.esitle()); assert.equal(a.al("exams", id).name, "B");
+  kop = true; a.yaz("defter", "q", { konu: "x" }); assert.equal(await a.esitle(), false); assert.match(a.durum().metin, /^Çevrimdışı/); kop = false; assert.ok(await a.esitle()); assert.equal(S.get("defter", "q").konu, "x"); a.sil("defter", "q"); assert.ok(await a.esitle()); assert.equal(S.get("defter", "q"), undefined);
+  await a.foto.koy("cz-1", "image/png", new TextEncoder().encode("png").buffer); assert.ok(await a.esitle()); assert.equal(S.blobs[0].b64, btoa("png")); assert.equal(await a.foto.al("yok"), null); await a.kapat();
+});

@@ -1,0 +1,6 @@
+// Fetih kuralı: her ders tek parça, dersler birbirine değmez, altıgen çakışmaz
+const {chromium}=require("playwright");(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:820,height:1180}});await p.goto("file://"+__dirname+"/index.html#/fetih");let bad=0;
+for(const f of["hepsi","genel","brans"]){await p.click(`[data-seg="fs|${f}"]`);const r=await p.evaluate(()=>{const lab=[...document.querySelectorAll(".rl")].map(t=>t.textContent);const H=[...document.querySelectorAll(".hc")].map(g=>{const m=g.getAttribute("transform").match(/([-\d.]+) ([-\d.]+)/);return{x:+m[1],y:+m[2],c:g.style.getPropertyValue("--c")}});
+ const yan=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<47;const gor=new Set();let parca=0,karisik=0;H.forEach((h,i)=>{if(gor.has(i))return;parca++;const q=[i];gor.add(i);while(q.length){const k=q.pop();H.forEach((o,j)=>{if(j!==k&&yan(H[k],o)){if(o.c!==h.c)karisik++;if(!gor.has(j)){gor.add(j);q.push(j)}}})}});
+ return{ders:lab.length,parca,karisik,cakisan:H.length-new Set(H.map(h=>h.x+","+h.y)).size,n:H.length}});const ok=r.ders===r.parca&&!r.karisik&&!r.cakisan;if(!ok)bad++;console.log(ok?"ok":"HATA",f,JSON.stringify(r))}
+await b.close();process.exit(bad)})();

@@ -1,0 +1,141 @@
+// CORPUS 2 — ortak arayüz: olay dağıtımı, sayfalar (sheet), menü, eylem listesi, bildirim, ortak parçalar.
+// Ekran modülleri her şeyi buradan alır: import { html, simge, dn, sayfaAc, bildir, … } from "../ui.js";
+import { html, ham, kac } from "./html.js"; import { yama } from "./yama.js"; import { simge, altigen, altigenSira } from "./simge.js";
+import { db, yerel, yenile } from "./ortak.js"; import { dn, dersKod, planAdi, konuAdi, blokSuresi } from "./ders.js";
+export { html, ham, kac, yama, simge, altigen, altigenSira, dn, dersKod, planAdi, konuAdi, blokSuresi };
+export * from "./grafik.js";
+
+export const $ = (s, k = document) => k.querySelector(s), $$ = (s, k = document) => [...k.querySelectorAll(s)];
+export const azHareket = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+const dar = () => innerWidth < 700;
+/** Ekran okuyucuya tek kısa cümle */
+export const duyur = m => { const d = $("#duyuru"); if (d) { d.textContent = ""; setTimeout(() => { d.textContent = m }, 30) } };
+
+/* ================= olaylar =================
+   <button data-is="tikla" data-id="…">  → isler.tikla(el, olay)
+   <input data-girdi="ara">              → girdi.ara(değer, el, olay)   (input ve change)
+   Önce açık sayfaya (sheet), sonra görünen ekrana, sonra genel işlere bakılır. İşten sonra o yüzey kendiliğinden yeniden çizilir. */
+let genelIsler = {}, ekranAl = () => null;
+export function olayBagla({ genel, ekran }) {
+  genelIsler = genel; ekranAl = ekran;
+  const bul = (el, ad, tur) => { const s = el.closest("dialog.sayfa")?._sayfa; if (s?.def[tur]?.[ad]) return [s.def[tur][ad], s]; if (s) return [tur === "isler" ? genelIsler[ad] : null, null]; const e = ekranAl(); return e?.[tur]?.[ad] ? [e[tur][ad], e] : [tur === "isler" ? genelIsler[ad] : null, null] };
+  document.addEventListener("click", e => {
+    const el = e.target.closest?.("[data-is]"); if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
+    const [f, y] = bul(el, el.dataset.is, "isler"); if (!f) return void console.error("işleyici yok: " + el.dataset.is); if (el.nodeName !== "INPUT") e.preventDefault();
+    const s = y?.def ? y : null; f(el, e, s); if (s) s.acik && s.ciz(); else if (y) yenile();
+  });
+  const g = e => { const el = e.target.closest?.("[data-girdi]"); if (!el || (e.type === "change" && /^(text|search|number|email|password|)$/.test(el.type || "") && el.nodeName !== "SELECT")) return; const [f, y] = bul(el, el.dataset.girdi, "girdi"); if (!f) return; const s = y?.def ? y : null; f(el.type === "checkbox" ? el.checked : el.value, el, e, s); if (s) s.acik && s.ciz(); else yenile() };
+  document.addEventListener("input", g); document.addEventListener("change", e => { if (e.target.nodeName === "SELECT" || /^(checkbox|radio|date|file)$/.test(e.target.type)) return; g(e) });
+}
+
+/* ================= fotoğraf ================= */
+/** <img data-foto="blobId" alt="Soru"> yazılır; adres sonradan dolar. Yoksa öğe .yok sınıfı alır. */
+export function fotoDoldur(kok = document) { for (const im of $$("img[data-foto]:not([data-dol])", kok)) { const id = im.dataset.foto; im.setAttribute("data-dol", ""); if (!id) continue; db.foto.url(id).then(u => { if (im.dataset.foto !== id) return; u ? im.src = u : im.classList.add("yok") }, () => { im.classList.add("yok"); im.removeAttribute("data-dol") }) } }
+
+/* ================= bildirim: tek yer, alt orta ================= */
+let bT = null, bDef = null;
+/**
+ * bildir("Fizik testi fethedildi", {geri: gid})           "Geri al" 7 sn durur, yığında kalır
+ * bildir("Silindi", {geri: () => …})                      özel geri alma
+ * bildir("Özet kopyalandı")                               3 sn
+ * bildir("Kaydedildi", {eylem:["Fetihte gör", () => …]})  ek düğme
+ * Yer ayrılır: içerik alanı kısalır, bildirim hiçbir düğmeyi örtmez. Sayfa açıksa sayfanın alt şeridine yazılır.
+ */
+export function bildir(metin, { geri = null, eylem = null, sure } = {}) {
+  clearTimeout(bT); bDef = { metin, geri, eylem }; bildirimCiz(); duyur(metin); bT = setTimeout(bildirimKapat, sure || (geri || eylem ? 7000 : 3000));
+}
+export function bildirimKapat() { clearTimeout(bT); bDef = null; bildirimCiz() }
+function bildirimCiz() {
+  const s = sayfalar.at(-1), yer = s?.el.querySelector(".sy-alt") || $("#bildirim"); $$(".bil").forEach(b => { if (b.parentNode !== yer) b.remove() });
+  if (!bDef) { $$(".bil").forEach(b => b.remove()); document.body.toggleAttribute("data-bildirim", false); return }
+  yama(yer, html`<div class="bil cam"><span>${bDef.metin}</span>${bDef.eylem ? html`<button type="button" data-is="_eylem">${bDef.eylem[0]}</button>` : ""}${bDef.geri ? html`<button type="button" data-is="_geri">Geri al</button>` : ""}</div>`); document.body.toggleAttribute("data-bildirim", !s);
+}
+const _geri = () => { const d = bDef; bildirimKapat(); if (!d) return; const o = typeof d.geri === "function" ? d.geri() : db.geriAl(d.geri); if (o !== false) { bildir(geriMetni(d.metin)); yenile() } else bildir("Geri alınamadı. Kayıt sonradan değişmiş.") };
+const geriMetni = m => `Geri alındı: ${m}`;
+/** ⌘Z ve "…" menüsündeki "Geri al: X" */
+export function sonuGeriAl() { const g = db.gecmis()[0]; if (!g) return bildir("Geri alınacak bir şey yok"); if (db.geriAl(g.id)) { bildir(geriMetni(g.etiket || "son değişiklik")); yenile() } }
+export const bildirimIsleri = { _geri, _eylem: () => { const f = bDef?.eylem?.[1]; bildirimKapat(); f?.() } };
+
+/* ================= sayfa (sheet) ================= */
+const sayfalar = [];
+export const acikSayfa = () => sayfalar.at(-1) || null;
+/**
+ * Kaydı olan işler için. X solda, başlık ortada, Kaydet sağda. Taslak her değişiklikte cihaza yazılır.
+ * sayfaAc({
+ *   ad: "deneme-gir",             taslak anahtarı (taslak:false ise tutulmaz)
+ *   baslik: "Deneme gir" | d => …,
+ *   durum: {…},                   düz JSON; isler/girdi içinde değiştirilir
+ *   ciz: (d, s) => html`…`,       her işten sonra yeniden çizilir (odak ve kaydırma korunur)
+ *   isler: { ad(el, olay, s) {…} }, girdi: { ad(deger, el, olay, s) {…} },   s.d = durum, s.kapat(), s.ciz(), s.adim(n)
+ *   gecerli: d => true | "Konu seç",   false/metin iken Kaydet kapalı, metin altta yazar
+ *   kaydet: (d, s) => void | false,    false kapatmaz. Yoksa Kaydet düğmesi çizilmez (yalnız okuma).
+ *   kaydetAdi: "Kaydet", geri: d => bool (çok adımlıda X yerine ‹; s.def.geriGit çağrılır), geriGit(d, s),
+ *   dolu: d => bool,              yazılmış bir şey var mı (varsayılan: durum değişti mi)
+ *   boy: "" | "buyuk" (iPad'de geniş) | "yarim", sonra(el, s), kapandi()
+ * }) → s
+ */
+export function sayfaAc(def) {
+  menuKapat(); const eski = def.taslak === false || !def.ad ? null : yerel.al("taslak-" + def.ad), ilk = JSON.stringify(def.durum ?? {});
+  const s = { def, d: eski || structuredClone(def.durum ?? {}), acik: true, taslakti: !!eski, acan: document.activeElement }, el = s.el = document.createElement("dialog");
+  el.className = "sayfa " + (def.boy || ""); el._sayfa = s; el.setAttribute("aria-labelledby", "sy-b" + sayfalar.length); const no = sayfalar.length;
+  const dolu = () => def.dolu ? def.dolu(s.d) : def.kaydet && JSON.stringify(s.d) !== ilk;
+  s.ciz = () => {
+    if (!s.acik) return; const g = def.gecerli ? def.gecerli(s.d) : true, geri = def.geri?.(s.d), B = typeof def.baslik === "function" ? def.baslik(s.d) : def.baslik;
+    yama(el, html`<div class="sy-ust"><button type="button" class="yuv" data-is="_kapat" aria-label="${geri ? "Geri" : def.kaydet ? "Vazgeç" : "Kapat"}">${simge(geri ? "geri" : "kapat")}</button><h2 id="sy-b${no}" tabindex="-1">${B}</h2>${def.kaydet ? html`<button type="button" class="d ana kucuk" data-is="_kaydet" ${g === true ? "" : ham('aria-disabled="true"')}>${typeof def.kaydetAdi === "function" ? def.kaydetAdi(s.d) : def.kaydetAdi || "Kaydet"}</button>` : html`<i class="bosluk"></i>`}</div>
+      <div class="sy-ic">${def.ciz(s.d, s)}</div><div class="sy-alt"></div>`);
+    const alt = el.querySelector(".sy-alt"); if (!alt.querySelector(".bil")) yama(alt, typeof g === "string" && g ? html`<p class="sy-neden">${g}</p>` : "");
+    if (def.ad && def.taslak !== false) { if (dolu()) yerel.koy("taslak-" + def.ad, s.d); else yerel.koy("taslak-" + def.ad, null) } fotoDoldur(el); def.sonra?.(el, s);
+  };
+  s.kapat = (sil = true) => { if (!s.acik) return; s.acik = false; if (sil && def.ad) yerel.koy("taslak-" + def.ad, null); sayfalar.splice(sayfalar.indexOf(s), 1); el.classList.add("gidiyor"); setTimeout(() => { el.close(); el.remove() }, azHareket() ? 120 : 220); def.kapandi?.(); try { s.acan?.focus?.({ preventScroll: true }) } catch { } if (bDef) bildirimCiz(); yenile() };
+  // Tek çıkış yolu: X, arka plan, aşağı çekme, Esc
+  s.cik = async () => { if (def.geri?.(s.d)) { def.geriGit(s.d, s); s.ciz(); el.querySelector(".sy-ic").scrollTop = 0; return } if (!def.kaydet || !dolu()) return s.kapat(); const c = await secSor({ baslik: "Yazdıkların ne olsun?", secenekler: [{ id: "sil", ad: "Taslağı sil", kirmizi: true }, ...(def.ad && def.taslak !== false ? [{ id: "sakla", ad: "Taslağı sakla" }] : [])] }); if (c === "sil") s.kapat(); else if (c === "sakla") s.kapat(false) };
+  def.isler = { ...def.isler, _kapat: () => { s.cik() }, _kaydet: async () => { if (def.gecerli && def.gecerli(s.d) !== true) return; const r = await def.kaydet(s.d, s); if (r !== false) s.kapat() }, ...bildirimIsleri };
+  document.body.append(el); el.addEventListener("cancel", e => { e.preventDefault(); s.cik() }); el.addEventListener("pointerdown", e => { if (e.target === el) { e.preventDefault(); s.cik() } }); asagiCek(el, s);
+  sayfalar.push(s); s.ciz(); el.showModal(); el.querySelector("h2").focus({ preventScroll: true }); if (s.taslakti) bildir("Taslak geri geldi", { eylem: ["Baştan başla", () => { s.d = structuredClone(def.durum ?? {}); s.ciz() }] }); return s;
+}
+function asagiCek(el, s) { let y0 = null, dy = 0; el.addEventListener("pointerdown", e => { if (dar() && e.target.closest(".sy-ust") && !e.target.closest("button")) { y0 = e.clientY; dy = 0; el.setPointerCapture(e.pointerId) } }); el.addEventListener("pointermove", e => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); el.style.translate = `0 ${dy}px` }); const bit = () => { if (y0 == null) return; y0 = null; el.style.translate = ""; if (dy > 90) s.cik() }; el.addEventListener("pointerup", bit); el.addEventListener("pointercancel", bit) }
+
+/* ================= eylem listesi ve uyarı ================= */
+/** secSor({baslik, metin?, secenekler:[{id, ad, kirmizi?}], uyari?:true}) → Promise<id|null>. Vazgeç hep altta. */
+export function secSor({ baslik, metin = "", secenekler, uyari = false, vazgec = "Vazgeç" }) {
+  menuKapat(); return new Promise(ok => {
+    const el = document.createElement("dialog"); el.className = "sec"; el.setAttribute("role", uyari ? "alertdialog" : "dialog"); el.setAttribute("aria-label", baslik); const once = document.activeElement;
+    yama(el, html`<div class="sec-k"><p><b>${baslik}</b>${metin ? html`<span>${metin}</span>` : ""}</p>${secenekler.map(o => html`<button type="button" data-o="${o.id}" class="${o.kirmizi ? "sil" : ""}">${o.ad}</button>`)}</div><button type="button" class="vz" data-o="">${vazgec}</button>`);
+    const bit = v => { el.close(); el.remove(); try { once?.focus?.({ preventScroll: true }) } catch { } ok(v || null) };
+    el.addEventListener("click", e => { const b = e.target.closest("[data-o]"); if (b) { e.stopPropagation(); bit(b.dataset.o) } else if (e.target === el) bit(null) }); el.addEventListener("cancel", e => { e.preventDefault(); bit(null) }); document.body.append(el); el.showModal(); el.querySelector(".vz").focus({ preventScroll: true });
+  });
+}
+
+/* ================= menü ================= */
+let menuEl = null;
+export function menuKapat() { if (menuEl) { const m = menuEl; menuEl = null; m._acan?.setAttribute("aria-expanded", "false"); m.remove() } }
+/** menuAc(düğme, [{ad, simge?, is(), kirmizi?, secili?} | "-"]). Düğmenin altında ya da üstünde açılır. */
+export function menuAc(acan, L) {
+  if (menuEl?._acan === acan) return menuKapat(); menuKapat(); const m = menuEl = document.createElement("div"); m.className = "menu"; m.setAttribute("role", "menu"); m._acan = acan; acan.setAttribute("aria-expanded", "true"); const O = L.filter(Boolean);
+  yama(m, html`${O.map((o, i) => o === "-" ? html`<hr>` : html`<button type="button" role="menuitem" data-i="${i}" class="${o.kirmizi ? "sil" : ""}">${"secili" in o ? html`<i class="mt">${o.secili ? simge("tik") : ""}</i>` : ""}<span>${o.ad}</span>${o.simge ? simge(o.simge) : ""}</button>`)}`);
+  m.addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b) return; e.stopPropagation(); const f = O[+b.dataset.i].is; menuKapat(); f?.(); acikSayfa()?.ciz(); yenile() }); m.addEventListener("keydown", e => { const B = $$("button", m), i = B.indexOf(document.activeElement); if (e.key === "Escape") { e.stopPropagation(); menuKapat(); acan.focus() } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); B[(i + (e.key === "ArrowDown" ? 1 : -1) + B.length) % B.length].focus() } });
+  (acan.closest("dialog") || document.body).append(m); const r = acan.getBoundingClientRect(), g = m.offsetWidth, y = m.offsetHeight; m.style.left = Math.max(12, Math.min(innerWidth - g - 12, r.right - g > 12 && r.left > innerWidth / 2 ? r.right - g : r.left)) + "px"; const alt = r.bottom + 8 + y < innerHeight - 12; m.style.top = (alt ? r.bottom + 8 : Math.max(12, r.top - 8 - y)) + "px"; m.style.transformOrigin = `${r.left > innerWidth / 2 ? "right" : "left"} ${alt ? "top" : "bottom"}`; $("button", m)?.focus({ preventScroll: true });
+}
+document.addEventListener("pointerdown", e => { if (menuEl && !menuEl.contains(e.target) && !menuEl._acan.contains(e.target)) { menuKapat(); const yut = x => { x.stopPropagation(); x.preventDefault() }; document.addEventListener("click", yut, { capture: true, once: true }); setTimeout(() => document.removeEventListener("click", yut, true), 400) } }, true);
+
+/* ================= ortak parçalar ================= */
+/** Bölmeli seçim. secenekler: [["tyt","TYT"],…]. Dokununca isler[is](el): el.dataset.v. href verilirse bağlantı olur: href(v) */
+export const bolmeli = ({ is, secenekler, secili, etiket, href, sinif = "" }) => html`<div class="seg ${sinif}" role="group" aria-label="${etiket}">${secenekler.map(([v, ad]) => href ? html`<a href="${href(v)}" data-is="git-yerine" ${v === secili ? ham('aria-current="true"') : ""}>${ad}</a>` : html`<button type="button" data-is="${is}" data-v="${v}" aria-pressed="${String(v === secili)}">${ad}</button>`)}</div>`;
+/** Süzgeç çipleri, yana kayar. L: [{v, ad, sayi?, ders?}] */
+export const cipler = ({ is, L, secili, etiket }) => html`<div class="cips" role="group" aria-label="${etiket}">${L.map(c => html`<button type="button" class="cip" data-is="${is}" data-v="${c.v}" aria-pressed="${String(c.v === secili)}" ${c.ders ? dn(c.ders) : ""}>${c.ders ? ham('<i class="rk"></i>') : ""}${c.ad}${c.sayi != null ? html` <span class="num">${c.sayi}</span>` : ""}</button>`)}</div>`;
+/**
+ * Liste satırı. git: "#/…" verilirse bağlantı ve › çizilir; is verilirse düğme.
+ * satir({k, git?, is?, id?, ders?, on?:html (solda), ad, alt?, son?:html (sağda), sonAlt?, secili?, etiket?})
+ */
+export const satir = o => { const ic = html`${o.on ?? (o.ders ? ham('<i class="rk"></i>') : "")}<span class="st-o"><b>${o.ad}</b>${o.alt ? html`<small>${o.alt}</small>` : ""}${o.ek || ""}</span>${o.son != null || o.sonAlt ? html`<span class="st-s num">${o.son != null ? html`<b>${o.son}</b>` : ""}${o.sonAlt ? html`<small>${o.sonAlt}</small>` : ""}</span>` : ""}${o.git || o.ok ? simge("ileri", "ok") : ""}`, oz = html`class="st" ${o.ders ? dn(o.ders) : ""} ${o.etiket ? html`aria-label="${o.etiket}"` : ""} ${o.secili ? ham('aria-current="true"') : ""}`;
+  return html`<li data-k="${o.k ?? o.ad}">${o.git ? html`<a href="${o.git}" ${oz}>${ic}</a>` : o.is ? html`<button type="button" data-is="${o.is}" data-id="${o.id ?? ""}" ${oz}>${ic}</button>` : html`<div ${oz}>${ic}</div>`}</li>` };
+/** Gruplu liste: zemin s1, köşe 26. */
+export const liste = (S, sinif = "") => html`<ul class="gl ${sinif}">${S}</ul>`;
+/** Boş durum: tek cümle, tek düğme. bos("Deneme yok.", "Deneme gir", "deneme-gir") */
+export const bos = (metin, dugme, is, veri = {}) => html`<div class="bos"><p>${metin}</p>${dugme ? html`<button type="button" class="d ana" data-is="${is}" ${ham(Object.entries(veri).map(([k, v]) => `data-${k}="${kac(v)}"`).join(" "))}>${dugme}</button>` : ""}</div>`;
+/** − sayı + : sayıya dokununca yazılır. Değer null ise soluk öneri görünür, "öneri" dokunulmadan sayılmaz. */
+export const sayac = ({ ad, etiket, deger, oneri = null, birim = "" }) => html`<div class="sy" data-k="sayac-${ad}"><span class="sy-e">${etiket}${deger == null && oneri != null ? html`<button type="button" class="oner" data-is="oneri" data-v="${oneri}" data-ad="${ad}">${oneri} yaz</button>` : ""}</span><button type="button" class="yuv dolu" data-is="eksi" data-ad="${ad}" aria-label="${etiket} azalt">${simge("eksi")}</button><label><input class="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-girdi="sayi" data-ad="${ad}" value="${deger ?? ""}" placeholder="–" aria-label="${etiket}" enterkeyhint="done"></label><button type="button" class="yuv dolu" data-is="artir" data-ad="${ad}" aria-label="${etiket} artır">${simge("arti")}</button></div>`;
+/** Türkçe harf katlamalı arama: ara("ucgen","Üçgende Benzerlik") → true */
+export const katla = s => String(s || "").toLocaleLowerCase("tr").replace(/[çğışöüâîû]/g, c => "cgisouaiu"["çğışöüâîû".indexOf(c)]);
+/** Paylaş ya da kopyala */
+export async function paylas(baslik, metin) { if (navigator.share && matchMedia("(pointer:coarse)").matches) try { await navigator.share({ title: baslik, text: metin }); return } catch (e) { if (e.name === "AbortError") return } try { await navigator.clipboard.writeText(metin); bildir("Kopyalandı") } catch { sayfaAc({ baslik, durum: {}, ciz: () => html`<textarea class="alan uzun" readonly aria-label="${baslik}">${metin}</textarea>` }) } }

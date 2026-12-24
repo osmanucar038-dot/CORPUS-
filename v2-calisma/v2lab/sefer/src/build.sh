@@ -1,0 +1,2 @@
+cd "$(dirname "$0")"
+{ echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>CORPUS</title><style>'; cat style.css; echo '</style></head><body>'; cat body.html; echo '<script>"use strict";'; cat parse.js data.js map.js app.js; echo '</script></body></html>'; } > ../index.html

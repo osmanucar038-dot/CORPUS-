@@ -1,0 +1,14 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><title>v2 veri katmanı denemesi</title>
+<script>
+/* Açılış bekçisi: uygulama 8 sn içinde açılmazsa servis çalışanını ve kabuğu siler, ağdan taze açar. */
+window.__acildi=false;
+window.__taze=async()=>{if(/[?&]taze=/.test(location.search)||!navigator.onLine)return;try{for(const r of await navigator.serviceWorker.getRegistrations())if(r.scope.startsWith(new URL("./",location.href).href))await r.unregister();for(const k of await caches.keys())if(k.startsWith("corpus2-"))await caches.delete(k)}catch(e){}location.replace("./?taze="+Date.now())};
+setTimeout(()=>{if(!window.__acildi)window.__taze()},8000);
+</script>
+<script src="../supabase.js"></script><p id="d"></p>
+<script type="module" onerror="__taze()">
+import {storeOlustur} from "./js/store.js"; import * as C from "./js/core.js"; import * as A from "./js/ajanda-metin.js";
+const t0=performance.now(); const db=storeOlustur({gecikme:window.__GECIKME??20}); Object.assign(window,{db,C,A});
+db.dinle("durum",d=>{document.getElementById("d").textContent=d.metin}); window.hal=await db.baslat(); window.sure=performance.now()-t0; window.__acildi=true;
+if("serviceWorker" in navigator&&window.__SW){navigator.serviceWorker.addEventListener("message",e=>{if(e.data?.tur==="yeni-surum")window.__yeni=true});const r=await navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});await navigator.serviceWorker.ready;window.__swHazir=true}
+</script></html>
