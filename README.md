@@ -1,7 +1,5 @@
 # CORPUS
 
-YKS deneme takip konsolu. Veriler Supabase'de, sadece sahibinin girişiyle açılır.
+YKS deneme takip uygulaması. Veriler Supabase'de, sadece sahibinin girişiyle açılır.
 
-
-## Görünüm (tema/)
-app.html yeniden üretilirse Apple Koyu görünümü silinir. Üretimden sonra repo kökünde `python3 tema/uygula.py` çalıştır, sonra gönder.
+Kaynak `kaynak/`, görünüm `tema/`. Üretme ve yayın: `bash kaynak/yayinla.sh`. Ayrıntı CLAUDE.md içinde.

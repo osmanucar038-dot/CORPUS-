@@ -1,0 +1,34 @@
+# CORPUS
+
+YKS (TYT/AYT Sayısal) takip uygulaması. Tek sayfa, düz HTML/CSS/JS, derleyici yok. Kullanıcı Türkçe konuşur; arayüz ve yanıtlar Türkçe, kısa ve sade olur. Asıl cihaz iPad, sonra iPhone (ana ekrana eklenmiş web uygulaması).
+
+Canlı: https://osmanucar038-dot.github.io/CORPUS-/ (GitHub Pages, `main` dalı, kök klasör). `main`'e giden her şey birkaç dakikada canlıya çıkar.
+
+## Nerede ne var
+- `kaynak/corpus.html` — **asıl kaynak.** İşlev burada değişir.
+- `kaynak/shim.js` — `claude.use("db" | "assets")` çağrılarını Supabase'e bağlar, giriş ekranı.
+- `tema/apple.css`, `tema/apple.js` — Apple Koyu görünümü. Görünüm burada değişir. `tema/logo/` simgeler.
+- `kaynak/setup.sql` — veritabanı kurulumu (bilgi için, yeniden çalıştırma).
+- `app.html`, `index.html`, `yeni.html`, `shim.js`, `manifest.webmanifest`, simgeler — **üretilir, elle değiştirme.**
+
+## Üretme ve yayın
+- `bash kaynak/yayinla.sh` siteyi üretir ve temayı uygular, göndermez.
+- `bash kaynak/yayinla.sh "mesaj"` aynısını yapıp `main`'e gönderir. Kullanıcı istemeden gönderme.
+- `tema/uygula.py` kaynakta birebir satır arar. "Bulunamadı" derse o satır değişmiştir, betikteki satırı güncelle; temasız yayınlama.
+- Başka bir Claude sohbeti de bu depoyu kullanır. İşe `git pull` ile başla.
+
+## Veri
+Supabase `docs(coll, id, data jsonb)`: `exams`, `log` (ajanda), `plan`, `defter`, `meta/config`. Görseller `blobs`.
+- `exams`: scores [{ders, soru, d, y, b}], mistakes [{ders, grup, konu, durum, soruNo, hk, img, testler, defter}]. Net = D − Y/4.
+- `hk`: K bilmiyordum, Y yanlış yöntem, İ işlem hatası, O yanlış okuma, Z süre yetmedi.
+- `meta/config` yazılırken var olan alanlar korunur, özellikle `temaV` ve `skin`.
+- Alan adlarını değiştirme, eski kayıtlar bozulur.
+- Yerelde giriş yapılmadan veri gelmez. Deneme için sahte veri kullan, canlı veriye deneme kaydı yazma.
+
+## Kurallar
+- **Depo herkese açık.** Şifre, gizli anahtar, e-posta, gerçek deneme sonucu ya da soru fotoğrafı ekleme. `shim.js` içindeki `sb_publishable_` anahtarı herkese açık olabilir, o normal.
+- Fetih haritasına defterdeki ve durumu "Bilmiyorum" olan konulardaki yanlışlar girmez. Her bölge bir ders, altıgenler bitişik.
+- Problemler tek konu değildir: Sayı, Hız, Yüzde, Yaş gibi türüyle durur.
+- Planda ders satırının altına konu yazılmaz.
+- Yapılmayan dersler ertesi gün hatırlatılmaz.
+- Dokunma alanı en az 44 pt. Yanlış basılabilen her işlemin geri alması olsun.
