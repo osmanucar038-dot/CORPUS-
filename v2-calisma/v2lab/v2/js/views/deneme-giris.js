@@ -102,7 +102,7 @@ function gecerli(d) {
   const E = d.S.filter(r => (r.t || !d.id) && eksik(r)); if (E.length) { if (!d.id && d.S.every(bosSatir)) return "Yanlış ve boş sayılarını yaz."; return E.length < 4 ? `${ve(E.map(r => r.ders))} eksik.` : `${E.length} ders eksik.` }
   if (d.tur === "BRANS") { if (!d.no && !(d.id && !d.taban.no)) return "Deneme numarasını yaz."; const a = ayniNo(d); if (a && (d.id ? d.no !== d.taban.no : !yerTutar(a))) return `${d.no}. deneme zaten var.` }
   else if (!d.ad.trim() && !(d.id && !d.taban.ad)) return "Kısa ad yaz.";
-  if (!d.tarih && !(d.id && !d.taban.tarih)) return "Tarih seç."; if (d.tarih > bugun() && d.tarih !== d.taban?.tarih) return "Tarih bugünden sonra olamaz."; if (d.tarih && d.tarih < ILK_GUN && d.tarih !== d.taban?.tarih) return `Yılı dört haneyle yaz: ${bugun().slice(0, 4)}.`;
+  if (!d.tarih && !(d.id && !d.taban.tarih)) return "Tarih seç."; if (d.tarih > bugun() && d.tarih !== d.taban?.tarih) return "Tarih bugünden sonra olamaz."; if (d.tarih && d.tarih < ILK_GUN && d.tarih !== d.taban?.tarih) return d.tarih < "1000" ? `Yılı dört haneyle yaz: ${bugun().slice(0, 4)}.` : "Tarih 2015'ten eski olamaz.";
   if (!d.id && d.tur !== "BRANS" && ayniAd(d)) return "Bu ad ve tarihte bir deneme var."; return true;
 }
 
