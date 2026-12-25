@@ -2,9 +2,12 @@
 /* liste üstü */
 .dn-cip{margin-bottom:20px}body[data-genis="1"][data-duzen=liste] .dn-cip .cips{margin-right:-20px;padding-right:20px}
 .dn-cip .cip{max-width:100%}.dn-cip em{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dn-son{margin-bottom:20px}.dn-say{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px}.dn-son>p+p{margin-top:4px;line-height:1.4}
+.dn-son{margin-bottom:20px}.dn-say{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px}.dn-son>p+p{margin-top:4px;line-height:1.4}.dn-son>.dn-say:has(.dev)+p{margin-top:10px}
 .dn-orta{font-size:min(2rem,60px);line-height:1.206;font-weight:700}.dn-eks{margin-top:12px;line-height:1.4}
 .dn-g .gr-oku{color:var(--tx)}.dn-g .gr-alan{cursor:pointer}.dn-g.az .ince{display:none}
+/* grafik yazıları: iki eksen aynı boyda, yazı ayarıyla birlikte büyür; çubuk altındaki yer yazıya göre */
+.dn-g{container-type:inline-size;--dn-ey:min(max(.706rem,11px),6.5cqw);--dn-es:max(44px,2.4rem)}.dn-g .gr-iz span,.dn-g .gr-ek{font-size:var(--dn-ey);line-height:1.3}.dn-g .gr-ic{right:var(--dn-es)}.dn-g .gr-ek{height:1.3em;margin-right:var(--dn-es)}
+.sg{--sg-a:max(50px,2.5rem);height:calc(210px + var(--sg-a));padding-bottom:var(--sg-a)}.sg .gr-iz{bottom:var(--sg-a)}.sg-a{height:var(--sg-a)}.sg-ic{right:max(40px,1.6rem)}
 .dn-l .st{min-height:76px}.dn-l small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 /* ayrıntı */
 .dn-say .dev{font-size:min(clamp(3.4rem,15vw,5.6rem),24vw)}

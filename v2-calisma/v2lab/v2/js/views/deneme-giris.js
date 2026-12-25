@@ -328,7 +328,7 @@ export function konuGir({ id, sirada, geri } = {}) {
       const m = e.mistakes[yer]; if (y.no !== undefined) { if (y.no) m.soruNo = +y.no; else delete m.soruNo } if (y.img) m.img = y.img; f?.(m);
       if (m.id === y.mid && !["grup", "konu", "soruNo", "img", "hk", "not", "defter"].some(k => m[k]) && !m.testler?.length) e.mistakes.splice(yer, 1); return e; // açılıp boş kalan satır kayda girmez
     }, { etiket });
-    if (yer < 0) return null; if (y.img) y.ek = y.img; delete y.no; delete y.img; delete y.ekle; if (!y.mid) { y.mi = yer; y.m = E().mistakes[yer] } if (g) d.yazdi = true; return { g };
+    if (yer < 0) return null; if (y.img) y.ek = y.img; delete y.no; delete y.img; delete y.ekle; if (!y.mid) { y.mi = yer; y.m = E().mistakes[yer] } if (g) { d.yazdi = true; if ($(".bil", s.el)) bildirimKapat() } return { g }; // ilk yazmadan sonra kaydın "Geri al"ı geçmez
   };
   const yokDe = () => bildir(E() ? "Yazılmadı. Bu soru listede artık yok." : "Bu deneme silinmiş.");
   /** Yazılan soru numaraları kayda geçer: uygulama kapansa da kaybolmaz */
@@ -336,7 +336,6 @@ export function konuGir({ id, sirada, geri } = {}) {
   const gizlen = () => { if (document.hidden) noYaz() };
   const yaz = (s, grup) => {
     const d = s.d, y = d.L[d.i], r = isle(d, y, m => { m.grup = m.konu = grup }, "Konu yazıldı"); if (!r) return yokDe();
-    if ($(".bil", s.el)) bildirimKapat(); // ilk konudan sonra kaydın "Geri al"ı geçmez: geri alma başlıktaki simgede
     if (r.g) d.g.push(r.g); d.q = ""; d.hepsi = false; const a = $('[data-girdi="ara"]', s.el); if (a) { a.value = ""; if (!s.klavye) a.blur() }
     const n = sonrakiYuva(d); if (n < 0) { bitti = { n: d.L.length, g: r.g }; s.kapat() } else { d.i = n; const z = d.L[n]; duyur(`${z.ders}, ${z.n}. ${z.durum.toLocaleLowerCase("tr")}`); $(".kg-c", s.el)?.scrollTo?.(0, 0) }
   };
@@ -367,7 +366,7 @@ export function konuGir({ id, sirada, geri } = {}) {
       ara: (v, el, e, s) => { s.d.q = v }, no: (v, el, e, s) => { s.d.L[s.d.i].no = v.replace(/\D/g, "").replace(/^0+/, ""); clearTimeout(noT); noT = setTimeout(noYaz, 700) },
       foto: async (v, el, e, s) => {
         const f = el.files?.[0], d = s.d, i = d.i, y = d.L[i]; el.value = ""; if (!f) return; d.bekle = i; s.ciz();
-        try { const b = await db.foto.ekle(f); if (y.img || kayitlar(d)[i]?.img) db.foto.vazgec(b); else { y.img = b; const r = isle(d, y, null, "Fotoğraf eklendi"); if (!s.acik) { if (r) bildir("Fotoğraf eklendi", { geri: r.g }); else { db.foto.vazgec(b); bildir("Fotoğraf eklenmedi. Soru silinmiş.") } } else if (!r) yokDe(); else if ($(".bil", s.el)) bildirimKapat() } } catch (x) { console.warn(x); bildir("Fotoğraf eklenmedi. Tekrar dene.") }
+        try { const b = await db.foto.ekle(f); if (y.img || kayitlar(d)[i]?.img) db.foto.vazgec(b); else { y.img = b; const r = isle(d, y, null, "Fotoğraf eklendi"); if (!s.acik) { if (r) bildir("Fotoğraf eklendi", { geri: r.g }); else { db.foto.vazgec(b); bildir("Fotoğraf eklenmedi. Soru silinmiş.") } } else if (!r) yokDe() } } catch (x) { console.warn(x); bildir("Fotoğraf eklenmedi. Tekrar dene.") }
         if (d.bekle === i) d.bekle = null; s.ciz();
       },
     },

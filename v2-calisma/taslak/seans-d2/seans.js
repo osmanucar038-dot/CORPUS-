@@ -126,7 +126,7 @@ const DURUMLAR = KONU_DURUM.slice(0, 4);
 const kayitBul = s => { for (const g of seans()) { const k = g.list?.find(x => x.id === s.id); if (k) return { gun: g.date, k } } return null };
 /** Süresi şu an donmuş kopya */
 const dondur = s => { const c = structuredClone(s); if (!O.duruyor(c)) (c.duraklar ||= []).push([Date.now(), null]); return c };
-const sayiYaz = k => [k.dk + " dk", k.soru != null && k.soru + " soru", k.y && k.y + " yanlış", k.b && k.b + " boş"].filter(Boolean).join(", ");
+const sayiYaz = k => [k.dk + " dk", k.soru != null && k.soru + " soru", k.y && k.y + " yanlış", k.b && k.b + " boş"].filter(Boolean).map(x => x.replace(" ", "\u00a0")).join(", ");
 
 /** yarim: başka cihazdaki oturumun geride bıraktığı oturumun kimliği (Bugün > Bekleyenler). Verilmezse süren oturum. */
 export function oturumBitir({ yarim } = {}) { const s = yarim ? O.yarimlar().find(x => x.id === yarim) : O.aktif(); if (s) bitirSayfasi(tam(s)) }

@@ -1,6 +1,6 @@
 // Fetih haritası — tek kara parçası, her altıgen bir test. SAHİBİ: fetih mühendisi. CSS: css/fetih.css. Yol: #/fetih/harita/<eid|mi|k>
 // Tuval (kamera, dokunma, çizim) fetih-harita.js'tedir. Burada: süzgeç, sağdaki ayrıntı, kayıtlar.
-import { html, simge, dn, satir, altigen, bos, bildir, sayfaAc, menuAc, paylas, geriOgesi, duyur } from "../ui.js"; import { db, exams, cfg, bugun, v2, v2Yaz, sakla, yerel, adres, git, ekran } from "../ortak.js";
+import { html, simge, dn, satir, altigen, bos, bildir, sayfaAc, menuAc, paylas, geriOgesi, duyur } from "../ui.js"; import { db, exams, cfg, seans, bugun, v2, v2Yaz, sakla, yerel, adres, git, ekran } from "../ortak.js";
 import { fetihOzeti, fetihListesi, fetihSay, fetihRaporu, testSayisi, testEkle, testSil, yanlisYeri, deftereTasi, konuAnahtari, seri, tarihUzun, gunEkle, kisaAdi, HATA_KODU } from "../core.js";
 import { konuPuanlari, neden, SABIT, SAGLAM_GUN, saglamGunleri } from "../motor.js"; import { aktif } from "../oturum.js"; import { altigenler, yerlestir } from "../harita.js"; import { fetihBas, testSonucu } from "./konular.js"; import * as M from "./fetih-harita.js";
 
@@ -10,13 +10,15 @@ const denemeAdi = e => e.kind === "BRANS" ? `${seri(cfg(), e.series)?.label || "
 const anahtar = (e, m) => konuAnahtari(KAPSAM(e), m.ders, m.grup || m.konu || "");
 /** Konunun kaçtığı en son deneme günü: "TYT|Fizik|Optik" → tarih */
 const sonKayip = sakla(E => { const K = new Map(); for (const e of E) if (e.date) for (const m of e.mistakes) { const k = anahtar(e, m); if (e.date > (K.get(k) || "")) K.set(k, e.date) } return K });
+/** Konudan çözülen son testin günü: haritadaki testler ve konunun süreli oturumları. Karışık set konunun testi sayılmaz */
+const sonTest = sakla((E, S) => { const K = new Map(), koy = (k, g) => { if (g > (K.get(k) || "")) K.set(k, g) }; for (const e of E) for (const m of e.mistakes) for (const z of m.testler || []) if (z?.date) koy(anahtar(e, m), z.date); for (const d of S) for (const s of d.list || []) if (s.konu && +s.soru > 0 && s.tur !== "karisik") koy(s.konu, d.date); return K });
 /**
  * Altıgenin hali. Sağlam = testten en az 7 gün sonra, iki ayrı günde başka soruda doğru. Konu sonraki denemede yine kaçarsa önceki işaretler sayılmaz, silinmez.
- * → {ad: "acik"|"fethedildi"|"saglam", test, acilis, isaret:[tarih], yine: konu testten sonra yine kaçtı}
+ * → {ad: "acik"|"fethedildi"|"saglam", test, acilis, isaret:[tarih], yine: konu testten sonra yine kaçtı ve o günden beri testi çözülmedi}
  */
 export function altigenHali(E, e, m, k) {
-  const test = (m.testler || [])[k]; if (k >= testSayisi(m)) return { ad: "acik", isaret: [] }; const g = test?.date || "", acilis = g && gunEkle(g, SAGLAM_GUN), son = sonKayip(E).get(anahtar(e, m)) || "", isaret = saglamGunleri(m, test, son);
-  return { ad: isaret.length >= 2 ? "saglam" : "fethedildi", test, acilis, isaret, yine: !!g && son > g };
+  const test = (m.testler || [])[k]; if (k >= testSayisi(m)) return { ad: "acik", isaret: [] }; const g = test?.date || "", acilis = g && gunEkle(g, SAGLAM_GUN), an = anahtar(e, m), son = sonKayip(E).get(an) || "", isaret = saglamGunleri(m, test, son);
+  return { ad: isaret.length >= 2 ? "saglam" : "fethedildi", test, acilis, isaret, yine: !!g && son > g && (sonTest(E, seans()).get(an) || "") < son };
 }
 const say = sakla((E, c) => altigenler(E, c).map(t => ({ ...t, ders: t.ders || "Diğer" }))), yer = sakla((L, y) => yerlestir(L, y));
 /** Tuvalin çizdiği liste. Yerler meta/v2'den; sırası kayıtla aynı */
@@ -52,17 +54,17 @@ function denemeSec() {
 const HAL = { acik: "Açık", fethedildi: "Fethedildi", saglam: "Sağlam" }, sonucYazi = z => { const L = [["d", "doğru"], ["y", "yanlış"], ["b", "boş"]].filter(([k]) => z[k] != null && z[k] !== "").map(([k, a]) => `${z[k]} ${a}`); return L.join(", ") };
 const dersYaz = (e, ders) => /^(Matematik|Fizik|Kimya|Biyoloji)$/.test(ders) ? `${KAPSAM(e)} ${ders}` : ders;
 function ayrinti(t) {
-  const { e, m, k } = t, h = altigenHali(exams(), e, m, k), L = altilar(), an = anahtar(e, m), adsiz = !(m.grup || m.konu), ayni = adsiz ? [] : L.filter(x => !x.on && x.id !== t.id && anahtar(x.e, x.m) === an), T = m.testler || [], ad = konuAd(m), kod = HATA_KODU.find(x => x[0] === m.hk)?.[1], bugunI = h.isaret.includes(bugun()), tur = e.kind === "BRANS" ? "brans" : e.kind.toLowerCase();
+  const { e, m, k } = t, h = altigenHali(exams(), e, m, k), L = altilar(), an = anahtar(e, m), adsiz = !(m.grup || m.konu), ayni = adsiz ? [] : L.filter(x => !x.on && x.id !== t.id && anahtar(x.e, x.m) === an), T = m.testler || [], sonra = t.on && !ayni.length ? oneri()[0]?.t : null, ad = konuAd(m), kod = HATA_KODU.find(x => x[0] === m.hk)?.[1], bugunI = h.isaret.includes(bugun()), tur = e.kind === "BRANS" ? "brans" : e.kind.toLowerCase();
   const calis = aktif() ? "" : html`<button type="button" class="d" data-is="oturum-ac" data-ders="${dersYaz(e, m.ders || "Diğer")}" data-sc="${KAPSAM(e)}" data-konu="${adsiz ? "" : an}" data-tur="fetih" data-ref="${e.id}|${t.mi}" data-dk="20">${simge("oynat")}20 dk test çöz</button>`;
   const altYazi = h.ad === "acik" ? "" : h.ad === "saglam" ? "Ayrı günlerde iki kez doğru." : gunYaz(h.test?.date);
   return { baslik: ad, alt: dersYaz(e, m.ders || "Ders yok"), ic: html`<div class="f-ay" data-k="${t.id}" data-uzun="${ad.length > 34 ? "1" : ""}" ${dn(m.ders)}>
     <div class="f-hal" data-k="hal">${altigen(h.ad)}<p><b>${HAL[h.ad]}</b>${altYazi ? html`<span class="i2">${altYazi}</span>` : ""}</p></div>
     ${h.ad === "acik" ? html`<div class="dgr es" data-k="is"><button type="button" class="d ders" data-is="coz">Test çözdüm</button>${calis}</div>` : ""}
     ${h.yine ? html`<p class="f-not" data-k="yine">${ad} yine çıktı. Bir test daha çöz.</p>` : ""}
-    ${h.ad === "fethedildi" ? html`<section class="f-sag" data-k="saglam"><h2 class="gb">Sağlam<span class="num">${h.isaret.length}/2</span></h2>${h.acilis && bugun() < h.acilis ? html`<p class="i2">${gunYaz(h.acilis)} günü açılır. O gün başka bir soruda dene.</p>` : html`<p class="i2">Denemede bu konudan iki ayrı gün doğru yapınca sağlam olur.</p>${bugunI ? html`<p class="f-not">Bugün işaretlendi. İkincisini başka bir gün yap.</p>` : html`<button type="button" class="d tam" data-is="saglam">Başka soruda doğru yaptım</button>`}`}</section>` : ""}
+    ${h.ad === "fethedildi" ? html`<section class="f-sag" data-k="saglam"><h2 class="gb">Sağlam<span class="num">${h.isaret.length}/2</span></h2><p class="i2">Karışık sette iki ayrı gün doğru yap.${h.acilis && bugun() < h.acilis ? ` En erken ${gunYaz(h.acilis)}.` : ""}</p>${h.acilis && bugun() < h.acilis ? "" : bugunI ? html`<p class="f-not">Bugün işaretlendi. İkincisini başka bir gün yap.</p>` : html`<button type="button" class="d tam" data-is="saglam">Başka soruda doğru yaptım</button>`}</section>` : ""}
     ${T.length ? html`<h2 class="gb" data-k="tb">${T.length > 1 ? "Testler" : "Test"}</h2><ul class="gl f-test" data-k="tl">${T.map((z, i) => html`<li data-k="${(z?.id || z?.date || "") + i}"><button type="button" class="st" data-is="sonuc" data-id="${i}" aria-label="${gunYaz(z?.date)} testi, ${sonucYazi(z || {}) || "sonuç yazılmadı"}. Sonucu değiştir"><span class="st-o"><b>${gunYaz(z?.date)}</b><small class="num">${sonucYazi(z || {}) || "Sonucu yaz"}</small></span></button><button type="button" class="yuv" data-is="testsil" data-id="${i}" aria-label="${gunYaz(z?.date)} testini sil">${simge("sil")}</button></li>`)}</ul>` : ""}
     <h2 class="gb" data-k="sb">Soru</h2>${m.img ? html`<a class="kagit f-foto" data-k="foto" href="${adres("denemeler", tur, e.id, t.mi)}" aria-label="Soruyu aç"><img data-foto="${m.img}" alt="${ad} sorusu"></a>` : ""}
-    <ul class="gl" data-k="sl">${satir({ k: "soru", git: adres("denemeler", tur, e.id, t.mi), ad: `${denemeAdi(e)}${m.soruNo ? `, ${m.soruNo}. soru` : ""}`, alt: [gunYaz(e.date), m.durum, kod].filter(Boolean).join(" · ") })}${ayni.length ? satir({ k: "ayni", git: adres("fetih", "harita", sonrakiAyni(t, ayni).id), ders: m.ders, on: altigen("acik"), ad: `Bu konudan ${ayni.length} altıgen daha var`, alt: "Sıradakine geç" }) : ""}</ul>
+    <ul class="gl" data-k="sl">${satir({ k: "soru", git: adres("denemeler", tur, e.id, t.mi), ad: `${denemeAdi(e)}${m.soruNo ? `, ${m.soruNo}. soru` : ""}`, alt: [gunYaz(e.date), m.durum, kod].filter(Boolean).join(" · ") })}${ayni.length ? satir({ k: "ayni", git: adres("fetih", "harita", sonrakiAyni(t, ayni).id), ders: m.ders, on: altigen("acik"), ad: `Bu konudan ${ayni.length} altıgen daha var`, alt: "Sıradakine geç" }) : sonra ? satir({ k: "sonra", git: adres("fetih", "harita", sonra.id), ders: sonra.ders, on: altigen("acik"), ad: "Sıradaki yer", alt: `${konuAd(sonra.m)} · ${dersYaz(sonra.e, sonra.ders)}` }) : ""}</ul>
     <button type="button" class="d sade f-tasi" data-k="tasi" data-is="tasi">Deftere taşı</button></div>` };
 }
 /** Aynı konunun açık altıgenleri arasında dolaşır: listedeki yerinden sonraki, yoksa baştaki */
@@ -76,7 +78,8 @@ function bosYan(o) {
 }
 
 /* ================= ekran ================= */
-let sonSec = "", sonYer = "", dugmeHali = "";
+/** yerL: yerleri en son kaydedilen liste. Aynı liste için ikinci kez yazılmaz, kayıt kendini tetiklemez */
+let sonSec = "", yerL = null;
 const ozet = sakla((E, c, gun, kaynak, eid) => { if (!eid) return fetihOzeti(E, c, gun, kaynak); const e = E.find(x => x.id === eid), { t, d } = fetihSay(e ? [e] : [], c), hb = gunEkle(gun, -7); return { t, d, hafta: (e?.mistakes || []).reduce((a, m) => a + (m.testler || []).filter(z => z?.date > hb).length, 0) } });
 const secimKaldir = () => git(adres("fetih", "harita"), { yerine: ekran.genis });
 export default {
@@ -101,7 +104,7 @@ export default {
     tasi() { const t = bul(sonSec); if (!t || dokunuldu()) return; let oldu = false; const ad = kisa(konuAd(t.m)), geri = db.toplu(`${ad} deftere taşındı`, tx => { const e = tx.al("exams", t.e.id), mi = e ? yanlisYeri(e, t.mi, t.m) : -1, r = mi < 0 ? null : deftereTasi(e, mi, bugun()); if (!r) return; tx.yaz("defter", r.q.id, r.q); tx.guncelle("exams", e.id, () => r.e); oldu = true }); if (!oldu) return bildir("Kayıt değişmiş. Altıgeni yeniden seç."); secimKaldir(); bildir("Deftere taşındı", { geri, eylem: ["Defterde gör", () => git("#/defter")] }) },
   },
   sonra(ana, [id], yan) {
-    const cv = ana.querySelector(".harita canvas"); if (!cv) { M.kapat(); sonSec = ""; return } const L = altilar(), Y = yer(L, v2().harita); if (Y.degisti) { const j = JSON.stringify(Y.yer); if (j !== sonYer) { sonYer = j; v2Yaz({ harita: Y.yer }) } }
+    const cv = ana.querySelector(".harita canvas"); if (!cv) { M.kapat(); sonSec = ""; return } const L = altilar(), Y = yer(L, v2().harita); if (Y.degisti && L !== yerL) { yerL = L; v2Yaz({ harita: Y.yer }) }
     const C = cizim(L, Y, exams()), t = bul(id), yeni = (t?.id || "") !== sonSec, ilk = sonSec === "" && cv._ilk === undefined; cv._ilk = false; sonSec = t?.id || ""; suzDeneme();
     const o = ozet(exams(), cfg(), bugun(), "hepsi", ""); cv.setAttribute("aria-label", `Fetih haritası. ${o.t} altıgen, ${o.d} fethedildi. ${t ? `Seçili: ${konuAd(t.m)}, ${HAL[altigenHali(exams(), t.e, t.m, t.k).ad].toLocaleLowerCase("tr")}. ` : ""}Aynı işler Konular listesinde.`);
     const orta = M.ortasi(); M.ver(C, { suzgec: suzgecli(L, suz.kaynak, suz.eid), secili: sonSec }); M.bagla(cv, { sec, tus, durdu: dugmeler }, sonSec, !yeni); if (yeni && !ilk && sonSec) M.odakla(sonSec); else if (suzuldu) M.sigdir(); else if (yeni && !ilk && !ekran.genis) M.panelKapandi(orta); suzuldu = false; if (yeni && !ekran.genis) yan.scrollTop = 0; dugmeler(true); cek(yan);

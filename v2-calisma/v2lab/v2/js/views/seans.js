@@ -1,7 +1,7 @@
 // Oturum ekranı. Renk rakamın altından yükselir, rakam kalan dakikadır; süre dolunca ekran bütünüyle dersin rengi olur.
 // SAHİBİ: seans mühendisi. Dışa açılan: oturumBitir(), bransGir(ders). CSS: css/seans.css. Süre ve yazma kuralları oturum.js'tedir.
 import { html, simge, dn, bildir, duyur, sayfaAc, sayac, planAdi, dersKod, katla, menuAc } from "../ui.js";
-import { db, git, yerel, yenile, exams, cfg, defter, seans, bugun, v2, v2Yaz } from "../ortak.js";
+import { db, git, adres, yolOku, yerel, yenile, exams, cfg, defter, seans, bugun, v2, v2Yaz } from "../ortak.js";
 import { KONU_DURUM, KONU_DURUM_ACIKLAMA, fetihOzeti, tarihUzun, seri, bransi, yanlisYeri, konuAnahtari, konuYaz, testEkle } from "../core.js"; import { gunaEkle, gunCikar } from "../ajanda-metin.js";
 import { bekleyenler } from "../tekrar.js"; import * as O from "../oturum.js";
 
@@ -35,7 +35,12 @@ const uzunAd = ad => ad.length > 26 ? "uzad" : ""; // uzun konu adı bir boy kü
 const uzun = s => { const g = O.sayilar(s).gecen; return g > O.UZUN_DK && g > s.hedefDk };
 const baslangic = s => { const d = new Date(s.bas), g = `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}`; return `${g === bugun() ? "" : tarihUzun(g) + " "}${saatYaz(d)}` };
 /** Oturumun açıldığı sekme: küçültünce ve kaydedince oraya dönülür */
-const donus = s => { const g = yerel.al("gez", {}); const h = !s?.plan && g.son && g[g.son]; return h && !h.startsWith("#/seans") ? h : "#/bugun" };
+const donus = s => { const g = yerel.al("gez", {}); const h = !s?.plan && g.son && g[g.son]; return h && !h.startsWith("#/seans") ? yerinde(s, h) : "#/bugun" };
+/** Haritadaki altıgenin adresi sıra taşır: soru kaydıysa yeni yeri, silindiyse haritanın kendisi */
+function yerinde(s, h) {
+  const [a, b, c] = yolOku(h); if (!s?.ref || a !== "fetih" || b !== "harita" || !c?.startsWith(s.ref + "|")) return h;
+  const e = refDeneme(s), i = soruSirasi(s, e); return i < 0 ? adres("fetih", "harita") : adres("fetih", "harita", `${e.id}|${i}${c.slice(s.ref.length)}`);
+}
 const buradayim = () => location.hash.startsWith("#/seans");
 
 /* ---------- karartma: 21.00–06.00 kendiliğinden; elle seçim yalnız o yarı için geçerli ---------- */
@@ -121,7 +126,7 @@ const DURUMLAR = KONU_DURUM.slice(0, 4);
 const kayitBul = s => { for (const g of seans()) { const k = g.list?.find(x => x.id === s.id); if (k) return { gun: g.date, k } } return null };
 /** Süresi şu an donmuş kopya */
 const dondur = s => { const c = structuredClone(s); if (!O.duruyor(c)) (c.duraklar ||= []).push([Date.now(), null]); return c };
-const sayiYaz = k => [k.dk + " dk", k.soru != null && k.soru + " soru", k.y && k.y + " yanlış", k.b && k.b + " boş"].filter(Boolean).join(", ");
+const sayiYaz = k => [k.dk + " dk", k.soru != null && k.soru + " soru", k.y && k.y + " yanlış", k.b && k.b + " boş"].filter(Boolean).map(x => x.replace(" ", "\u00a0")).join(", ");
 
 /** yarim: başka cihazdaki oturumun geride bıraktığı oturumun kimliği (Bugün > Bekleyenler). Verilmezse süren oturum. */
 export function oturumBitir({ yarim } = {}) { const s = yarim ? O.yarimlar().find(x => x.id === yarim) : O.aktif(); if (s) bitirSayfasi(tam(s)) }
@@ -188,7 +193,7 @@ function bitirSayfasi(s) {
       else { const n = sayilar(d); if (durum) n.konuDurum = durum; g = O.bitir({ ...s, ref: yer ? `${e.id}|${i}` : "" }, n).geri }
     } catch (h) { console.error(h); bildir("Kaydedilemedi.", { eylem: ["Tekrar dene", () => { if (yaz(d) !== false) S.kapat() }] }); return false }
     const fark = durum ? fetihOzeti(exams(), cfg(), bugun()).t - once : 0;
-    const metin = s.ref && !K ? yer ? `${kisa(ad)} fethedildi` : "Süre kaydedildi. Soru denemede bulunamadı." : not || (fark ? `Kaydedildi. ${Math.abs(fark)} altıgen ${fark > 0 ? "açıldı" : "haritadan çıktı"}.` : "Kaydedildi");
+    const metin = s.ref && !K ? yer ? `${kisa(ad)} fethedildi` : "Süre kaydedildi. Soru bulunamadı." : not || (fark ? `Kaydedildi. ${Math.abs(fark)} altıgen ${fark > 0 ? "açıldı" : "haritadan çıktı"}.` : "Kaydedildi");
     const eylem = K ? null : s.ders === "Deneme" ? ["Denemeyi gir", () => girisAc({})] : s.tur === "brans" ? ["Denemeyi gir", () => bransGir(s.ders)] : null;
     /* Geri al: kayıt silinir, oturum geri gelir. Yazılmış sayılar taslakta bekler; öteki cihazın kaydına eklenmişse sayfa dolu açılır. */
     cik(); bildir(metin, { eylem, geri: () => { if (!db.geriAl(g)) return false; if (S.def.dolu(D)) yerel.koy("taslak-oturum-" + s.id, D); K ? setTimeout(() => bitirSayfasi(x)) : geriAc(x); return true } });
