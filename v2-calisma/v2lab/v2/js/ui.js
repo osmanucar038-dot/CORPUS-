@@ -40,7 +40,7 @@ let bT = null, bDef = null;
  * bildir("Fizik testi fethedildi", {geri: gid})           "Geri al" 7 sn durur, yığında kalır
  * bildir("Silindi", {geri: () => …})                      özel geri alma
  * bildir("Özet kopyalandı")                               3 sn
- * bildir("Kaydedildi", {eylem:["Fetihte gör", () => …]})  ek düğme
+ * bildir("Kaydedildi", {eylem:["Haritada gör", () => …]})  ek düğme
  * Yer ayrılır: içerik alanı kısalır, bildirim hiçbir düğmeyi örtmez. Sayfa açıksa sayfanın alt şeridine yazılır.
  */
 export function bildir(metin, { geri = null, eylem = null, sure } = {}) {
@@ -50,10 +50,14 @@ export function bildirimKapat() { clearTimeout(bT); bDef = null; bildirimCiz() }
 function bildirimCiz() {
   const s = sayfalar.at(-1), yer = s?.el.querySelector(".sy-alt") || $("#bildirim"); $$(".bil").forEach(b => { if (b.parentNode !== yer) b.remove() });
   if (!bDef) { $$(".bil").forEach(b => b.remove()); document.body.toggleAttribute("data-bildirim", false); s?.ciz(); return }
-  yama(yer, html`<div class="bil cam"><span>${bDef.metin}</span>${bDef.eylem ? html`<button type="button" data-is="_eylem">${bDef.eylem[0]}</button>` : ""}${bDef.geri ? html`<button type="button" data-is="_geri">Geri al</button>` : ""}</div>`); document.body.toggleAttribute("data-bildirim", !s);
+  // Sayfada "neden kapalı" satırı bildirimin üstünde kalır
+  yama(yer, html`${s?.neden || ""}<div class="bil cam" data-k="bil"><span>${bDef.metin}</span>${bDef.eylem || bDef.geri ? html`<div>${bDef.eylem ? html`<button type="button" data-is="_eylem">${bDef.eylem[0]}</button>` : ""}${bDef.geri ? html`<button type="button" data-is="_geri">Geri al</button>` : ""}</div>` : ""}</div>`); document.body.toggleAttribute("data-bildirim", !s);
 }
 const _geri = () => { const d = bDef; bildirimKapat(); if (!d) return; const o = typeof d.geri === "function" ? d.geri() : db.geriAl(d.geri); if (o !== false) { bildir(geriMetni(d.metin)); yenile() } else bildir("Geri alınamadı. Kayıt sonradan değişmiş.") };
-const geriMetni = m => `Geri alındı: ${m}`;
+/** "TYT Zeta kaydedildi. 90,25 net." → "Geri alındı: TYT Zeta": yapılan iş değil, neyin geri alındığı yazılır */
+export const geriMetni = m => {
+  const ad = String(m).split(/[.] /)[0].replace(/\.$/, "").replace(/(?:(?:^|\s+)(?:geri|yeniden|deftere|haritadan|listeden|yarına|bugüne|öne))*(?:^|\s+)\p{L}*(?:[dt][ıiuü]|m[ıiuü]yor)$/u, "").trim(); return ad ? `Geri alındı: ${ad}` : "Geri alındı";
+};
 /** ⌘Z ve "…" menüsündeki "Geri al: X" */
 export function sonuGeriAl() { const g = db.gecmis()[0]; if (!g) return bildir("Geri alınacak bir şey yok"); bildir(db.geriAl(g.id) ? geriMetni(g.etiket || "son değişiklik") : "Geri alınamadı. Kayıt sonradan değişmiş."); yenile() }
 /** Her "…" menüsündeki aynı satır; geri alınacak bir şey yoksa null */
@@ -87,7 +91,7 @@ export function sayfaAc(def) {
     if (!s.acik) return; const g = def.gecerli ? def.gecerli(s.d) : true, geri = def.geri?.(s.d), B = typeof def.baslik === "function" ? def.baslik(s.d) : def.baslik;
     yama(el, html`<div class="sy-ust"><button type="button" class="yuv" data-is="_kapat" aria-label="${geri ? "Geri" : def.kaydet ? "Vazgeç" : "Kapat"}">${simge(geri ? "geri" : "kapat")}</button><h2 id="sy-b${no}" tabindex="-1">${B}</h2>${def.kaydet ? html`<button type="button" class="d ana kucuk" data-is="_kaydet" ${g === true ? "" : ham('aria-disabled="true"')}>${typeof def.kaydetAdi === "function" ? def.kaydetAdi(s.d) : def.kaydetAdi || "Kaydet"}</button>` : html`<i class="bosluk"></i>`}</div>
       <div class="sy-ic">${def.ciz(s.d, s)}</div><div class="sy-alt" data-sabit="alt"></div><div data-sabit="menu"></div>`);
-    const alt = el.querySelector(".sy-alt"); if (!alt.querySelector(".bil")) yama(alt, typeof g === "string" && g ? html`<p class="sy-neden">${tekCumle(g)}</p>` : "");
+    s.neden = typeof g === "string" && g ? html`<p class="sy-neden" data-k="neden">${tekCumle(g)}</p>` : ""; const alt = el.querySelector(".sy-alt"), p = alt.querySelector(".sy-neden"); if (!alt.querySelector(".bil")) yama(alt, s.neden); else if (String(p?.outerHTML || "") !== String(s.neden)) { p?.remove(); if (s.neden) alt.insertAdjacentHTML("afterbegin", String(s.neden)) }
     if (def.ad && def.taslak !== false) { if (dolu()) yerel.koy("taslak-" + def.ad, s.d); else yerel.koy("taslak-" + def.ad, null) } fotoDoldur(el); def.sonra?.(el, s);
   };
   s.kapat = (sil = true) => { if (!s.acik) return; s.acik = false; if (sil && def.ad) yerel.koy("taslak-" + def.ad, null); sayfalar.splice(sayfalar.indexOf(s), 1); el.classList.add("gidiyor"); setTimeout(() => { el.close(); el.remove() }, azHareket() ? 120 : 220); def.kapandi?.(); try { s.acan?.focus?.({ preventScroll: true }) } catch { } if (bDef) bildirimCiz(); yenile() };
@@ -95,7 +99,7 @@ export function sayfaAc(def) {
   s.cik = async () => { if (def.geri?.(s.d)) { def.geriGit(s.d, s); s.ciz(); el.querySelector(".sy-ic").scrollTop = 0; return } if (!def.kaydet || !dolu()) return s.kapat(); const c = await secSor({ baslik: "Yazdıkların ne olsun?", secenekler: [{ id: "sil", ad: "Taslağı sil", kirmizi: true }, ...(def.ad && def.taslak !== false ? [{ id: "sakla", ad: "Taslağı sakla" }] : [])] }); if (c === "sil") s.kapat(); else if (c === "sakla") s.kapat(false) };
   def.isler = { ...def.isler, _kapat: () => { s.cik() }, _kaydet: async () => { if (def.gecerli && def.gecerli(s.d) !== true) return; const r = await def.kaydet(s.d, s); if (r !== false) s.kapat() }, ...bildirimIsleri };
   document.body.append(el); el.addEventListener("cancel", e => { e.preventDefault(); s.cik() }); el.addEventListener("pointerdown", e => { if (e.target === el) { e.preventDefault(); s.cik() } }); asagiCek(el, s);
-  sayfalar.push(s); s.ciz(); el.showModal(); el.querySelector("h2").focus({ preventScroll: true }); if (s.taslakti) bildir("Taslak geri geldi", { eylem: ["Baştan başla", () => { s.d = structuredClone(def.durum ?? {}); s.ciz() }] }); return s;
+  sayfalar.push(s); s.ciz(); el.showModal(); el.querySelector("h2").focus({ preventScroll: true }); if (bDef) bildirimCiz() /* açık bildirim karartmanın arkasında kalmaz */; if (s.taslakti) bildir("Taslak geri geldi", { eylem: ["Baştan başla", () => { s.d = structuredClone(def.durum ?? {}); s.ciz() }] }); return s;
 }
 function asagiCek(el, s) { let y0 = null, dy = 0; el.addEventListener("pointerdown", e => { if (dar() && e.target.closest(".sy-ust") && !e.target.closest("button")) { y0 = e.clientY; dy = 0; el.setPointerCapture(e.pointerId) } }); el.addEventListener("pointermove", e => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); el.style.translate = `0 ${dy}px` }); const bit = () => { if (y0 == null) return; y0 = null; el.style.translate = ""; if (dy > 90) s.cik() }; el.addEventListener("pointerup", bit); el.addEventListener("pointercancel", bit) }
 

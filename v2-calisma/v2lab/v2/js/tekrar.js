@@ -13,10 +13,11 @@ export function sonrakiGun(q, sinav) {
   if (!q.done) return q.next || null;
   if (q.gec) return q.gec.next;
   // Eski uygulamada bitmiş kart: son tekrardan 30 gün sonra bir kez daha gelir
-  const son = (q.reviews || []).at(-1)?.date; return son ? pencereye(gunEkle(son, GEC_ARALIK[0]), sinav) : null;
+  const son = (q.reviews || []).at(-1)?.date; return son && son < pencere(sinav)[0] ? pencereye(gunEkle(son, GEC_ARALIK[0]), sinav, son) : null;
 }
-// Pencereye denk gelen ya da onu geçen tekrar doğrudan pencerenin başına konur
-function pencereye(gun, sinav) { const [bas, bit] = pencere(sinav); return gun < bas ? gun : gun <= bit ? gun : bas }
+// Pencereyi geçen tekrar pencerenin başına konur; pencere başladıysa sonuna. Ona da geç kalındıysa yeni tekrar yoktur.
+// Sonuç hep bugünden sonra, sınavdan öncedir.
+function pencereye(gun, sinav, bugun) { const [bas, bit] = pencere(sinav); return gun <= bit ? gun : bas > bugun ? bas : bit > bugun ? bit : null }
 /** Bugün bekleyenler: en eskisi önce */
 export const bekleyenler = (defter, bugun, sinav) => defter.map(q => [sonrakiGun(q, sinav), q]).filter(([g]) => g && g <= bugun).sort((a, b) => a[0].localeCompare(b[0])).map(x => x[1]);
 
@@ -35,18 +36,21 @@ export function oturumSirasi(liste, n = GUNLUK_SINIR) {
   return son;
 }
 
-/** Tekrar sonucu → yeni kart. Yanlış: ertesi gün, baştan. */
+/** Tekrar sonucu → yeni kart. Yanlış: ertesi gün, baştan. Son pencerede (ve sonrasında) doğru: son kontrol, kart biter. */
 export function tekrarla(q, ok, bugun, sinav) {
+  const yarin = gunEkle(bugun, 1), [bas] = pencere(sinav);
   if (!q.done) {
-    const c = defterTekrar(q, ok, bugun);
-    if (c.done) c.gec = { adim: 0, next: pencereye(gunEkle(bugun, GEC_ARALIK[0]), sinav) }; else delete c.gec;
+    const c = defterTekrar(q, ok, bugun); delete c.gec;
+    if (ok && bugun >= bas) return Object.assign(c, { done: true, next: null, gec: { adim: 0, next: null } });
+    if (c.done) c.gec = { adim: 0, next: pencereye(gunEkle(bugun, GEC_ARALIK[0]), sinav, bugun) };
+    else c.next = ok ? pencereye(c.next, sinav, bugun) : yarin < sinav ? yarin : null;
     return c;
   }
   const c = structuredClone(q); c.reviews = [...(c.reviews || []), { date: bugun, ok }];
-  if (!ok) { delete c.gec; return Object.assign(c, { done: false, box: 0, next: gunEkle(bugun, 1) }) }
-  const adim = (q.gec?.adim ?? 0) + 1, [bas] = pencere(sinav);
+  if (!ok) { delete c.gec; return Object.assign(c, { done: false, box: 0, next: yarin < sinav ? yarin : null }) }
+  const adim = (q.gec?.adim ?? 0) + 1;
   // Pencerenin içinde doğru yapıldıysa son kontrol de bitti
-  c.gec = { adim, next: bugun >= bas ? null : adim < GEC_ARALIK.length ? pencereye(gunEkle(bugun, GEC_ARALIK[adim]), sinav) : bas };
+  c.gec = { adim, next: bugun >= bas ? null : adim < GEC_ARALIK.length ? pencereye(gunEkle(bugun, GEC_ARALIK[adim]), sinav, bugun) : bas };
   return c;
 }
 /** Adım izi için: {adim: 0–7, toplam: 7}. 4 eski basamak, 2 geç adım, 1 son kontrol */

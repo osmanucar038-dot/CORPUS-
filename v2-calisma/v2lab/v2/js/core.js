@@ -241,7 +241,7 @@ export function fetihRaporu(exams, cfg, bugun, kaynak) {
   const L = fetihListesi(exams, cfg, kaynak), { t, d } = fetihSay(L, cfg);
   const S = [`Deneme yanlışları için test takibi (${tarihKisa(bugun)})`, `Toplam: ${d}/${t} yanlış için test çözüldü (%${t ? Math.round(d / t * 100) : 0})`, ""];
   L.forEach(e => {
-    const s = fetihSay([e], cfg); S.push(`${e.kind === "BRANS" ? (seri(cfg, e.series)?.label || "") + " branş " + e.name : e.kind + " " + e.name} (${tarihKisa(e.date)}): ${s.d}/${s.t}`);
+    const s = fetihSay([e], cfg); S.push(`${e.kind === "BRANS" ? (seri(cfg, e.series)?.label || "") + " branş " + kisaAdi(e) : e.kind + " " + (kisaAdi(e) || "adsız deneme")}${tarihKisa(e.date) && ` (${tarihKisa(e.date)})`}: ${s.d}/${s.t}`);
     e.mistakes.forEach(m => { const n = fetihAdet(m, e, cfg), x = Math.min(n, testSayisi(m)); if (x < n) S.push(`  - Kalan: ${m.konu} (${m.ders}) ${n - x} test`) });
   });
   return S.join("\n");
@@ -260,7 +260,7 @@ export const defterYeni = (alanlar, bugun) => ({ id: kimlik(), img: "", soruNo: 
 /** Yanlışı deftere taşır → {q, e}; ikisi birlikte yazılmalı. Zaten defterdeyse null. */
 export function deftereTasi(e, mi, bugun) {
   const m = e.mistakes[+mi]; if (!m || m.defter) return null;
-  const q = defterYeni({ img: m.img || "", soruNo: m.soruNo || "", sinav: e.kind === "AYT" ? "AYT" : "TYT", ders: m.ders || "", unite: m.grup || "", konu: m.konu || "", grup: m.grup || "", durum: m.durum || "Yanlış", kaynak: `${e.kind === "BRANS" ? "Branş" : e.kind} ${e.name} (${tarihKisa(e.date)})`, hk: m.hk || "", from: yanlisRef(e, mi) }, bugun);
+  const q = defterYeni({ img: m.img || "", soruNo: m.soruNo || "", sinav: e.kind === "AYT" ? "AYT" : "TYT", ders: m.ders || "", unite: m.grup || "", konu: m.konu || "", grup: m.grup || "", durum: m.durum || "Yanlış", kaynak: [e.kind === "BRANS" ? "Branş" : e.kind, kisaAdi(e), tarihKisa(e.date) && `(${tarihKisa(e.date)})`].filter(Boolean).join(" "), hk: m.hk || "", from: yanlisRef(e, mi) }, bugun);
   return { q, e: yanlisDegis(e, mi, x => { x.defter = q.id }) };
 }
 /** Defterden silinen soruyu gösteren denemeler (m.defter kaldırılmış): yazılırsa yanlış Fetih'e döner. */

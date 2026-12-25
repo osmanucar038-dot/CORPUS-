@@ -256,13 +256,15 @@ export function denemeGir({ tur, id, seri: seriId, pending, sirada } = {}) {
 
 /* ================= konular: kaçan her soruya bir konu ================= */
 /** Konusu yazılmamış sorular, ders sırasıyla: [{ders,durum,n,mid | mi,m}] */
+/** Boş yuvanın kimliği yerinden türer: iki cihaz aynı yuvayı doldurursa tek kayıt olur */
+export function yuvaKimligi(ders, durum, n, dolu) { const k = `m-${katla(ders).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "ders"}-${durum === "Yanlış" ? "y" : "b"}-${n}`; let y = k, i = 2; while (dolu.has(y)) y = `${k}-${i++}`; dolu.add(y); return y }
 function yuvalar(e) {
-  const M = e.mistakes || [], L = [], dr = m => m.durum === "Yanlış" || !m.durum ? "Yanlış" : "Boş", ad = m => +m.adet || 1, D = new Set((e.scores || []).map(s => s.ders));
+  const M = e.mistakes || [], L = [], dr = m => m.durum === "Yanlış" || !m.durum ? "Yanlış" : "Boş", ad = m => +m.adet || 1, D = new Set((e.scores || []).map(s => s.ders)), dolu = new Set(M.map(m => m.id).filter(Boolean));
   // Skor satırı olmayan dersin yanlışı ("Problem") en yakın derse sayılır
   const ev = m => D.has(m.ders) ? m.ders : D.has("Matematik") && /problem|geometri/i.test(m.ders || "") ? "Matematik" : D.size === 1 ? [...D][0] : null;
   for (const s of e.scores || []) {
     const B = M.map((m, i) => ({ m, i })).filter(x => ev(x.m) === s.ders), say = t => B.filter(x => dr(x.m) === t).reduce((a, x) => a + ad(x.m), 0), y = +s.y || 0, b = +s.b || 0; let kalan = Math.max(0, y + b - say("Yanlış") - say("Boş"));
-    for (const [t, n] of [["Yanlış", y], ["Boş", b]]) { let sira = say(t); B.filter(x => dr(x.m) === t && !x.m.grup && !x.m.konu).forEach(x => L.push({ ders: s.ders, durum: t, n: ++sira, mi: x.i, m: x.m })); for (let i = Math.max(0, Math.min(kalan, n - say(t))); i > 0; i--) { L.push({ ders: s.ders, durum: t, n: ++sira, mid: "m" + kimlik(9) }); kalan-- } }
+    for (const [t, n] of [["Yanlış", y], ["Boş", b]]) { let sira = say(t); B.filter(x => dr(x.m) === t && !x.m.grup && !x.m.konu).forEach(x => L.push({ ders: s.ders, durum: t, n: ++sira, mi: x.i, m: x.m })); for (let i = Math.max(0, Math.min(kalan, n - say(t))); i > 0; i--) { ++sira; L.push({ ders: s.ders, durum: t, n: sira, mid: yuvaKimligi(s.ders, t, sira, dolu) }); kalan-- } }
   }
   const S = {}; L.forEach(x => { const k = x.ders + x.durum; S[k] = (S[k] || 0) + 1; x.n = S[k] }); return L;
 }

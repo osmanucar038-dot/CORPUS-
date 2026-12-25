@@ -2,7 +2,7 @@
    Dar: satırlar ve künye kayar, tuşlar altta durur. Geniş (≥40em): solda satırlar, sağda künye ve tuşlar. */
 .sayfa:has(.dg,.kg)>.sy-ic{padding:0;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr);container:dg/inline-size}
 /* Alt şeridin yeri hep ayrılır: neden ya da bildirim gelince tuşlar oynamaz */
-.sayfa:has(.dg,.kg)>.sy-alt{min-height:calc(60px + max(var(--sb) - 12px,0px));align-items:center;padding-bottom:max(var(--sb) - 12px,0px)}.sayfa:has(.kg)>.sy-alt:empty{min-height:0;padding:0}.sayfa:has(.dg,.kg)>.sy-alt .sy-neden{padding:4px 0}.sayfa:has(.dg,.kg)>.sy-alt .bil{margin:4px 0}
+.sayfa:has(.dg,.kg)>.sy-alt{min-height:calc(60px + max(var(--sb) - 12px,0px));justify-content:center;padding-bottom:max(var(--sb) - 12px,0px)}.sayfa:has(.kg)>.sy-alt:empty{min-height:0;padding:0}.sayfa:has(.dg,.kg)>.sy-alt .sy-neden{padding:4px 0}.sayfa:has(.dg,.kg)>.sy-alt .bil{margin:4px 0}
 
 /* ---------- 1. yerleşim ---------- */
 .dg{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto}

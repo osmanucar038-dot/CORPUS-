@@ -1,12 +1,12 @@
 // Fetih haritası — tek kara parçası, her altıgen bir test. SAHİBİ: fetih mühendisi. CSS: css/fetih.css. Yol: #/fetih/harita/<eid|mi|k>
 // Tuval (kamera, dokunma, çizim) fetih-harita.js'tedir. Burada: süzgeç, sağdaki ayrıntı, kayıtlar.
 import { html, simge, dn, satir, altigen, bos, bildir, sayfaAc, menuAc, paylas, geriOgesi, duyur } from "../ui.js"; import { db, exams, cfg, bugun, v2, v2Yaz, sakla, yerel, adres, git, ekran } from "../ortak.js";
-import { fetihOzeti, fetihListesi, fetihSay, fetihRaporu, testSayisi, testEkle, testSil, yanlisYeri, deftereTasi, konuAnahtari, seri, tarihUzun, gunEkle, HATA_KODU } from "../core.js";
+import { fetihOzeti, fetihListesi, fetihSay, fetihRaporu, testSayisi, testEkle, testSil, yanlisYeri, deftereTasi, konuAnahtari, seri, tarihUzun, gunEkle, kisaAdi, HATA_KODU } from "../core.js";
 import { konuPuanlari, neden, SABIT, SAGLAM_GUN, saglamGunleri } from "../motor.js"; import { aktif } from "../oturum.js"; import { altigenler, yerlestir } from "../harita.js"; import { fetihBas, testSonucu } from "./konular.js"; import * as M from "./fetih-harita.js";
 
 /* ================= hesap ================= */
 const KAPSAM = e => e.kind === "AYT" ? "AYT" : "TYT", konuAd = m => m.grup || m.konu || "Konu yok", kisa = (s, n = 36) => s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
-const denemeAdi = e => e.kind === "BRANS" ? `${seri(cfg(), e.series)?.label || "Branş"} ${e.name || ""}`.trim() : `${e.kind} ${e.name || ""}`.trim(), gunYaz = d => d ? tarihUzun(d) + (d.slice(0, 4) === bugun().slice(0, 4) ? "" : " " + d.slice(0, 4)) : "Tarih yok";
+const denemeAdi = e => e.kind === "BRANS" ? `${seri(cfg(), e.series)?.label || "Branş"} ${kisaAdi(e)}`.trim() : `${e.kind} ${kisaAdi(e)}`.trim(), gunYaz = d => d ? tarihUzun(d) + (d.slice(0, 4) === bugun().slice(0, 4) ? "" : " " + d.slice(0, 4)) : "Tarih yok";
 const anahtar = (e, m) => konuAnahtari(KAPSAM(e), m.ders, m.grup || m.konu || "");
 /** Konunun kaçtığı en son deneme günü: "TYT|Fizik|Optik" → tarih */
 const sonKayip = sakla(E => { const K = new Map(); for (const e of E) if (e.date) for (const m of e.mistakes) { const k = anahtar(e, m); if (e.date > (K.get(k) || "")) K.set(k, e.date) } return K });
@@ -53,7 +53,7 @@ const HAL = { acik: "Açık", fethedildi: "Fethedildi", saglam: "Sağlam" }, son
 const dersYaz = (e, ders) => /^(Matematik|Fizik|Kimya|Biyoloji)$/.test(ders) ? `${KAPSAM(e)} ${ders}` : ders;
 function ayrinti(t) {
   const { e, m, k } = t, h = altigenHali(exams(), e, m, k), L = altilar(), an = anahtar(e, m), adsiz = !(m.grup || m.konu), ayni = adsiz ? [] : L.filter(x => !x.on && x.id !== t.id && anahtar(x.e, x.m) === an), T = m.testler || [], ad = konuAd(m), kod = HATA_KODU.find(x => x[0] === m.hk)?.[1], bugunI = h.isaret.includes(bugun()), tur = e.kind === "BRANS" ? "brans" : e.kind.toLowerCase();
-  const calis = aktif() ? "" : html`<button type="button" class="d" data-is="oturum-ac" data-ders="${dersYaz(e, m.ders || "Diğer")}" data-sc="${KAPSAM(e)}" data-konu="${adsiz ? "" : an}" data-tur="fetih" data-ref="${e.id}|${t.mi}" data-dk="20">${simge("oynat")}20 dk başlat</button>`;
+  const calis = aktif() ? "" : html`<button type="button" class="d" data-is="oturum-ac" data-ders="${dersYaz(e, m.ders || "Diğer")}" data-sc="${KAPSAM(e)}" data-konu="${adsiz ? "" : an}" data-tur="fetih" data-ref="${e.id}|${t.mi}" data-dk="20">${simge("oynat")}20 dk test çöz</button>`;
   const altYazi = h.ad === "acik" ? "" : h.ad === "saglam" ? "Ayrı günlerde iki kez doğru." : gunYaz(h.test?.date);
   return { baslik: ad, alt: dersYaz(e, m.ders || "Ders yok"), ic: html`<div class="f-ay" data-k="${t.id}" data-uzun="${ad.length > 34 ? "1" : ""}" ${dn(m.ders)}>
     <div class="f-hal" data-k="hal">${altigen(h.ad)}<p><b>${HAL[h.ad]}</b>${altYazi ? html`<span class="i2">${altYazi}</span>` : ""}</p></div>

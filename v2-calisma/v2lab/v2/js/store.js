@@ -88,6 +88,7 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
   const satir = new Map(), kuyruk = new Map(), gorunum = new Map(), koll = new Map(), gecmis = [], silinen = new Map();
   const sekme = rast(8), dinler = new Map(), yazilmamis = new Map();
   let hal = "aciliyor", nesil = 0, dokunus = 0, sayac = 0, uid = null, sahip = null, cevrimici = typeof navigator === "undefined" || navigator.onLine !== false;
+  let gecici = false, saklanan = 0; // gecici: IndexedDB açılamadı, kuyruk localStorage'da tutulur. saklanan: giriş beklerken diskte duran kayıt sayısı
   let sonEsitleme = null, sonHata = null, diskHata = false, tamOnbellek = false, basliyor = null, gonderiyor = null, cekiyor = null, kanal = null, canli = false, bindi = false;
 
   /* ---------- dinleyiciler ---------- */
@@ -100,9 +101,9 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
   function dinle(ad, f) { if (!dinler.has(ad)) dinler.set(ad, new Set()); dinler.get(ad).add(f); return () => dinler.get(ad)?.delete(f) }
   let durumSon = "";
   function durum() {
-    const bekleyen = kuyruk.size, bekleyenFoto = foto.kuyruk.size, n = bekleyen + bekleyenFoto;
-    const metin = hal === "giris" ? "Giriş gerekli" : hal === "erisim-yok" ? "Bu hesabın erişimi yok" : !cevrimici ? (n ? `Çevrimdışı · ${n} değişiklik bekliyor` : "Çevrimdışı") : diskHata ? "Cihaza kaydedilemiyor" : sonHata && n ? `${n} değişiklik gönderilemedi` : n ? "Kaydediliyor…" : cekiyor && !sonEsitleme ? "Eşitleniyor…" : "Eşitlendi";
-    return { hal, cevrimici, canli, bekleyen, bekleyenFoto, gonderiyor: !!gonderiyor, sonEsitleme, hata: diskHata ? "disk" : sonHata, kalici: !!depo?.kalici, metin };
+    const bekleyen = kuyruk.size || (hal === "giris" ? saklanan : 0), bekleyenFoto = foto.kuyruk.size, n = bekleyen + bekleyenFoto;
+    const metin = hal === "giris" ? "Giriş gerekli" : hal === "erisim-yok" ? "Bu hesabın erişimi yok" : !cevrimici ? (n ? `Çevrimdışı · ${n} değişiklik bekliyor` : "Çevrimdışı") : diskHata || gecici ? "Cihaza kaydedilemiyor" : sonHata && n ? `${n} değişiklik gönderilemedi` : n ? "Kaydediliyor…" : cekiyor && !sonEsitleme ? "Eşitleniyor…" : "Eşitlendi";
+    return { hal, cevrimici, canli, bekleyen, bekleyenFoto, gonderiyor: !!gonderiyor, sonEsitleme, hata: diskHata || gecici ? "disk" : sonHata, kalici: !!depo?.kalici, /** Kayıtlar cihazda var ama depo şu an açılamıyor */ kapali: gecici && doluMu(), metin };
   }
   function durumHaber() { const d = durum(), s = JSON.stringify(d); if (s !== durumSon) { durumSon = s; cagir("durum", d) } }
   const olay = o => cagir("olay", o);
@@ -124,16 +125,21 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
   // Yazımlar toplanır: biri sürerken gelenler sonraki tek işlemde birlikte iner
   function diske(L) {
     if (!depo) return Promise.resolve();
-    const im = {}; for (const [b, k] of L) if (b === "kuyruk" || b === "fotoKuyruk") yazilmamis.set(b + k, im);
+    if (gecici) acilKayit(); const im = {}; for (const [b, k] of L) if (b === "kuyruk" || b === "fotoKuyruk") yazilmamis.set(b + k, im);
     if (tampon) { tampon.L.push([L, im]); return tampon.soz }
     const T = tampon = { L: [[L, im]] }, n = nesil, topla = () => { const M = new Map(); T.L.forEach(([X]) => X.forEach(x => { const a = x[0] + "\u0001" + x[1]; M.delete(a); M.set(a, x) })); return [...M.values()] };
     const yazT = () => n === nesil ? depo.yaz(topla()) : null;
     return T.soz = diskSira = diskSira.then(() => { if (tampon === T) tampon = null; return yazT() }).catch(e => { if (e?.name !== "QuotaExceededError") throw e; return depo.yaz(foto.yerAc()).then(yazT) })
-      .then(() => { for (const [X, m] of T.L) for (const [b, k] of X) if (yazilmamis.get(b + k) === m) yazilmamis.delete(b + k); if (diskHata) { diskHata = false; durumHaber() } }, e => { if (n !== nesil) return; diskHata = true; console.error("corpus2 disk", e); durumHaber() });
+      .then(() => { for (const [X, m] of T.L) for (const [b, k] of X) if (yazilmamis.get(b + k) === m) yazilmamis.delete(b + k); if (diskHata) { diskHata = false; durumHaber() } }, e => { if (n !== nesil) return; diskHata = true; acilKayit(); console.error("corpus2 disk", e); durumHaber() });
   }
   const satirKayit = k => ["satir", k, satir.get(k) && { data: satir.get(k).data, v: satir.get(k).v, t: satir.get(k).t }];
   const girisKayit = k => { const e = kuyruk.get(k); return ["kuyruk", sekme + "|" + k, e && { ...e }] };
-  const acilKayit = () => { try { const L = [...kuyruk.values()].filter(e => yazilmamis.has("kuyruk" + sekme + "|" + e.k)); if (L.length) localStorage.setItem(AD + "-acil", JSON.stringify({ uid, L })) } catch { } };
+  // Diske inmemiş kuyruk. Depo hiç yoksa her değişiklikte bütün kuyruk yazılır, sunucuya varana kadar silinmez.
+  const acilKayit = () => { try { const L = [...kuyruk.values()].filter(e => gecici || yazilmamis.has("kuyruk" + sekme + "|" + e.k)); if (L.length) localStorage.setItem(AD + "-acil", JSON.stringify({ uid, L })); else if (gecici && uid && hal !== "giris") localStorage.removeItem(AD + "-acil") } catch { } };
+  const acilSil = () => { try { if (!gecici) localStorage.removeItem(AD + "-acil") } catch { } };
+  const doluMu = () => { try { return !!localStorage.getItem(AD + "-dolu") } catch { return false } };
+  /** Önbelleğin kime ait ve tam olduğu. Dolu işareti localStorage'da da durur: depo açılamazsa kayıtların silinmediği bilinir. */
+  const bilgiYaz = () => { diske([["kv", "bilgi", { uid, sahip, sonEsitleme, tam: tamOnbellek }]]); if (tamOnbellek && depo.kalici) try { localStorage.setItem(AD + "-dolu", "1") } catch { } };
 
   const satirKoy = (k, data, v, t) => { satir.set(k, { data, v, t, z: ++dokunus }); silinen.delete(k) };
   const satirSil = k => { satir.delete(k); silinen.set(k, ++dokunus) };
@@ -167,9 +173,11 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
       const benimYeni = e.zaman >= (Date.parse(r.data?.updatedAt) || Date.parse(r.t) || 0);
       let ortak = e.taban ?? e.ilk ?? undefined;
       // Yanıtı kaybolan yazma sunucuya varmış, üstüne başkası da yazmışsa ortak nokta bizim gönderdiğimizdir
-      const vardi = !!g?.d && esitVeri(birlestir(e.coll, e.id, ortak, g.d, r.data, { benimYeni: false }), r.data);
-      if (vardi) ortak = g.d; const veri = e.veri;
-      e.veri = birlestir(e.coll, e.id, ortak, veri, r.data, { benimYeni });
+      // (iki yönde de denenir: yalnız "onlar kazanır" ile bakılsa aynı alanı değiştiren her çakışma varmış gibi görünür)
+      const vardi = !!g?.d && [false, true].every(b => esitVeri(birlestir(e.coll, e.id, ortak, g.d, r.data, { benimYeni: b }), r.data));
+      if (vardi) ortak = g.d; const veri = e.veri, kayip = [];
+      e.veri = birlestir(e.coll, e.id, ortak, veri, r.data, { benimYeni, kayip });
+      if (kayip.length) olay({ tur: "metin-kaybi", coll: e.coll, id: e.id, metin: kayip.join("\n") });
       // Kısmen duruyorsa (başkası bir parçasını geri almış): gönderdikten sonra yaptığım geri almalar yine uygulanır
       if (g?.d && !vardi) e.veri = birlestir(e.coll, e.id, g.d, veri, e.veri, { benimYeni });
       if (!esitVeri(e.veri, r.data)) cakis = "birlesti";
@@ -187,13 +195,14 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
   function toplu(etiket, f, { gecmissiz = false } = {}) {
     if (hal !== "hazir" && !(hal === "giris" && uid)) throw new Error("Veri hazır değil");
     const once = new Map(), T = new Map(), oku = k => T.has(k) ? T.get(k).veri ?? undefined : yerel(k);
-    const koy = (c, id, veri, ilk) => { const k = yol(c, id); if (!once.has(k)) once.set(k, yerel(k) ?? null); if (veri) { veri = klon(veri); veri.updatedAt = simdiISO(); if (c === "exams" || c === "log") veri.updatedBy = "konsol" } T.set(k, { veri, ilk: ilk ?? T.get(k)?.ilk ?? null }) };
+    const koy = (c, id, veri, ilk, damgasiz) => { const k = yol(c, id); if (!once.has(k)) once.set(k, yerel(k) ?? null); if (veri) { veri = klon(veri); if (!damgasiz) { veri.updatedAt = simdiISO(); if (c === "exams" || c === "log") veri.updatedBy = "konsol" } } T.set(k, { veri, ilk: ilk ?? T.get(k)?.ilk ?? null }) };
     const bic = (c, id) => { const d = oku(yol(c, id)); return d === undefined ? undefined : bicim(c, id, klon(d)) };
     f({
       al: bic,
       guncelle(c, id, fn, { taslak } = {}) { let d = bic(c, id), ilk = null; if (d === undefined) { if (!taslak) return false; ilk = klon(taslak); d = klon(taslak) } const y = typeof fn === "function" ? fn(d) ?? d : { ...d, ...fn }; koy(c, id, y, ilk); return true },
       yaz(c, id, veri, { ilk } = {}) { const s = oku(yol(c, id)); koy(c, id, ilk && s !== undefined && !esitVeri(s, ilk) ? birlestir(c, id, klon(ilk), klon(veri), s) : veri) },
       sil(c, id) { if (oku(yol(c, id)) !== undefined) koy(c, id, null) },
+      geriKoy: (c, id, veri) => koy(c, id, veri, null, true), // silineni kendi damgasıyla geri yazar
     });
     const adimlar = [];
     for (const [k, { veri, ilk }] of T) { const o = once.get(k), [c, id] = ayir(k); if (o && veri ? esitVeri(bicim(c, id, o), bicim(c, id, veri)) : o === veri) continue; degistir(k, veri, ilk); adimlar.push({ k, once: o, sonra: veri, ilk }) }
@@ -211,7 +220,7 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
     toplu("", tx => {
       for (const { k, once, sonra, ilk } of [...g.adimlar].reverse()) {
         const [c, id] = ayir(k), s = yerel(k);
-        if (sonra === null) { if (s === undefined) { tx.yaz(c, id, once); oldu = true } continue }
+        if (sonra === null) { if (s === undefined) { tx.geriKoy(c, id, once); oldu = true } continue }
         if (s === undefined) continue;
         if (once === null && (esitVeri(s, sonra) || !ilk)) { if (esitVeri(s, sonra)) { tx.sil(c, id); oldu = true } continue }
         const y = birlestir(c, id, klon(sonra), klon(once ?? ilk), klon(s), { benimYeni: false });
@@ -236,7 +245,7 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
     let r; try { r = await Promise.race([sorgu, new Promise((_, no) => { t = setTimeout(() => { no(new AgHatasi("zaman aşımı")); ac?.abort() }, zamanAsimi) })]) }
     catch (e) { r = { error: e } } finally { clearTimeout(t) }
     if (n !== nesil) throw new AgHatasi("kapandı");
-    if (r.error) { const h = r.error.tur ? r.error : hataCevir(r.error, r.status); if (h.tur === "ag") cevrimici = false; else cevrimici = true; throw h }
+    if (r.error) { const h = r.error.tur ? r.error : hataCevir(r.error, r.status); if (h.tur === "ag") { cevrimici = false; if (!cekT) cekPlanla() } else cevrimici = true; throw h }
     cevrimici = true; return r;
   }
   // Oturum düşmüşse RLS hata vermez, boş döner: boşu "silinmiş" sanmamak için erişim ayrıca doğrulanır
@@ -312,7 +321,9 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
       son.push(...data); if (!data.length || (count != null ? son.length >= count : false)) return son;
     }
   }
-  let cekTekrar = false;
+  let cekTekrar = false, cekT = null, cekNo = 0;
+  /** Başarısız istekten sonra kendiliğinden yeniden bakar: bağlantı işareti takılı kalmaz, başka cihazın değişikliği gelir */
+  function cekPlanla() { const n = nesil; clearTimeout(cekT); cekT = setTimeout(() => { cekT = null; if (n === nesil && hal === "hazir" && gorunur()) cek() }, BEKLE[Math.min(cekNo++, BEKLE.length - 1)]) }
   /** Sunucudaki değişiklikleri çeker: önce küçük sürüm listesi, sonra yalnız değişen belgeler. */
   function cek() {
     if (cekiyor) { cekTekrar = true; return cekiyor }
@@ -331,10 +342,10 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
           const var_ = new Set(L.map(r => yol(r.coll, r.id)));
           for (const k of [...satir.keys()]) if (!var_.has(k) && !eskidi(k)) { const s = await satirAl(k); if (!eskidi(k)) uzakGeldi(k, s) } // listede yok: silindiği tek tek doğrulanır
         }
-        tamOnbellek = true; sonEsitleme = simdiISO(); diske([["kv", "bilgi", { uid, sahip, sonEsitleme, tam: tamOnbellek }]]);
+        tamOnbellek = true; sonEsitleme = simdiISO(); bilgiYaz();
       } while (cekTekrar && n === nesil);
-      return true;
-    })().catch(h => { if (n !== nesil) return false; if (h.tur === "yetki") yetkiDustu(h); else if (h.tur !== "ag") sonHata = h.message; return false })
+      cekNo = 0; clearTimeout(cekT); cekT = null; return true;
+    })().catch(h => { if (n !== nesil) return false; if (h.tur === "yetki") yetkiDustu(h); else if (h.tur !== "ag") sonHata = h.message; else if (!cekT) cekPlanla(); return false })
       .finally(() => { if (n === nesil) { cekiyor = null; durumHaber() } });
     durumHaber(); return cekiyor;
   }
@@ -359,13 +370,13 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
   /* ---------- sayfa yaşamı ---------- */
   const gorunur = () => typeof document === "undefined" || !document.hidden;
   let gizliT = 0, uyanT = null;
-  function uyan(kanalda) { if (hal !== "hazir") return; clearTimeout(uyanT); uyanT = setTimeout(() => { if (kanalda || !canli) canliBaglan(); denemeNo = 0; cek(); gonder().catch(() => { }) }, 50) }
+  function uyan(kanalda) { if (hal !== "hazir") return; clearTimeout(uyanT); kaliciDene(); uyanT = setTimeout(() => { if (kanalda || !canli) canliBaglan(); denemeNo = 0; cek(); gonder().catch(() => { }) }, 50) }
   function bagla() {
     if (bindi || typeof window === "undefined") return; bindi = true;
     document.addEventListener("visibilitychange", () => { if (document.hidden) { gizliT = Date.now(); acilKayit(); if (kuyruk.size) gonderPlanla(0) } else uyan(Date.now() - gizliT > 5000) });
     window.addEventListener("pagehide", acilKayit); window.addEventListener("pageshow", e => { if (e.persisted) uyan(true) });
     window.addEventListener("online", () => { cevrimici = true; uyan(true) }); window.addEventListener("offline", () => { cevrimici = false; durumHaber() });
-    setInterval(() => { if (gorunur() && hal === "hazir" && (!canli || kuyruk.size)) uyan(false) }, 120000);
+    setInterval(() => { if (gorunur() && hal === "hazir" && (!canli || kuyruk.size || !cevrimici)) uyan(false); if (gorunur()) kaliciDene() }, 120000);
   }
 
   /* ---------- oturum ---------- */
@@ -374,13 +385,33 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
   // Oturum düştü ama kullanıcı çıkmadı: veri ve kuyruk cihazda kalır, giriş istenir
   function yetkiDustu(h) { sonHata = null; halYaz(h.message === "erişim yok" ? "erisim-yok" : "giris") }
   async function bellegiBosalt() {
-    nesil++; clearTimeout(gonderT); clearTimeout(kanalT); clearTimeout(uyanT); if (kanal) { const c = kanal; kanal = null; try { sb.removeChannel(c) } catch { } } canli = false;
+    nesil++; clearTimeout(gonderT); clearTimeout(kanalT); clearTimeout(uyanT); clearTimeout(cekT); cekT = null; if (kanal) { const c = kanal; kanal = null; try { sb.removeChannel(c) } catch { } } canli = false;
     const K = [...gorunum.keys()]; satir.clear(); kuyruk.clear(); gorunum.clear(); koll.clear(); listeOn.clear(); silinen.clear(); gecmis.length = 0; yazilmamis.clear(); foto.bosalt(); sahip = null; sonEsitleme = sonHata = null; gonderiyor = cekiyor = tampon = null; tamOnbellek = false; K.forEach(haber);
   }
-  async function hepsiniSil() { await bellegiBosalt(); await diskSira.catch(() => { }); diskSira = Promise.resolve(); await depo.temizle(); try { localStorage.removeItem(AD + "-acil") } catch { } }
+  async function hepsiniSil() { await bellegiBosalt(); await diskSira.catch(() => { }); diskSira = Promise.resolve(); await depo.temizle(); saklanan = 0; try { localStorage.removeItem(AD + "-acil"); localStorage.removeItem(AD + "-dolu") } catch { } }
 
-  async function diskten() {
-    const [S, Q, G, B, FB, FQ] = await Promise.all([depo.hepsi("satir"), depo.hepsi("kuyruk"), depo.hepsi("gecmis"), depo.al("kv", "bilgi"), depo.hepsi("fotoBilgi"), depo.hepsi("fotoKuyruk")]);
+  /** Diskte duran, sunucuya gitmemiş kayıt sayısı */
+  const bekleyenSay = o => new Set([...o.Q.map(x => x[1].k), ...(o.acil?.L || []).map(e => e.k)]).size + o.FQ.length;
+  let deneniyor = false;
+  /**
+   * Açılamayan depo sonradan açılırsa ona geçer. Eldeki kayıtlar, geri alma yığını ve bekleyen fotoğraflar yazılır;
+   * depoda eski oturumdan kalan kuyruk varsa o da alınır. Geçiş tek adımdır, arada yazılan kaybolmaz.
+   */
+  async function kaliciDene() {
+    if (!gecici || deneniyor || !uid || !/^(hazir|yukleniyor)$/.test(hal)) return false; deneniyor = true;
+    try {
+      const y = await idbDepo(); if (!y) return false; const n = nesil, B = await y.al("kv", "bilgi"); if ((B && B.uid !== uid) || n !== nesil) { y.kapat(); return false }
+      const L = gecmis.map(g => ["gecmis", g.id, g]); foto.diskListesi(L);
+      if (tamOnbellek) { const disk = await y.hepsi("satir"); for (const [k] of disk) if (!satir.has(k)) L.push(["satir", k, undefined]); for (const k of satir.keys()) L.push(satirKayit(k)); L.push(["kv", "bilgi", { uid, sahip, sonEsitleme, tam: true }]) }
+      await y.yaz(L); const o = await diskten(y); if (n !== nesil) { y.kapat(); return false }
+      if (tamOnbellek) o.S = [...satir.keys()].map(k => [k, satirKayit(k)[2]]); const var_ = new Set(o.G.map(x => x[0])); gecmis.forEach(g => var_.has(g.id) || o.G.push([g.id, g])); o.acil = { uid, L: [...kuyruk.values()] };
+      bellegiBosalt(); depo = y; gecici = diskHata = false; yukle(o); if (tamOnbellek) { bilgiYaz(); halYaz("hazir") }
+      if (hal === "hazir") { canliBaglan(); cek(); gonderPlanla(0) } durumHaber(); return true;
+    } catch (e) { console.warn("corpus2 depo", e); return false } finally { deneniyor = false }
+  }
+
+  async function diskten(depo_ = depo) {
+    const [S, Q, G, B, FB, FQ] = await Promise.all([depo_.hepsi("satir"), depo_.hepsi("kuyruk"), depo_.hepsi("gecmis"), depo_.al("kv", "bilgi"), depo_.hepsi("fotoBilgi"), depo_.hepsi("fotoKuyruk")]);
     let acil = null; try { acil = JSON.parse(localStorage.getItem(AD + "-acil") || "null") } catch { }
     return { S, Q, G, B, FB, FQ, acil };
   }
@@ -395,45 +426,59 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
       if ((r?.v ?? null) !== e.tv || (r?.t ?? null) !== e.tt) if (r || e.tv !== null) yenidenTabanla(e.k);
       if (v) { const y = kuyruk.get(e.k); if (!y) kuyruk.set(e.k, v); else if (y.veri !== null && v.veri !== null) kuyruk.set(e.k, { ...y, giden: null, veri: birlestir(e.coll, e.id, y.taban ?? y.ilk ?? undefined, y.veri, v.veri) }) }
     }
-    for (const k of kuyruk.keys()) L.push(girisKayit(k)); if (L.length || acil) diske(L).then(() => { try { localStorage.removeItem(AD + "-acil") } catch { } });
+    for (const k of kuyruk.keys()) L.push(girisKayit(k)); if (L.length || acil) diske(L).then(acilSil);
     for (const k of new Set([...satir.keys(), ...kuyruk.keys()])) gorunumYenile(k);
   }
+  let silOnay = false; // öğrenci "sil ve gir" dedi
   const oturumBasladi = (id, okunan) => basliyor ||= oturumAc(id, okunan).finally(() => { basliyor = null });
   async function oturumAc(id, okunan) {
-    okunan ||= await diskten(); uid = id;
-    if (okunan.B && okunan.B.uid !== id) { await hepsiniSil(); okunan = null } // başka hesap: eskisinin verisi gösterilmez
+    okunan ||= await diskten(); const sahibi = okunan.B?.uid || okunan.acil?.uid || null;
+    if (sahibi && sahibi !== id) { // başka hesap: eskisinin verisi gösterilmez, gönderilmemiş kaydı varsa sorulmadan silinmez
+      const n = bekleyenSay(okunan); if (n && !silOnay) { saklanan = n; halYaz("giris"); durumHaber(); return hal }
+      await hepsiniSil(); okunan = null;
+    }
+    uid = id; saklanan = 0;
     if (okunan && !satir.size && !kuyruk.size) yukle(okunan);
     if (tamOnbellek) halYaz("hazir"); else { // yarım kalmış ilk indirme tam veri gibi gösterilmez
       halYaz("yukleniyor"); const ok = await cek(); if (!ok && hal === "yukleniyor") { ilkYukle(); return hal } if (hal !== "yukleniyor") return hal; halYaz("hazir");
     }
-    diske([["kv", "bilgi", { uid, sahip, sonEsitleme, tam: tamOnbellek }]]); canliBaglan(); cek(); gonderPlanla(0); return hal;
+    bilgiYaz(); canliBaglan(); cek(); gonderPlanla(0); return hal;
   }
   // İlk açılışta ağ yoksa bağlantı gelene kadar dener
-  function ilkYukle() { const n = nesil; setTimeout(async () => { if (n !== nesil || hal !== "yukleniyor") return; if (await cek()) { if (hal === "yukleniyor") { halYaz("hazir"); canliBaglan(); gonderPlanla(0) } } else ilkYukle() }, 3000) }
+  function ilkYukle() { const n = nesil; setTimeout(async () => { if (n !== nesil || hal !== "yukleniyor") return; if (gecici && await kaliciDene() && hal === "hazir") return; if (await cek()) { if (hal === "yukleniyor") { halYaz("hazir"); canliBaglan(); gonderPlanla(0) } } else ilkYukle() }, 3000) }
 
   /**
    * Açılış. Önbellek varsa ağ beklemeden "hazir" döner.
    * → "hazir" | "yukleniyor" (ilk açılış, ağ bekleniyor) | "giris" | "erisim-yok"
    */
   async function baslat() {
-    depo ||= await idbDepo() || bellekDepo(); bagla(); try { navigator.storage?.persist?.() } catch { }
-    const okuP = diskten(); let id = saklananUid();
+    if (!depo) { depo = await idbDepo(); if (!depo) { depo = bellekDepo(); gecici = true; setTimeout(kaliciDene, 3000) } } bagla(); try { navigator.storage?.persist?.() } catch { }
+    const okuP = diskten().catch(e => { if (!depo.kalici) throw e; console.error("corpus2 disk", e); depo = bellekDepo(); gecici = true; setTimeout(kaliciDene, 3000); return diskten() }); let id = saklananUid();
     if (!id) { try { id = (await oturumGerek()).user.id } catch (h) { if (h.tur === "ag") id = (await okuP).B?.uid || null } }
     sb.auth.onAuthStateChange?.((ev, s) => setTimeout(() => {
       if (ev === "SIGNED_OUT" && hal === "hazir") halYaz("giris");
       else if (s?.user && hal === "giris") oturumBasladi(s.user.id).catch(() => { });
     }, 0));
     const okunan = await okuP;
-    if (!id) { if (okunan.B && !okunan.Q.length && !okunan.FQ.length && !okunan.acil) await hepsiniSil(); halYaz("giris"); return hal }
+    if (!id) { if (okunan.B && !okunan.Q.length && !okunan.FQ.length && !okunan.acil) await hepsiniSil(); else saklanan = bekleyenSay(okunan); halYaz("giris"); return hal }
     return oturumBasladi(id, okunan);
   }
   const girisHata = e => /confirm/i.test(e.message) ? "E-postana gelen onay bağlantısına dokun, sonra giriş yap" : /invalid/i.test(e.message) ? "E-posta ya da şifre yanlış" : /fetch|network|load failed/i.test(e.message) ? "İnternet yok" : "Olmadı: " + e.message;
-  /** → {tamam:true} | {tamam:false, hata:"kısa Türkçe metin"} */
-  async function giris(email, password, { kayit = false } = {}) {
-    const r = await (kayit ? sb.auth.signUp({ email, password }) : sb.auth.signInWithPassword({ email, password }));
+  /**
+   * → {tamam:true} | {tamam:false, hata:"kısa Türkçe metin"}. Cihazda başka hesabın gönderilmemiş kaydı varsa
+   * {tamam:false, baska:true, bekleyen:n}: hiçbir şey silinmez; silmeyi öğrenci seçerse zorla:true ile yeniden çağrılır.
+   */
+  async function giris(email, password, { kayit = false, zorla = false, sure = 16000 } = {}) {
+    silOnay = zorla; try { return await girisIc(email, password, kayit, sure) } finally { silOnay = false }
+  }
+  async function girisIc(email, password, kayit, sure) {
+    let t; const r = await Promise.race([kayit ? sb.auth.signUp({ email, password }) : sb.auth.signInWithPassword({ email, password }), new Promise(ok => { t = setTimeout(ok, sure, { yavas: true }) })]).finally(() => clearTimeout(t));
+    if (r.yavas) return { tamam: false, hata: "Bağlantı yavaş. Tekrar dene." };
     if (r.error) return { tamam: false, hata: girisHata(r.error) };
     if (!r.data?.session) return { tamam: false, hata: "E-postana gelen onay bağlantısına dokun, sonra giriş yap" };
-    await oturumBasladi(r.data.session.user.id); return hal === "erisim-yok" ? { tamam: false, hata: "Bu hesabın CORPUS verisine erişimi yok" } : { tamam: true };
+    await oturumBasladi(r.data.session.user.id);
+    if (hal === "giris" && saklanan) { const n = saklanan; await Promise.race([Promise.resolve(sb.auth.signOut({ scope: "local" })).catch(() => { }), bekle(4000)]); return { tamam: false, baska: true, bekleyen: n, hata: "Önceki hesabın kaydı bekliyor." } }
+    return hal === "erisim-yok" ? { tamam: false, hata: "Bu hesabın CORPUS verisine erişimi yok" } : { tamam: true };
   }
   /** Çıkış: önce bekleyenleri gönderir. Gidemeyen varsa {tamam:false,bekleyen}; zorla:true ile yine de çıkar. Yerel veri silinir. */
   async function cikis({ zorla = false } = {}) {
@@ -495,6 +540,8 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
           durumHaber();
         }
       },
+      /** Depo sonradan açılınca: gönderilmemiş fotoğraflar */
+      diskListesi(L) { for (const [id, g] of kuyrukF) { const o = bekleyenBayt.get(id); if (o) L.push(["foto", id, o], ["fotoBilgi", id, bilgi.get(id)], ["fotoKuyruk", id, g]) } },
       yukle(FB, FQ) { for (const [k, b] of FB) { bilgi.set(k, b); toplam += b.boyut } for (const [k, g] of FQ) kuyrukF.set(k, g) },
       bosalt() { url.forEach(u => URL.revokeObjectURL(u)); url.clear(); bilgi.clear(); kuyrukF.clear(); bekleyenBayt.clear(); ucan.clear(); toplam = 0 },
     };
@@ -510,7 +557,7 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
     async esitle() { if (hal !== "hazir") return false; denemeNo = 0; if (!canli) canliBaglan(); const [a, b] = await Promise.all([gonder(), cek()]); return a && b },
     foto: { url: foto.url, al: foto.al, json: foto.json, koy: foto.koy, ekle: foto.ekle, vazgec: foto.vazgec },
     /** Test ve kapanış için: ağ ve zamanlayıcıları durdurur, yerel veriye dokunmaz. */
-    async kapat() { await diskSira.catch(() => { }); nesil++; clearTimeout(gonderT); clearTimeout(kanalT); clearTimeout(uyanT); if (kanal) sb.removeChannel(kanal); hal = "kapali" },
+    async kapat() { await diskSira.catch(() => { }); nesil++; clearTimeout(gonderT); clearTimeout(kanalT); clearTimeout(uyanT); clearTimeout(cekT); if (kanal) sb.removeChannel(kanal); hal = "kapali" },
   };
 }
 

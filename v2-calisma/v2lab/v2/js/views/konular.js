@@ -3,7 +3,7 @@
 // Haritadaki her iş burada da vardır: altıgene dokun = "Test çözdüm". VoiceOver'ın haritaya giden yolu bu listedir.
 import { html, ham, simge, dn, satir, bolmeli, cipler, bos, altigen, altigenSira, bildir, sayfaAc, sayac, menuAc, paylas, geriOgesi, tumuSatiri, katla, $, $$ } from "../ui.js";
 import { db, exams as kayitlar, cfg, defter, seans, adres, git, ekran, yerel, bugun, sakla, v2, v2Yaz } from "../ortak.js";
-import { SABLON, KONU_DURUM, KONU_DURUM_ACIKLAMA, HATA_KODU, konuYaz, fetihAdet, fetihOzeti, fetihRaporu, testSayisi, testEkle, testSil, yanlisRef, yanlisYeri, deftereTasi, seri, tarihUzun, yuzde, bugun as gunYap } from "../core.js";
+import { SABLON, KONU_DURUM, KONU_DURUM_ACIKLAMA, HATA_KODU, konuYaz, fetihAdet, fetihOzeti, fetihRaporu, testSayisi, testEkle, testSil, yanlisRef, yanlisYeri, deftereTasi, seri, tarihUzun, kisaAdi, yuzde, bugun as gunYap } from "../core.js";
 import { konuDenemeleri, kaybinYarisi, testBasarisi, gunFarki, SONRAKI_ADIM, saglamGunleri } from "../motor.js"; import { aktif, ayirRef } from "../oturum.js";
 
 export const fetihBas = secili => bolmeli({ secenekler: [["harita", "Harita"], ["konular", "Konular"]], secili, etiket: "Görünüm", href: v => adres("fetih", v) });
@@ -21,7 +21,7 @@ const gunlu = x => { const d = gunu(x.date); return d === (x.date ?? "") ? x : {
 /** Bu ekranın okuduğu denemeler: günler tek biçimde. Yazarken belge kimliğiyle yeniden alınır, kayda dokunulmaz. */
 const duzgun = sakla(E => E.map(gunlu)), exams = () => duzgun(kayitlar());
 const kapsam = e => e.kind === "AYT" ? "AYT" : "TYT", kisalt = (s, n = 32) => s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
-const denemeAdi = e => `${e.kind === "BRANS" ? seri(cfg(), e.series)?.label || "Branş" : e.kind} ${e.name || ""}`.trim();
+const denemeAdi = e => `${e.kind === "BRANS" ? seri(cfg(), e.series)?.label || "Branş" : e.kind} ${kisaAdi(e)}`.trim();
 const turYol = e => e.kind === "BRANS" ? "brans" : kapsam(e).toLowerCase(), topla = (L, f) => L.reduce((a, x) => a + f(x), 0);
 
 /**
@@ -55,7 +55,7 @@ const hexSay = H => ({ on: H.filter(h => h.on && !h.disi).length, acik: H.filter
 const acikYer = g => { const r = g.rows.find(r => !r.neden && testSayisi(r.m) < r.a); return r && yanlisRef(r.e, r.i) };
 /** Test sonuçları: girilmiş testler ve bu konunun oturumları. Yanlışı yazılmamış sonuç orana girmez, altıgen oturumu zaten test olarak yazılıdır. */
 const yazili = x => x != null && x !== "", testleri = g => g.rows.flatMap(r => r.m.testler || []);
-const basari = g => testBasarisi([...testleri(g), ...g.seanslar.filter(s => !s.ref && s.soru).map(s => ({ d: Math.max(0, s.soru - (+s.y || 0) - (+s.b || 0)), y: s.y, b: s.b }))].filter(t => yazili(t.d) && yazili(t.y)));
+const basari = g => testBasarisi([...testleri(g), ...g.seanslar.filter(s => !s.ref && s.soru && s.tur !== "karisik").map(s => ({ d: Math.max(0, s.soru - (+s.y || 0) - (+s.b || 0)), y: s.y, b: s.b }))].filter(t => yazili(t.d) && yazili(t.y)));
 /** Konu bilinmiyor mu? Durum yoksa kayıtların çoğu "BİLİNMEYEN KONU" ise evet (öneri motoruyla aynı). */
 const calisilacak = g => g.t?.s ? ["Bilmiyorum", "Çalışıyorum"].includes(g.t.s) : g.u > g.tot / 2;
 const onceki = d => { const n = gunFarki(d, bugun()); return n <= 0 ? "bugün" : n === 1 ? "dün" : n + " gün önce" };
@@ -116,9 +116,9 @@ function kodlar(g, birincil) {
   const S = !yeter ? [] : HATA_KODU.map(([k, ad]) => [k, ad, topla(g.rows, r => r.m.hk === k ? r.a : 0)]).filter(x => x[2]).sort((a, b) => b[2] - a[2] || sonKod(a[0]) - sonKod(b[0])), bosRow = g.rows.find(r => !KOD[r.m.hk] && r.m.img) || g.rows.find(r => !KOD[r.m.hk]);
   const a = S.length && SONRAKI_ADIM[S[0][0]]; let adim = "";
   if (a) {
-    const T = a.is === "defter" ? tasinacak(g, S[0][0]) : [], ic = (ad, ok) => html`<span class="st-o"><small>${S[0][1]} için sonraki adım</small><b>${ad}</b>${ad === a.metin ? "" : html`<small>${a.metin}</small>`}</span>${ok ? simge("ileri", "ok") : ""}`, tur = a.is === "basla-konu" ? "konu" : "soru";
+    const T = a.is === "defter" ? tasinacak(g, S[0][0]) : [], ic = (ad, ok) => html`<span class="st-o"><small>${S[0][1]} için sonraki adım</small><b>${ad}</b>${ad === a.metin ? "" : html`<small>${a.metin}</small>`}</span>${ok ? simge("ileri", "ok") : ""}`, tur = a.tur || "soru";
     if (a.is === "defter") adim = T.length ? html`<button type="button" class="st" data-is="defterAl" data-konu="${g.k}" data-kod="${S[0][0]}">${ic(`${T.length} soruyu deftere al`, true)}</button>` : html`<div class="st">${ic(a.metin)}</div>`;
-    else adim = aktif() || birincil.tur === tur ? html`<div class="st">${ic(a.ad)}</div>` : html`<button type="button" class="st" ${oturumVeri(g, tur, a.dk)}>${ic(`${a.ad}, ${a.dk} dk`, true)}</button>`; // aynı türü baştaki düğme başlatır, ikinci başlat yok
+    else adim = aktif() || birincil.tur === tur ? html`<div class="st">${ic(a.ad)}</div>` : html`<button type="button" class="st" ${oturumVeri(g, tur, a.dk)}>${ic(`${a.dk} dk ${a.ad.toLocaleLowerCase("tr")}`, true)}</button>`; // aynı türü baştaki düğme başlatır, ikinci başlat yok
   }
   return html`<h2 class="gb" data-k="k-b">Neden kaçtı?</h2><ul class="gl" data-k="k" ${dn(g.ders)}>${S.map(([k, ad, n]) => html`<li data-k="kod-${k}"><div class="st kn-kod"><b>${ad}</b><span class="kn-pay" aria-hidden="true"><i style="width:${n / g.tot * 100}%"></i></span><b class="num">${n}</b></div></li>`)}${bosRow ? satir({ k: "kodsuz", git: adres("denemeler", turYol(bosRow.e), bosRow.e.id, bosRow.i), ad: yeter ? "Kodsuz" : `${kodlu} / ${g.tot} kodlu`, alt: "Kodsuz ilk soruyu aç", son: yeter ? kodsuz : null }) : ""}</ul>${adim ? html`<div class="gl kn-adim" data-k="adim">${adim}</div>` : ""}`;
 }
@@ -130,7 +130,7 @@ function calismalar(g) {
   const L = [...g.rows.flatMap(r => (r.m.testler || []).map((t, i) => ({ date: gunu(t?.date), t: t || {}, r, i }))), ...g.seanslar.filter(s => !s.ref).map(s => ({ date: s.date, s }))].sort((a, b) => b.date.localeCompare(a.date)); if (!L.length) return "";
   const G = uzun.has("c" + g.k) ? L : L.slice(0, 5);
   return html`<h2 class="gb" data-k="c-b">Çalışmalar</h2><ul class="gl" data-k="c">${G.map((x, i) => x.t ? satir({ k: "t" + yanlisRef(x.r.e, x.r.i) + x.i, is: "testAc", id: yanlisRef(x.r.e, x.r.i) + "|" + x.i, on: html`<span ${dn(g.ders)}>${altigen("fethedildi")}</span>`, ad: x.date ? tarihUzun(x.date) : "Tarihsiz test", alt: dyb(x.t) || "Sonuç yazılmadı", sonAlt: ekran.g >= 700 ? kisalt(denemeAdi(x.r.e), 28) : "", ok: true, etiket: `Test, ${x.date ? tarihUzun(x.date) : "tarihsiz"}, ${dyb(x.t) || "sonuç yazılmadı"}` })
-    : satir({ k: "s" + (x.s.id || i), on: html`<span class="kn-saat">${simge("saat")}</span>`, ad: tarihUzun(x.date), alt: [`${x.s.dk || 0} dk`, x.s.soru && x.s.soru + " soru", x.s.y && x.s.y + " yanlış", x.s.b && x.s.b + " boş"].filter(Boolean).join(", ") }))}${dahasi("c" + g.k, L.length, G.length)}</ul>`;
+    : satir({ k: "s" + (x.s.id || i), on: html`<span class="kn-saat">${simge("saat")}</span>`, ad: tarihUzun(x.date), alt: [`${x.s.dk || 0} dk`, x.s.tur === "karisik" && "karışık", x.s.soru && x.s.soru + " soru", x.s.y && x.s.y + " yanlış", x.s.b && x.s.b + " boş"].filter(Boolean).join(", ") }))}${dahasi("c" + g.k, L.length, G.length)}</ul>`;
 }
 const uzun = new Set(), dahasi = (k, n, g) => n > g ? tumuSatiri({ is: "uzat", v: k, n }) : "";
 

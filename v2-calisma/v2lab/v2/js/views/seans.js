@@ -104,9 +104,10 @@ function alanlar(s) { if (refSoru(s)) return ["d", "y", "b"]; if (s.tur === "ana
 const ETIKET = { soru: "Soru", d: "Doğru", y: "Yanlış", b: "Boş", dk: "Dakika" }, BESLI = ["soru", "dk"];
 const DURUMLAR = KONU_DURUM.slice(0, 4);
 
-export function oturumBitir() {
-  const s = oku(); if (!s) return; const gecen = O.sayilar(s).gecen;
-  const cik = () => { if (buradayim()) git(donus(s), { yerine: true }) }, geriAc = () => O.aktif() ? false : (O.geriKoy(s), true);
+/** yarim: başka cihazdaki oturumun geride bıraktığı oturumun kimliği (Bugün > Bekleyenler). Verilmezse süren oturum. */
+export function oturumBitir({ yarim } = {}) {
+  const y = yarim && O.yarimlar().find(x => x.id === yarim), s = yarim ? y && { ...y, ders: y.ders || "", konu: y.konu || "", ref: y.ref || "", hedefDk: +y.hedefDk || O.VARSAYILAN_DK } : oku(); if (!s) return; const gecen = O.sayilar(s).gecen;
+  const cik = () => { if (buradayim()) git(donus(s), { yerine: true }) }, geriAc = () => !s.yarim && O.aktif() ? false : (O.geriKoy(s), true);
   if (gecen < 1) { O.vazgec(); cik(); bildir("1 dakikadan kısa. Yazılmadı.", { geri: geriAc }); return }
   const U = uzun(s), A = alanlar(s), [ad, ek] = adlar(s), konulu = s.tur === "konu" && s.konu.split("|").length > 2, eskiDurum = () => (cfg().topics || {})[s.konu]?.s || "";
   const top = d => (d.y || 0) + (d.b || 0);
@@ -131,7 +132,7 @@ export function oturumBitir() {
     isler: {
       eksi: (el, e, z) => adim(z, el.dataset.ad, -1), artir: (el, e, z) => adim(z, el.dataset.ad, 1), oneri: (el, e, z) => koy(z, el.dataset.ad, +el.dataset.v),
       durum: (el, e, z) => { z.d.durum = z.d.durum === el.dataset.v ? null : el.dataset.v },
-      diger: (el, e, z) => { menuAc(el, [{ ad: "Oturumdan vazgeç", simge: "sil", is: () => { z.kapat(); if (O.aktif()?.id === s.id) O.vazgec(); cik(); bildir(`${kisa(ad)} yazılmadı`, { geri: geriAc }) } }]) },
+      diger: (el, e, z) => { menuAc(el, [{ ad: "Oturumdan vazgeç", simge: "sil", is: () => { z.kapat(); O.vazgec(s); cik(); bildir(`${kisa(ad)} yazılmadı`, { geri: geriAc }) } }]) },
     },
     girdi: { sayi: (v, el, e, z) => { const t = v.replace(/\D/g, ""); if (t !== v) el.value = t; z.d[el.dataset.ad] = t === "" ? null : +t; if (el.dataset.ad === "dk") z.d.dkEl = true } },
     sonra: (el, z) => { if (el._hazir) return; el._hazir = true;
@@ -144,13 +145,12 @@ export function oturumBitir() {
   if (S.taslakti && !S.d.dkEl && !U && S.d.dk !== gecen) { S.d.dk = gecen; S.ciz() }
 
   function yaz(d) {
-    const simdi = O.aktif(); if (seans().some(g => g.list?.some(x => x.id === s.id))) { if (simdi?.id === s.id) O.vazgec(); cik(); bildir("Bu oturum başka cihazda kaydedilmiş."); return }
+    if (seans().some(g => g.list?.some(x => x.id === s.id))) { O.vazgec(s); cik(); bildir("Bu oturum başka cihazda kaydedilmiş."); return }
     const m = refSoru(s), sonuc = d.d != null, n = { dk: d.dk, soru: A.includes("d") ? (sonuc ? d.d + top(d) : null) : A.length ? d.soru : null, y: A.includes("y") ? d.y : null, b: A.includes("b") ? d.b : null };
     if (n.soru === 0) n.y = n.b = null; const durum = konulu && d.durum && d.durum !== eskiDurum() ? d.durum : ""; if (durum) n.konuDurum = durum;
     const once = fetihOzeti(exams(), cfg(), bugun()).t; let g;
     try { g = O.bitir(m ? s : { ...s, ref: "" }, n).geri }
     catch (e) { console.error(e); bildir("Kaydedilemedi.", { eylem: ["Tekrar dene", () => { if (yaz(d) !== false) S.kapat() }] }); return false }
-    if (simdi && simdi.id !== s.id) O.geriKoy(simdi); // bu arada başka oturum başladıysa o sürer
     const fark = durum ? fetihOzeti(exams(), cfg(), bugun()).t - once : 0, K = kisa(ad);
     const metin = `${K} ${m ? "fethedildi" : "kaydedildi"}${fark ? `. ${Math.abs(fark)} altıgen ${fark > 0 ? "açıldı" : "haritadan çıktı"}.` : ""}`;
     const eylem = s.ders === "Deneme" ? ["Denemeyi gir", () => girisAc({})] : s.tur === "brans" ? ["Denemeyi gir", () => bransGir(s.ders)] : null;

@@ -1,5 +1,5 @@
 // CORPUS 2 — öneri ve düzey hesapları. Saf modül. [koç] işaretli sayılar koçluk yargısıdır, ölçüm değildir.
-import { SABLON, denemeNet, genel, net, gunEkle } from "./core.js";
+import { SABLON, denemeNet, genel, net, gunEkle, fetihAdet, testSayisi, yanlisRef } from "./core.js";
 
 export const SABIT = {
   yariOmur: 45, tarihsizYas: 90, puan: { TYT: 1, AYT: 2.2 },                                   // [koç]
@@ -11,14 +11,14 @@ export const SABIT = {
 export const SAGLAM_GUN = 7;
 /** Sağlam sayılan işaretlerin günleri: testten en az 7 gün sonra ve konunun son kaçtığı günden beri. İki ayrı gün = sağlam. Eskiler silinmez, sayılmaz. */
 export const saglamGunleri = (m, test, sonKayip = "") => { const ac = test?.date ? gunEkle(test.date, SAGLAM_GUN) : ""; return [...new Set((m.saglam || []).map(x => x?.date).filter(Boolean))].filter(d => d >= ac && d >= sonKayip).sort() };
-/** Hata kodunun sonraki adımı (arastirma Kural 5). is: basla-konu | basla-test | defter */
+/** Hata kodunun sonraki adımı (arastirma Kural 5). is: basla-konu | basla-test | defter. tur: oturumun türü; karışık set konunun kendi testi sayılmaz */
 export const SONRAKI_ADIM = {
-  K: { ad: "Konuyu çalış", is: "basla-konu", dk: 40, metin: "Önce 1-2 çözümlü örnek, sonra 3-5 benzer soru." },
-  Y: { ad: "Karışık test çöz", is: "basla-test", dk: 20, metin: "Doğru çözümü kendi yolunla kıyasla." },
+  K: { ad: "Konu çalış", is: "basla-konu", tur: "konu", dk: 40, metin: "Önce 1-2 çözümlü örnek, sonra 3-5 benzer soru." },
+  Y: { ad: "Karışık test çöz", is: "basla-test", tur: "karisik", dk: 20, metin: "Doğru çözümü kendi yolunla kıyasla." },
   İ: { ad: "Deftere al", is: "defter", metin: "Aynı soruyu yardımsız yeniden çöz." },
   O: { ad: "Deftere al", is: "defter", metin: "Yeniden çöz, istenenin altını çiz." },
-  Z: { ad: "Süreli test çöz", is: "basla-test", dk: 15, metin: "Kısa set, süreyi tut." },
-  "": { ad: "Test çöz", is: "basla-test", dk: 20, metin: "" },
+  Z: { ad: "Süreli test çöz", is: "basla-test", tur: "soru", dk: 15, metin: "Kısa set, süreyi tut." },
+  "": { ad: "Test çöz", is: "basla-test", tur: "soru", dk: 20, metin: "" },
 };
 
 const gunFarki = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
@@ -59,6 +59,8 @@ export function konuPuanlari({ exams, cfg = {}, defter = [], log = [], seans = [
       x.forEach(z => { if (z.date > t.sonTest) t.sonTest = z.date });
     }
   }
+  // Konunun süreli test oturumu da testtir; karışık set değildir
+  seans.forEach(d => (d.list || []).forEach(s => { const t = s.konu && +s.soru > 0 && s.tur !== "karisik" && K.get(s.konu); if (t && d.date > t.sonTest) t.sonTest = d.date }));
   for (const t of K.values()) t.son = t.sonTest;
   const bak = (k, g) => { const t = K.get(k); if (t && g > t.son) t.son = g };
   defter.forEach(q => (q.reviews || []).forEach(r => bak(`${q.sinav}|${q.ders}|${q.grup}`, r.date)));
@@ -77,12 +79,16 @@ export function konuPuanlari({ exams, cfg = {}, defter = [], log = [], seans = [
   }
   return son.sort((a, b) => b.puan - a.puan || a.k.localeCompare(b.k, "tr"));
 }
-/** Önerinin tek satır gerekçesi */
+/** Konunun haritadaki ilk açık altıgeni, en yeni denemeden: "eid|mi" ya da "" */
+export function acikAltigen(exams, cfg, { sc, ders, grup }) {
+  const E = exams.filter(e => e.date && e.date >= (cfg.fetihStart || "") && (e.kind === "AYT" ? "AYT" : "TYT") === sc).sort((a, b) => b.date.localeCompare(a.date));
+  for (const e of E) { const i = e.mistakes.findIndex(m => m.ders === ders && (m.grup || m.konu) === grup && testSayisi(m) < fetihAdet(m, e, cfg)); if (i >= 0) return yanlisRef(e, i) } return "";
+}
+/** Önerinin tek satır gerekçesi: yalnız kayıttan okunan sayı, yargı yok */
 export function neden(t) {
   if (t.cikan && t.cikan[0] >= 2) return `Son ${t.cikan[1]} denemenin ${t.cikan[0]}'${ek(t.cikan[0])} kaçtı`;
-  if (t.sonGun >= 14) return `${t.sonGun} gündür bakmadın`;
-  if (t.durum === "Biliyorum") return "Biliyorsun ama kaçırıyorsun";
-  return t.sonTest ? `${t.adet} kayıp` : `${t.adet} kayıp, hiç test yok`;
+  if (t.sonTestGun >= 14) return `Son test ${t.sonTestGun} gün önce`;
+  return t.sonTest ? `${t.adet} kayıp` : `${t.adet} kayıp, test kaydı yok`;
 }
 const ek = n => ({ 1: "inde", 2: "sinde", 3: "ünde", 4: "ünde" })[n] || "inde";
 /** En çok iki konu önerisi: {test, konu}. enerji ≤ 2 ise yalnız test. Dersler farklı, mümkünse biri TYT biri AYT. */
@@ -107,10 +113,12 @@ export function gidis(exams, tur, bugun) {
 }
 /** Bir dersin net hata payı; iki deneme arası bunun altı "normal" (1,8 × SEM) */
 export function dersOynamasi({ d, y, soru }) { const k = +soru || 0; if (k < 2) return Infinity; const D = +d || 0, Y = +y || 0; return 1.8 * Math.sqrt(Math.max(0, k / (k - 1) * k * ((D + Y / 16) / k - ((D - Y / 4) / k) ** 2))) }
+/** Son denemenin ve öncekilerin hata payından büyük olanı: hepsi doğru bir sonuç tek başına "payı 0" demek değildir */
+const pay = (s, once) => { const L = once.filter(z => z.d != null && z.y != null), o = k => L.reduce((a, z) => a + (+z[k] || 0), 0) / L.length; return Math.max(dersOynamasi(s), L.length ? dersOynamasi({ d: o("d"), y: o("y"), soru: s.soru }) : 0) };
 /** Bir dersin son 5'teki düz ortalaması ve farkın sözü: {ders,net,soru,ort,fark,gercek:bool} */
 export function dersGidisi(exams, tur, e) {
   const once = genel(exams, tur).filter(x => x.id !== e.id && (x.date || "") <= (e.date || "9")).slice(-5);
-  return e.scores.map(s => { const v = once.map(x => x.scores.find(z => z.ders === s.ders)).filter(Boolean).map(z => net(z.d, z.y)), n = net(s.d, s.y), o = v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; return { ders: s.ders, soru: +s.soru || 0, net: n, ort: o, fark: o == null ? null : n - o, gercek: o != null && Math.abs(n - o) > dersOynamasi(s) } });
+  return e.scores.map(s => { const V = once.map(x => x.scores.find(z => z.ders === s.ders)).filter(Boolean), v = V.map(z => net(z.d, z.y)), n = net(s.d, s.y), o = v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; return { ders: s.ders, soru: +s.soru || 0, net: n, ort: o, fark: o == null ? null : n - o, gercek: o != null && Math.abs(n - o) > pay(s, V) } });
 }
 /** Konu başarısı yalnız test sonuçlarından: {d,s,etiket:"Veri az"|"Ön işaret"|"",oran|null} — arastirma Kural 9 */
 export function testBasarisi(testler) { let d = 0, s = 0; for (const t of testler) if (t.d != null && t.y != null) { d += +t.d || 0; s += (+t.d || 0) + (+t.y || 0) + (+t.b || 0) } return { d, s, etiket: s < 10 ? "Veri az" : s < 20 ? "Ön işaret" : "", oran: s >= 10 ? d / s : null } }

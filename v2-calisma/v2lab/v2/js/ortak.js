@@ -31,8 +31,10 @@ export const yerel = {
 export const yolOku = (h = location.hash) => h.replace(/^#\/?/, "").split("/").filter(Boolean).map(x => { try { return decodeURIComponent(x) } catch { return x } });
 /** adres("denemeler","tyt",id) → "#/denemeler/tyt/<kodlanmış id>" */
 export const adres = (...p) => "#/" + p.filter(x => x != null && x !== "").map(x => encodeURIComponent(x)).join("/");
+/** Uygulamanın kendi gittiği son adres. Adres başka türlü değiştiyse (Geri hareketi) app.js açık sayfaya sorar. */
+export let gidilen = "";
 /** Gider. yerine:true geçmişe yeni giriş eklemez (seçim, süzgeç değişimi). */
-export function git(h, { yerine = false } = {}) { if (h === location.hash) return yenile(); if (yerine) { history.replaceState(null, "", h); yenile() } else location.hash = h }
+export function git(h, { yerine = false } = {}) { if (h === location.hash) return yenile(); gidilen = h; if (yerine) { history.replaceState(null, "", h); yenile() } else location.hash = h }
 
 /* ---------- yeniden çizim: app.js bağlar ---------- */
 let _ciz = () => { }, _bekle = false;

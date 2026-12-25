@@ -3,7 +3,7 @@
 // Dışa açılan: kodla({id?}) kod sırası (id yoksa bütün bekleyenler) · seriDuzenle({id?}) branş serisi formu.
 import { html, ham, dn, simge, satir, bolmeli, cipler, bos, bildir, menuAc, geriOgesi, sayfaAc, acikSayfa, netGrafik, sutunGrafik, netCubugu, soruSeridi, altigenSira, konuAdi, katla, paylas, $ } from "../ui.js";
 import { db, exams, cfg, v2, adres, bugun, ekran, git, sakla, yerel } from "../ortak.js";
-import { SABLON, HATA_KODU, HATA_KODU_ACIKLAMA, KONU_DURUM, genel, bransi, net, denemeNet, denemeToplam, denemeYB, denemeEksik, sayi2, tarihUzun, tarihKisa, uyarilar, eksikNolar, karsilastir, kodListesi, kodVer, yanlisYeri, konuAnahtari, konuYaz, deftereTasi, fetihAdet, fetihOzeti, testSayisi, kimlik, gunEkle } from "../core.js";
+import { SABLON, HATA_KODU, HATA_KODU_ACIKLAMA, KONU_DURUM, genel, bransi, net, denemeNet, denemeToplam, denemeYB, denemeEksik, sayi2, tarihUzun, tarihKisa, uyarilar, eksikNolar, karsilastir, kodListesi, kodVer, yanlisYeri, konuAnahtari, konuYaz, deftereTasi, kisaAdi, fetihAdet, fetihOzeti, testSayisi, kimlik, gunEkle } from "../core.js";
 import { gidis, dersGidisi, dersOynamasi, farkSinifi, FARK_SOZU, SONRAKI_ADIM } from "../motor.js";
 import { sonrakiGun } from "../tekrar.js";
 import { aktif } from "../oturum.js";
@@ -14,7 +14,7 @@ const KOD_AD = Object.fromEntries(HATA_KODU);
 /* ================= küçük yardımcılar ================= */
 const gecerliGun = d => /^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(d || "");
 const kap = e => e.kind === "AYT" ? "AYT" : "TYT", tane = m => +m.adet || 1, kucuk = s => (s || "").toLocaleLowerCase("tr");
-const adi = e => e.name || (e.no ? e.no + ". Deneme" : "Adsız deneme"), tamAd = e => e.kind === "BRANS" ? [(cfg().series || []).find(s => s.id === e.series)?.label || e.series, adi(e)].filter(Boolean).join(" ") : kucuk(adi(e)).startsWith(kucuk(e.kind)) ? adi(e) : `${e.kind} ${adi(e)}`; // "TYT 4. Deneme" adına ikinci TYT eklenmez
+const adi = e => kisaAdi(e) || "Adsız deneme", tamAd = e => e.kind === "BRANS" ? [(cfg().series || []).find(s => s.id === e.series)?.label || e.series, adi(e)].filter(Boolean).join(" ") : kucuk(adi(e)).startsWith(kucuk(e.kind)) ? adi(e) : `${e.kind} ${adi(e)}`; // "TYT 4. Deneme" adına ikinci TYT eklenmez
 const gun = d => !gecerliGun(d) ? "Tarih yok" : d.slice(0, 4) === bugun().slice(0, 4) ? tarihUzun(d) : tarihKisa(d);
 /** Girilmemiş, atlanan numaradan Full sayılmış branş: ortalamaya ve kıyasa girmez */
 const sayilmis = e => !!e.full && !gecerliGun(e.date);
@@ -188,12 +188,12 @@ function soru(e, mi, m) {
   const d = konuD(e, m), adim = SONRAKI_ADIM[m.hk || (d === "Bilmiyorum" ? "K" : "")] || SONRAKI_ADIM[""], sc = kap(e), tamKonu = m.ders && m.grup, fn = fetihAdet(m, e, cfg()), haritada = fn > 0 && e.date && e.date >= (cfg().fetihStart || ""), kart = m.defter ? db.al("defter", m.defter) : null, kartGun = kart && sonrakiGun(kart, v2().sinav.TYT), deftereAdim = adim.is === "defter";
   const ds = html`data-id="${e.id}" data-mi="${mi}"`;
   // Sonraki adım: koddan gelir. Oturum sürerken başlatma düğmesi yoktur.
-  const dugme = deftereAdim ? kart ? "" : html`<button type="button" class="d ders" data-is="deftere" ${ds}>Deftere taşı</button>` : aktif() || !m.ders ? "" : html`<button type="button" class="d ders" data-is="oturum-ac" data-ders="${oturumDersi(e, m)}" data-sc="${sc}" data-konu="${tamKonu ? konuK(e, m) : ""}" data-tur="${adim.is === "basla-konu" ? "konu" : "soru"}" data-dk="${adim.dk}">${simge("oynat")}${adim.ad}, ${adim.dk} dk</button>`;
+  const dugme = deftereAdim ? kart ? "" : html`<button type="button" class="d ders" data-is="deftere" ${ds}>Deftere taşı</button>` : aktif() || !m.ders ? "" : html`<button type="button" class="d ders" data-is="oturum-ac" data-ders="${oturumDersi(e, m)}" data-sc="${sc}" data-konu="${tamKonu ? konuK(e, m) : ""}" data-tur="${adim.tur}" data-dk="${adim.dk}">${simge("oynat")}${adim.dk} dk ${adim.ad.toLocaleLowerCase("tr")}</button>`;
   const metin = deftereAdim && kart ? "Soru defterde. Yardımsız yeniden çöz." : adim.metin;
   const satirS = [
     tamKonu && satir({ k: "konu", git: adres("fetih", "konular", konuK(e, m)), ad: "Konuya git", alt: m.konu && m.konu !== m.grup ? m.konu : "", on: html`<span class="dn-i"><i class="rk"></i></span>` }),
     !tamKonu && m.ders && satir({ k: "konu-gir", is: "konu-gir", id: e.id, ad: "Konuyu gir", on: html`<span class="dn-i">${simge("kalem")}</span>` }),
-    haritada && satir({ k: "fetih", git: adres("fetih", "harita", `${e.id}|${mi}|0`), ad: "Fetihte gör", alt: testSayisi(m) >= fn ? "Fethedildi" : fn > 1 ? `${testSayisi(m)} / ${fn} fethedildi` : "Açık", on: html`<span class="dn-i">${altigenSira([{ on: testSayisi(m) >= fn }])}</span>` }),
+    haritada && satir({ k: "fetih", git: adres("fetih", "harita", `${e.id}|${mi}|0`), ad: "Haritada gör", alt: testSayisi(m) >= fn ? "Fethedildi" : fn > 1 ? `${testSayisi(m)} / ${fn} fethedildi` : "Açık", on: html`<span class="dn-i">${altigenSira([{ on: testSayisi(m) >= fn }])}</span>` }),
     kart ? satir({ k: "defter", git: adres("defter", m.defter), ad: "Defterde", alt: kartGun ? `Tekrar: ${kartGun <= bugun() ? "bugün" : kartGun === gunEkle(bugun(), 1) ? "yarın" : tarihUzun(kartGun)}` : kart.done ? "Bitti" : "", on: html`<span class="dn-i">${simge("defter")}</span>` }) : !deftereAdim && satir({ k: "deftere", is: "deftere", id: e.id, ad: "Deftere taşı", on: html`<span class="dn-i">${simge("defter")}</span>` }),
   ].filter(Boolean);
   return { baslik: konuAdi(m), alt: html`<span class="dn-so" ${dn(m.ders)}><i class="rk"></i>${[m.ders, m.soruNo && m.soruNo + ". soru", m.durum || "Yanlış", tane(m) > 1 && tane(m) + " soru"].filter(Boolean).join(" · ")}</span>`,
