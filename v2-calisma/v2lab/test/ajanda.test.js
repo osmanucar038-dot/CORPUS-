@@ -34,3 +34,8 @@ test("sonuç güvenli: geçersiz tarih, başlıksız satır, tekrar gün, tek g�
   assert.equal(gunMetni(r[0]), "45 Ayt Fizik\n7 saat"); assert.deepEqual(ajandaOku(gunBasligi("2025-03-04") + "\n1 geo", { bugun: BUGUN }).gunler[0].date, "2025-03-04");
   const k = gunKaydi(r[0], { enerji: 4, min: 1 }); assert.equal(k.enerji, 4); assert.equal(k.min, 420);
 });
+
+test("1b · satırlarda geçmeyen not gün düzenlenince kalır; satırdan silinen not gider", async () => { const { gunYap } = await import("../v2/js/views/ajanda-satir.js");
+  const k = { date: "2026-10-01", lines: ["20 geo", "1 Saat 0 Dakika"], items: [], min: 60, note: "Offday", off: true };
+  assert.equal(gunYap("2026-10-01", ["20 geo", "12 Tyt Mat", "1 Saat 0 Dakika"], k).note, "Offday"); const n = gunYap("2026-10-01", ["20 geo", "Bugün hastaydım"], undefined); assert.equal(gunYap("2026-10-01", ["20 geo"], n).note, "");
+});

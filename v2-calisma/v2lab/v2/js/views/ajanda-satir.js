@@ -50,7 +50,9 @@ export const toplamYaz = t => { if (t.ham) return t.ham; const m = toplamDk(t); 
 export { kayitSatirlari };
 export const yaziliMi = k => !!k && (kayitSatirlari(k).length > 0 || !!k.off);
 /** Günü satırlardan kurar; enerji ve tanınmayan alanlar kalır. Başlıkta "(offday)" yazan günün boşluğu da kalır. */
-export function gunYap(gun, satirlar, eski) { const g = gunKur(gun, satirlar); if (eski && !eski.lines?.length) { // satırı olmayan kaydın satıra dökülemeyen notu ve video dakikası kaybolmaz
+export function gunYap(gun, satirlar, eski) { const g = gunKur(gun, satirlar); if (eski?.lines?.length) { // satırlarda geçmeyen not (eski kayıt) düzenlemeyle silinmez
+    const T = new Set(String(gunKur(gun, eski.lines).note || "").split(" · ")), n = String(eski.note || "").split(" · ").filter(x => x && !T.has(x)); if (n.length) g.note = [g.note, ...n].filter(Boolean).join(" · ");
+  } else if (eski) { // satırı olmayan kaydın satıra dökülemeyen notu ve video dakikası kaybolmaz
     const n = String(eski.note || "").split(" · ").filter(x => x && ogeOku(x).tur !== "not"); if (n.length) g.note = [g.note, ...n].filter(Boolean).join(" · "); if (g.videoTop == null && eski.soruTop == null && eski.videoTop != null) g.videoTop = eski.videoTop;
   }
   if (eski?.off && !gunKur(gun, kayitSatirlari(eski)).off) g.off = true; return gunKaydi(g, eski || undefined) }
