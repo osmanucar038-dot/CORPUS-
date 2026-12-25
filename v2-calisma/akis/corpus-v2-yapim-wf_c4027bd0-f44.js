@@ -72,4 +72,15 @@ For each: reproduce, find the root cause, fix it properly (no patches that hide 
 You are the lead. Screen owners just copied fixes into ${O}/v2. (1) Fix these issues in shared files yourself: ${JSON.stringify(shared)} (2) Apply or adapt the owners' shared requests: ${JSON.stringify(fixed.filter(Boolean))} (3) Run every test in ${O}/test (node --test test/*.test.js, kabuk.js, gez.js, sw.js, tarayici.mjs), add regression tests for engel issues, and check all screens on ipad, ipadL, iphone visually for consistency. Return results with numbers and anything left open.`, { label: 'birleştir:düzeltme ' + round, phase: 'Düzelt' }), 'düzeltme birleştirme ' + round)
   round++
 }
-return { clean, rounds: round, last, testerIssues: all.length }
+// Son kontrol: 3. tur düzeltmeleri gerçekten tuttu mu
+let kontrol = null
+if (!clean) {
+  const agir = all.filter(i => i.severity !== 'cila').slice(-40)
+  const PAY = [['kayıt ve iki cihaz', 'data safety: text edited on two devices, deleted records, backup and restore, storage unavailable, undo, session minutes, agenda text parsing, two-digit years'], ['ekran ve akış', 'every main flow once on ipad, ipadL and iphone with real touches: plan, session, exam entry, Kodla, Fetih, agenda, notebook with pen and eraser, search, double taps, 34 px text']]
+  kontrol = must(await parallel(PAY.map(([k, p]) => () => agent(`${CTX}
+You are the final checker (${k}). Do NOT edit ${O}/v2. Put scripts in ${O}/is/test-son/. The last fix round is merged. Prove, by reproducing the original steps, that these reported issues are fixed: ${JSON.stringify(agir.map(i => ({ title: i.title, steps: i.steps, expected: i.expected, owner: i.owner })))}. Your share: ${p}. Skip issues outside your share. Then look for regressions caused by the last fixes. Report only what you reproduced yourself and what still fails. severity: engel = data loss, crash or a flow that cannot be finished; önemli = wrong or confusing; cila = small polish. verdict: would you ship it, and why.`, { label: 'son kontrol:' + k, phase: 'Dene', schema: ISS }))), 'son kontrol')
+  const kalan = kontrol.flatMap(r => r.issues)
+  if (kalan.some(i => i.severity !== 'cila')) last = must(await agent(`${CTX}
+You are the lead. The final check found these: ${JSON.stringify(kalan)}. Reproduce and fix every engel and önemli with small, safe changes in ${O}/v2; fix a cila only when trivial. Add a regression test per engel. Then run every test in ${O}/test and check all screens on ipad, ipadL, iphone. Return results with numbers and anything left open.`, { label: 'birleştir:son', phase: 'Düzelt' }), 'son birleştirme')
+}
+return { clean, rounds: round, last, kontrol, testerIssues: all.length }

@@ -172,6 +172,13 @@ function gunBirlestir(b, m, t, c) {
 // Öğrencinin elle yazdığı metinler: iki cihazda birden değiştiyse eşitlemede ikisi de kalır (eski üstte), çağırana (kayip) bildirilir. Değer: araya giren ayraç; tek satırlık alanda satır başı olmaz
 const METIN = new Map([["n", "\n"], ["note", "\n"], ["not", "\n"], ["text", " · "], ["title", " · "], ["ifthen", " · "]]);
 const ikiYazi = (eski, yeni, ara) => yeni.includes(eski.trim()) ? yeni : eski.includes(yeni.trim()) ? eski : eski.trimEnd() + ara + yeni;
+/** Açık formdaki serbest metin: alan açıldığındaki hal, öğrencinin yazdığı ve kayıttaki şimdiki hal. İki yan da değiştirdiyse ikisi de kalır (kayıttaki üstte). */
+export const metinBirlestir = (acilista, benim, simdiki, alan = "note") => {
+  const [a, b, s] = [acilista, benim, simdiki].map(x => x == null ? "" : String(x));
+  if (b === a || b === s) return s;
+  if (s === a || !s.trim() || !b.trim()) return b;
+  return ikiYazi(s, b, METIN.get(alan) || "\n");
+};
 const damgaMax = (a, b) => (a || "") > (b || "") ? a : b;
 function uc(b, m, t, kural, c) {
   if (esit(m, t)) return t;
