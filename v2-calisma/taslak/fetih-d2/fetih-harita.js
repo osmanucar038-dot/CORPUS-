@@ -128,7 +128,7 @@ function bagAra(b, r, X, Y, s, sinir, uygun, dolu, topla, dirsek) {
  * Dört sosyal ders aynı kahverengi: adları birlikte yerleşir, sırayla değil. Sırayla yerleşince birinin çizgisi ötekinin tek yolunu kapatıyordu.
  * birlikteAday: verilen büyüklükte her dersin olası yerleri (kara sabitken bir kez). dirsek: çizgisi kırılabilecek dersler. birlikteSec: birbirine değmeyen en iyi takım.
  */
-const SOS = () => B.filter(b => b.kod === "sos");
+const SOS = () => B.filter(b => b.kod === "sos" && b.kiyi.length);
 function birlikteAday(r, K, dirsek = []) {
   const s = Math.round(punto * 1.3), sinir = [-1e9, -1e9, 1e9, 1e9], kara = resim(r), uygun = k => !yaziResimde(kara, k, r, 0, 0);
   return K.map(b => {
@@ -152,7 +152,7 @@ function birlikteSec(A, X, Y, sinir, engel, hepsi) {
   };
   ara(K, 0, []); return hepsi && !en.L.length ? null : new Map(en.L.map(([d, z]) => [d, { ...z.a }]));
 }
-const sosYok = (M, sayisiz) => B.filter(b => b.kod === "sos" && (!M.has(b.ders) || sayisiz && M.get(b.ders).sade)).map(b => b.ders), sosSay = M => B.reduce((n, b) => n + (b.kod === "sos" && M.has(b.ders)), 0);
+const sosYok = (M, sayisiz) => B.filter(b => b.kod === "sos" && b.kiyi.length && (!M.has(b.ders) || sayisiz && M.get(b.ders).sade)).map(b => b.ders), sosSay = M => B.reduce((n, b) => n + (b.kod === "sos" && M.has(b.ders)), 0);
 /** Durunca adlar yeniden yerleşir; yeri hâlâ uygun olan yerinden oynamaz */
 function adYerles() {
   const a = alan(), S = [a.x - 8, a.y - 4, a.x + a.w + 8, a.y + a.h + 8], tam = sigik && sigOn?.R === R && sigOn.tx === tx && sigOn.ty === ty;
@@ -164,24 +164,24 @@ function adYerles() {
 
 /* ================= kamera ================= */
 let sigOn = null; const sigler = new Map(); // son sığdırmalar: test işaretlemek, bildirim ya da dönüş aynı hesabı baştan yaptırmaz
-/** Görünen adların değeri: ad her şeyden önce gelir, sonra sayısı */
-const adPuan = M => B.reduce((s, b) => s + (M.has(b.ders) ? (M.get(b.ders).sade ? -.4 : 0) : b.kod === "sos" ? -12 : -10), 0);
+/** Görünen adların değeri: ad her şeyden önce gelir, sonra sayısı. Denize hiç değmeyen bölge adsızdır, aranmaz */
+const adPuan = M => B.reduce((s, b) => s + (!b.kiyi.length ? 0 : M.has(b.ders) ? (M.get(b.ders).sade ? -.4 : 0) : b.kod === "sos" ? -12 : -10), 0);
 /** Bütün ülke, bütün adlar ve düğmelere pay. Adlar sığmazsa sırayla: kara biraz küçülür, sayılar düşer, yazı küçülür. Bir bölge ancak hiçbiri yetmezse adsız kalır */
 function sigHesap() {
   const a = alan(), p0 = puntoTam(), an = [W, H, a.x, a.y, a.w, a.h, a.engel.map(e => e.map(Math.round)).join(), p0, yerNo, B.map(b => Math.round((enler(b, p0)[0] + enler(b, p0)[1]) / 4)).join()].join("|"); if (sigler.has(an)) return sigOn = sigler.get(an);
   const onceki = punto, [x0, y0, x1, y1] = kutu, gw = x1 - x0, gh = y1 - y0, enR = Math.min(R_SIG, a.w / gw, a.h / gh), sinir = [a.x - 8, a.y - 4, a.x + a.w + 8, a.y + a.h + 6], boyut = n => enR * .965 ** n; let en = null;
   /** Bu büyüklükte karanın düğmelere değmeden durabileceği yerler: [x, y, ortadan kayma] */
   const yerler = r => { const bx = (a.w - gw * r) / 2, by = (a.h - gh * r) / 2; return [[0, 0], [0, -.5], [0, -1], [.6, 0], [-.6, 0], [.6, -.6], [-.6, -.6], [.6, .6], [-.6, .6]].map(([u, v]) => [a.x + bx + u * bx - x0 * r, a.y + by + v * by - y0 * r, Math.abs(u) + Math.abs(v)]).filter(([X, Y]) => !a.engel.some(e => T.some(t => { const px = t.x * r + X, py = t.y * r + Y; return px + AP * r > e[0] && px - AP * r < e[2] && py + r > e[1] && py - r < e[3] }))) };
-  const ceza = (n, kay) => -(p0 - punto) * .1 - n * .22 - kay * .1, eksik = () => B.some(b => !en?.M.has(b.ders)), yaz = (M, n, r, [X, Y, kay]) => { const q = adPuan(M) + ceza(n, kay); if (!en || q > en.q) en = { q, p: punto, R: r, tx: X, ty: Y, M } };
-  puntoYap(p0); const tam = () => en && B.every(b => en.M.get(b.ders)?.sade === false);
+  const ceza = (n, kay) => -(p0 - punto) * .1 - n * .22 - kay * .1, eksik = () => B.some(b => b.kiyi.length && !en?.M.has(b.ders)), yaz = (M, n, r, [X, Y, kay]) => { const q = adPuan(M) + ceza(n, kay); if (!en || q > en.q) en = { q, p: punto, R: r, tx: X, ty: Y, M } };
+  puntoYap(p0); const tam = () => en && B.every(b => !b.kiyi.length || en.M.get(b.ders)?.sade === false);
   for (const n of [0, 1, 2, 4, 6, 8]) { if (en && ceza(n, 0) <= en.q) break; const r = boyut(n); for (const y of yerler(r)) {
     if (en && ceza(n, y[2]) <= en.q) continue; const M = yerAra(r, y[0], y[1], sinir, a.engel); yaz(M, n, r, y);
-    const yok = B.filter(b => b.kod !== "sos" && M.get(b.ders)?.sade !== false); if (yok.length) yaz(yerAra(r, y[0], y[1], sinir, a.engel, null, yok), n, r, y); if (tam()) break } if (tam()) break }
+    const yok = B.filter(b => b.kod !== "sos" && b.kiyi.length && M.get(b.ders)?.sade !== false); if (yok.length) yaz(yerAra(r, y[0], y[1], sinir, a.engel, null, yok), n, r, y); if (tam()) break } if (tam()) break }
   // Sosyal bir ad açıktaysa dördü birlikte aranır, yine olmazsa kırık çizgiyle
-  if (!B.some(b => b.kod !== "sos" && !en?.M.has(b.ders))) for (const dirsek of [0, 1]) { const yok = sosYok(en?.M || new Map(), !dirsek); if (!yok.length) break; let son = 9; for (let n = 0; n < 9 && n <= son; n += 2) { if (en && ceza(n, 0) <= en.q) break; const r = boyut(n), A = birlikteAday(r, SOS(), dirsek ? yok : []); for (const y of yerler(r)) {
+  if (!B.some(b => b.kod !== "sos" && b.kiyi.length && !en?.M.has(b.ders))) for (const dirsek of [0, 1]) { const yok = sosYok(en?.M || new Map(), !dirsek); if (!yok.length) break; let son = 9; for (let n = 0; n < 9 && n <= son; n += 2) { if (en && ceza(n, 0) <= en.q) break; const r = boyut(n), A = birlikteAday(r, SOS(), dirsek ? yok : []); for (const y of yerler(r)) {
     if (en && ceza(n, y[2]) <= en.q) continue; const Z = birlikteSec(A, y[0], y[1], sinir, a.engel, !dirsek); if (Z && !(en && ceza(n, y[2]) - (A.length - Z.size) * .4 <= en.q)) yaz(yerAra(r, y[0], y[1], sinir, a.engel, Z), n, r, y) } if (son === 9 && en && !sosYok(en.M, true).length) son = n + 2 } }
   // Hâlâ adsız bölge varsa bütün adlar birlikte ve sayısız, gerekirse daha küçük yazıyla aranır
-  for (const p of eksik() ? [...new Set([p0, .8 * p0, .65 * p0, 0].map(p => Math.max(PUNTO_AZ, p)))] : []) { if (!eksik()) break; puntoYap(p, true); for (const n of p > PUNTO_AZ ? [0, 3, 6, 9] : [0, 3, 6, 9, 13]) { const r = boyut(n), A = birlikteAday(r, B, p > PUNTO_AZ ? [] : sosYok(en?.M || new Map())); for (const y of yerler(r)) { const Z = birlikteSec(A, y[0], y[1], sinir, a.engel); yaz(Z, n, r, y); if (!eksik()) break } if (!eksik()) break } }
+  for (const p of eksik() ? [...new Set([p0, .8 * p0, .65 * p0, 0].map(p => Math.max(PUNTO_AZ, p)))] : []) { if (!eksik()) break; puntoYap(p, true); for (const n of p > PUNTO_AZ ? [0, 3, 6, 9] : [0, 3, 6, 9, 13]) { const r = boyut(n), A = birlikteAday(r, B.filter(b => b.kiyi.length), p > PUNTO_AZ ? [] : sosYok(en?.M || new Map())); for (const y of yerler(r)) { const Z = birlikteSec(A, y[0], y[1], sinir, a.engel); yaz(Z, n, r, y); if (!eksik()) break } if (!eksik()) break } }
   if (!en) { const r = enR * .8; en = { p: p0, R: r, tx: a.x + a.w / 2 - (x0 + x1) / 2 * r, ty: a.y + a.h / 2 - (y0 + y1) / 2 * r, M: new Map() } }
   // Düşen sayılar, yer kaldıysa geri gelir
   puntoYap(en.p); for (const b of B) if (en.M.get(b.ders)?.sade) { const M = yerAra(en.R, en.tx, en.ty, sinir, a.engel, new Map([...en.M].filter(([d]) => d !== b.ders))); if (adPuan(M) > adPuan(en.M)) en.M = M }

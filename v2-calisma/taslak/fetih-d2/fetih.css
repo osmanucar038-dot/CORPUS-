@@ -19,7 +19,7 @@ body[data-panel="1"] :is(.f-yakin,.f-sira){visibility:hidden}
 #yan:has(.f-ay[data-uzun="1"]) .lt{font-size:min(1.294rem,34px);line-height:1.273}
 .f-hal{display:flex;align-items:center;gap:14px;margin-bottom:20px}.f-hal .hx{width:44px;height:44px}.f-hal p{display:flex;flex-direction:column}.f-hal b{font-size:1.176rem;line-height:1.25}
 .f-ay>.dgr{gap:12px}.f-ay>.dgr .d{min-height:52px;padding:6px 14px;white-space:normal;line-height:1.2}@media(max-width:699px){.f-ay>.dgr .d{flex:1 1 auto}}.f-not{padding:14px 18px;margin-top:20px;border-radius:var(--r-p);background:var(--s1);overflow-wrap:anywhere}
-.f-sag p+.d{margin-top:14px;white-space:normal}.f-sag .f-not{margin-top:14px}
+.f-not+.f-devam{margin-top:12px}.f-sag p+.d{margin-top:14px;white-space:normal}.f-sag .f-not{margin-top:14px}
 .f-test>li{display:flex;align-items:center;padding-right:10px}.f-test .st{flex:1;min-width:0}.f-test .yuv{color:var(--tx2)}
 .f-foto{display:block;margin-bottom:12px}.f-foto img{max-height:340px;object-fit:contain}.f-foto:has(img.yok){display:none}
 .f-tasi{margin:16px 0 0 -18px}

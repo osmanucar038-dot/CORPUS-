@@ -8,7 +8,7 @@ body[data-duzen=harita] #ana .puan{margin-bottom:0}
 .f-altlik{position:absolute;left:calc(var(--m) + var(--sl));right:calc(var(--m) + var(--sr));bottom:calc(var(--altbos) + 12px);display:flex;flex-wrap:wrap-reverse;align-items:flex-end;gap:12px;pointer-events:none}.f-altlik>*{pointer-events:auto}
 /* düz yüzey: bulanıklık yalnız üst düğmelerde ve sekme çubuğunda (en çok 3) */
 .f-yakin,.f-sira{background:var(--s1);box-shadow:inset 0 0 0 .5px rgb(255 255 255/.14)}body[data-duzen=harita] #alt :is(.bil,.kapsul){background:var(--s2);-webkit-backdrop-filter:none;backdrop-filter:none}
-.f-yakin{margin-left:auto;display:flex;border-radius:24px;overflow:hidden}.f-yakin button{width:52px;height:48px;display:grid;place-items:center}.f-yakin button:active{background:var(--s3)}.f-yakin button[aria-disabled]{color:var(--thumb)}.f-yakin button:focus-visible{outline-offset:-4px;border-radius:24px}
+.f-yakin{margin-left:auto;display:flex;border-radius:24px;overflow:hidden}.f-yakin button{width:52px;height:48px;display:grid;place-items:center}.f-yakin .si{width:min(1.294rem,28px);height:min(1.294rem,28px)}.f-yakin button:active{background:var(--s3)}.f-yakin button[aria-disabled]{color:var(--thumb)}.f-yakin button:focus-visible{outline-offset:-4px;border-radius:24px}
 .f-sira{min-height:48px;border-radius:24px}
 /* kapsül ya da bildirim varken alan zaten kısalır */
 body:has(#alt :is(.kapsul,.bil)) .f-altlik{bottom:12px}
@@ -18,8 +18,8 @@ body[data-panel="1"] :is(.f-yakin,.f-sira){visibility:hidden}
 /* ayrıntı: başlık en çok iki satır (app.css), uzun ad küçülür */
 #yan:has(.f-ay[data-uzun="1"]) .lt{font-size:min(1.294rem,34px);line-height:1.273}
 .f-hal{display:flex;align-items:center;gap:14px;margin-bottom:20px}.f-hal .hx{width:44px;height:44px}.f-hal p{display:flex;flex-direction:column}.f-hal b{font-size:1.176rem;line-height:1.25}
-.f-ay>.dgr{gap:12px}.f-ay>.dgr .d{min-height:52px;padding:0 14px}.f-not{padding:14px 18px;margin-top:20px;border-radius:var(--r-p);background:var(--s1);overflow-wrap:anywhere}
-.f-sag p+.d{margin-top:14px;white-space:normal}.f-sag .f-not{margin-top:14px}
+.f-ay>.dgr{gap:12px}.f-ay>.dgr .d{min-height:52px;padding:6px 14px;white-space:normal;line-height:1.2}@media(max-width:699px){.f-ay>.dgr .d{flex:1 1 auto}}.f-not{padding:14px 18px;margin-top:20px;border-radius:var(--r-p);background:var(--s1);overflow-wrap:anywhere}
+.f-not+.f-devam{margin-top:12px}.f-sag p+.d{margin-top:14px;white-space:normal}.f-sag .f-not{margin-top:14px}
 .f-test>li{display:flex;align-items:center;padding-right:10px}.f-test .st{flex:1;min-width:0}.f-test .yuv{color:var(--tx2)}
 .f-foto{display:block;margin-bottom:12px}.f-foto img{max-height:340px;object-fit:contain}.f-foto:has(img.yok){display:none}
 .f-tasi{margin:16px 0 0 -18px}
