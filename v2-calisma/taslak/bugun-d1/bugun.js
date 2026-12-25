@@ -160,7 +160,7 @@ function satirMenusu(li) {
   return null;
 }
 const TUTULUR = '#govde li:is([data-k^="bl:"],[data-k^="on:"],[data-k^="hat:"],[data-k^="pen:"])';
-let bas = null, acildi = 0; // {li,x,y,t,id}
+let bas = null, acildi = -1e9; // {li,x,y,t,id}
 const menuyuAc = li => { const M = satirMenusu(li); if (!M) return; acildi = performance.now(); menuAc(li.firstElementChild.matches(".kut") ? li.lastElementChild : li.firstElementChild, M) };
 const birak = () => { if (bas) { clearTimeout(bas.t); bas.li.classList.remove("tutuluyor"); bas = null } };
 document.addEventListener("pointerdown", e => { birak(); const li = e.button === 0 && e.isPrimary && document.body.dataset.sekme === "bugun" && !acikSayfa() && e.target.closest?.(TUTULUR); if (!li || !li.querySelector("a,button")) return; bas = { li, x: e.clientX, y: e.clientY, t: setTimeout(() => { const o = bas; if (!o) return; birak(); menuyuAc(o.li); const yut = z => { z.preventDefault(); z.stopPropagation() }; document.addEventListener("click", yut, { capture: true, once: true }); const bitir = () => setTimeout(() => document.removeEventListener("click", yut, true), 60); document.addEventListener("pointerup", bitir, { once: true }); document.addEventListener("pointercancel", bitir, { once: true }) }, 480) }; li.classList.add("tutuluyor") });

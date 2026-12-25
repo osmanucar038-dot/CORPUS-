@@ -55,7 +55,7 @@ export function karsilastir({ D, atla }) {
       else koy(`${id}/${a}`, { tur: "ayar", id, alan: a, ad: AYAR_ADI[a] || `Diğer ayar: ${a}`, y: v, e: e?.[a] });
     }
   }
-  const sira = u => TUR.findIndex(x => x[0] === u.tur), gun = u => u.y.date || (u.coll ? u.y.created || u.id : ""), L = [...B.values()].sort((a, b) => sira(a) - sira(b) || (gun(b) > gun(a) ? 1 : gun(b) < gun(a) ? -1 : 0));
+  const sira = u => TUR.findIndex(x => x[0] === u.tur), gun = u => u.y.date || u.y.created || (gunMu(u.id) ? u.id : ""), L = [...B.values()].sort((a, b) => sira(a) - sira(b) || (gun(b) > gun(a) ? 1 : gun(b) < gun(a) ? -1 : 0));
   return { L, yeni: L.filter(u => u.hal === "yeni"), farkli: L.filter(u => u.hal === "farkli"), atla, ...ek };
 }
 
@@ -82,21 +82,22 @@ export function yedekYaz(S, harita) {
 
 /* ================= ekran ================= */
 const iki = n => String(n).padStart(2, "0"), gunYaz = g => gunMu(g) ? tarihUzun(g) + (g.slice(0, 4) === bugun().slice(0, 4) ? "" : " " + g.slice(0, 4)) : "";
-const anYaz = t => { const z = new Date(t); return isNaN(z) ? "" : `${gunYaz(`${z.getFullYear()}-${iki(z.getMonth() + 1)}-${iki(z.getDate())}`)} ${iki(z.getHours())}.${iki(z.getMinutes())}` };
+const anYaz = t => { const z = new Date(t); return isNaN(z) ? "" : `${gunYaz(`${z.getFullYear()}-${iki(z.getMonth() + 1)}-${iki(z.getDate())}`)} ${iki(z.getHours())}.${iki(z.getMinutes())}`.replaceAll(" ", "\u00a0") };
 const say = (L, f) => (L || []).filter(f).length, varsa = (n, s) => `${n || 0} ${s}`;
 const denemeAdi = (e, c) => e.kind === "BRANS" ? [seri(c, e.series)?.label || e.series || "Branş", e.name || (e.no ? e.no + ". Deneme" : "")].filter(Boolean).join(" ") : [e.kind, e.name || "Adsız deneme"].filter(Boolean).join(" ");
 const AD = {
   exams: (u, c) => denemeAdi(u.y, c), log: u => gunYaz(u.id), plan: u => `${gunYaz(u.id)} planı`, seans: u => `${gunYaz(u.id)} oturumları`,
   defter: ({ y }) => [[y.sinav, y.ders].filter(Boolean).join(" "), y.konu || y.grup || y.unite, y.soruNo && y.soruNo + ". soru"].filter(Boolean).join(", ") || "Konusu yok",
 };
+const dkYaz = m => m < 60 ? `${m} dk` : sure(m);
 const birimAdi = (u, c) => u.ad || AD[u.tur](u, c);
 /** Kaydı anlatan kısa sözler, en önemlisi önde. Farklı kayıtta yalnız ayrılanlar gösterilir. */
 const OZET = {
   exams: e => [gunYaz(e.date) || "Tarih yok", (e.scores || []).length ? sayi2(denemeNet({ scores: e.scores })) + " net" : "Net yok", varsa((e.mistakes || []).length, "yanlış ve boş"), varsa(say(e.mistakes, m => m.hk), "kodlu"), varsa(say(e.mistakes, m => (m.testler || []).length), "test"), varsa(say(e.mistakes, m => m.defter), "defterde"), e.name || "Adsız", e.note ? "Notlu" : "Not yok"],
-  log: g => [varsa(gunSoru(g), "soru"), g.min ? sure(g.min) : "Süre yok", varsa((g.lines || []).length, "satır"), g.enerji ? `Enerji ${g.enerji}` : "Enerji yok", g.note ? "Notlu" : "Not yok"],
+  log: g => [varsa(gunSoru(g), "soru"), g.min ? dkYaz(g.min) : "Süre yok", varsa((g.lines || []).length, "satır"), g.enerji ? `Enerji ${g.enerji}` : "Enerji yok", g.note ? "Notlu" : "Not yok"],
   defter: q => [varsa((q.reviews || []).length, "tekrar"), q.done ? "Bitti" : q.next ? `Sıradaki ${gunYaz(q.next)}` : "Sırası yok", q.konu || q.grup || "Konusu yok", q.hk ? "Kodlu" : "Kod yok", q.cozum ? "Çözümlü" : "Çözüm yok", q.not ? "Notlu" : "Not yok"],
   plan: p => [varsa((p.blocks || []).length, "ders"), varsa(say(p.blocks, b => b.done), "bitti"), (p.blocks || []).map(b => b.ders).filter(Boolean).join(", "), p.ifthen || "Niyet yok"],
-  seans: s => [varsa((s.list || []).length, "oturum"), sure((s.list || []).reduce((a, x) => a + (+x.dk || 0), 0))],
+  seans: s => [varsa((s.list || []).length, "oturum"), dkYaz((s.list || []).reduce((a, x) => a + (+x.dk || 0), 0))],
   konu: t => [t.s || "Durum yok", t.n || "Not yok"],
   ayar: (v, u) => u.alan === "sinav" ? [gunYaz(v)] : u.alan === "series" ? [varsa((v.parts || []).reduce((a, p) => a + (+p.soru || 0), 0) || +v.soru, "soru"), v.label || v.id, v.publisher || "Yayın yok", v.fillGaps ? "Aradakiler Full" : "Aradakiler boş"] : u.alan === "reminders" ? [v.at ? anYaz(v.at) : "", v.done ? "Bitti" : "Bekliyor"] : Array.isArray(v) ? [varsa(v.length, "kayıt")] : gunMu(v) ? [gunYaz(v)] : typeof v === "object" ? [] : [String(v)],
 };
@@ -112,13 +113,13 @@ function ozetAc(Y, dosya) {
   const secim = (k, v, ad) => bolmeli({ is: "farkli-sec", secenekler: [["e:" + k, "Eldeki"], ["y:" + k, "Yedekteki"]], secili: v && v + ":" + k, etiket: ad, sinif: "ay-se" });
   const farkSatir = (d, c) => u => { const ad = birimAdi(u, c), [e, y] = farkSozu(u); return html`<li data-k="f:${u.k}"><div class="st ay-fr"><span class="st-o"><b>${ad}</b><small>Eldeki: ${e}</small><small>Yedekteki: ${y}</small></span>${secim(u.k, d.al[u.k] ? "y" : "e", `${ad}: hangisi kalsın`)}</div></li>` };
   sayfaAc({
-    ad: "yedek-geri", taslak: false, baslik: isVar ? "Yedekten geri yükle" : "Yedek", durum: { cik: {}, al: {}, acik: {} }, dolu: () => false,
+    ad: "yedek-geri", taslak: false, baslik: "Yedek", durum: { cik: {}, al: {}, acik: {} }, dolu: () => false,
     ciz: d => {
       const c = cfg(), nA = A.farkli.filter(u => d.al[u.k]).length, nE = A.yeni.filter(u => !d.cik[u.k]).length;
       return html`<p class="i2" data-k="ust">${Y.tarih ? `${anYaz(Y.tarih)} yedeği` : dosya}</p>
         <ul class="gl ay-oz" data-k="oz">${TUR.map(([t, ad]) => { const L = A.L.filter(u => u.tur === t), y = L.filter(u => u.hal === "yeni").length, f = L.filter(u => u.hal === "farkli").length; return L.length || HEP.has(t) ? html`<li data-k="${t}"><div class="st"><span class="st-o"><b>${ad}</b><small>${!L.length ? "Yedekte yok" : y || f ? [y && `${y} yeni`, f && `${f} farklı`].filter(Boolean).join(" · ") : "Hepsi zaten var"}</small></span><span class="st-s num"><b>${L.length}</b></span></div></li>` : "" })}</ul>
         <p class="ay-not" data-k="not">${isVar ? "Yeni kayıtlar eklenir. Eldeki hiçbir kayıt silinmez." : "Yedekteki her kayıt zaten var."} Fotoğraflar yedekte yok.${A.uzay ? " Uzay düzeni farklı, eldeki kalır." : ""}${A.atla ? ` ${A.atla} kayıt okunamadı, atlanır.` : ""}</p>
-        ${A.farkli.length ? html`<h2 class="gb" data-k="fb">Farklı kayıtlar <span class="num">${A.farkli.length}</span></h2><p class="ay-not ay-us" data-k="fn">Seçmezsen eldeki kalır.</p><ul class="gl" data-k="fl">${A.farkli.length > 1 ? html`<li data-k="hep"><div class="st ay-fr"><span class="st-o"><b>Hepsi</b></span>${secim("", nA === 0 ? "e" : nA === A.farkli.length ? "y" : "", "Farklı kayıtların hepsi: hangisi kalsın")}</div></li>` : ""}${(d.acik.f ? A.farkli : A.farkli.slice(0, ILK)).map(farkSatir(d, c))}${dahaSatiri(A.farkli, d, "f")}</ul>` : ""}
+        ${A.farkli.length ? html`<h2 class="gb" data-k="fb">Farklı kayıtlar <span class="num">${A.farkli.length}</span></h2><p class="ay-not ay-us" data-k="fn">Seçmezsen eldeki kalır.</p><ul class="gl" data-k="fl">${A.farkli.length > 1 ? html`<li data-k="hep"><div class="st ay-fr ay-fh"><span class="st-o"><b>Hepsi</b></span>${secim("", nA === 0 ? "e" : nA === A.farkli.length ? "y" : "", "Farklı kayıtların hepsi: hangisi kalsın")}</div></li>` : ""}${(d.acik.f ? A.farkli : A.farkli.slice(0, ILK)).map(farkSatir(d, c))}${dahaSatiri(A.farkli, d, "f")}</ul>` : ""}
         ${A.yeni.length ? html`<h2 class="gb" data-k="yb">Yeni kayıtlar <span class="num">${A.yeni.length}</span></h2><ul class="gl" data-k="yl">${A.yeni.length > 1 ? html`<li data-k="hep"><button type="button" class="st" role="checkbox" aria-checked="${nE === A.yeni.length ? "true" : nE ? "mixed" : "false"}" data-is="ekle-hepsi" aria-label="Yeni kayıtların hepsi">${nE && nE < A.yeni.length ? html`<i class="ay-ku on">${simge("eksi")}</i>` : kutu(!!nE)}<span class="st-o"><b>Hepsi</b></span><span class="st-s num"><small>${nE} / ${A.yeni.length}</small></span></button></li>` : ""}${(d.acik.y ? A.yeni : A.yeni.slice(0, ILK)).map(yeniSatir(d, c))}${dahaSatiri(A.yeni, d, "y")}</ul>` : ""}`;
     },
     isler: {
@@ -128,7 +129,7 @@ function ozetAc(Y, dosya) {
       "farkli-sec": (el, _, s) => { const v = el.dataset.v, al = v[0] === "y", k = v.slice(2); if (!k) s.d.al = al ? Object.fromEntries(A.farkli.map(u => [u.k, 1])) : {}; else if (al) s.d.al[k] = 1; else delete s.d.al[k] },
     },
     ...(isVar ? {
-      kaydetAdi: "Geri yükle", gecerli: d => secilen(d).length ? true : "Eklenecek ya da değişecek kayıt seçilmedi.",
+      kaydetAdi: "Yükle", gecerli: d => secilen(d).length ? true : "Eklenecek ya da değişecek kayıt seçilmedi.",
       kaydet: (d, s) => {
         // Sayfa açıkken başka cihazdan kayıt gelmiş olabilir: görülmeyen bir hal ezilmez
         const S = secilen(d), N = karsilastir(Y), H = new Map(N.L.map(u => [u.k, u]));

@@ -23,5 +23,5 @@ body[data-genis="1"] #ana>.ay-s{max-width:1120px;display:grid;grid-template-colu
 
 /* yedekten geri yükle: özet, farklı kayıt seçimi, yeni kayıt kutuları */
 .ay-oz{margin-top:12px}.ay-oz .st-s>b{font-weight:600}.ay-us{margin:-6px 18px 12px}
-.ay-fr{flex-wrap:wrap;gap:10px 14px}.ay-fr .st-o{flex-basis:15rem}.sayfa .ay-fr .ay-se{background:var(--s1);margin-left:auto}.ay-fr .ay-se>*{padding:0 14px}
+.ay-fr{flex-wrap:wrap;gap:10px 14px}.ay-fr .st-o{flex-basis:15rem}.ay-fh .st-o{flex-basis:4rem}.sayfa .ay-fr .ay-se{background:var(--s1);margin-left:auto}.ay-fr .ay-se>*{flex:1 0 auto;padding:0 16px}
 .ay-ku{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid var(--tx2);display:grid;place-items:center}.ay-ku.on{background:#fff;border-color:#fff;color:#000}.ay-ku .si{width:18px;height:18px;stroke-width:3.200}

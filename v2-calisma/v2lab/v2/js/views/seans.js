@@ -1,8 +1,8 @@
 // Oturum ekranı. Renk rakamın altından yükselir, rakam kalan dakikadır; süre dolunca ekran bütünüyle dersin rengi olur.
-// SAHİBİ: seans mühendisi. Dışa açılan: oturumBitir(). CSS: css/seans.css. Süre ve yazma kuralları oturum.js'tedir.
-import { html, simge, dn, bildir, duyur, sayfaAc, sayac, planAdi, menuAc } from "../ui.js";
+// SAHİBİ: seans mühendisi. Dışa açılan: oturumBitir(), bransGir(ders). CSS: css/seans.css. Süre ve yazma kuralları oturum.js'tedir.
+import { html, simge, dn, bildir, duyur, sayfaAc, sayac, planAdi, dersKod, katla, menuAc } from "../ui.js";
 import { db, git, yerel, yenile, exams, cfg, defter, seans, bugun, v2 } from "../ortak.js";
-import { KONU_DURUM, KONU_DURUM_ACIKLAMA, fetihOzeti, tarihUzun } from "../core.js";
+import { KONU_DURUM, KONU_DURUM_ACIKLAMA, fetihOzeti, tarihUzun, seri, bransi } from "../core.js";
 import { bekleyenler } from "../tekrar.js"; import * as O from "../oturum.js";
 
 /* ---------- okuma ---------- */
@@ -72,6 +72,32 @@ export default {
   vur() { const s = oku(); if (s && dolduId !== s.id && O.sayilar(s).bitti) { dolduId = s.id; if (goster) duyur("Süre doldu") } yenile() },
 };
 
+/* ================= branş sonuçları ================= */
+/** Seri bu ders sözüne ne kadar uyuyor: 3 adından, 2 ilk dersinden, 1 öbür derslerinden, 0 uymuyor */
+function uyum(s, t) {
+  const D = (s.parts || []).map(p => p?.ders || ""), bas = x => katla(x).split(/[^a-z0-9]+/).some(k => k.startsWith(t));
+  return bas(s.label) ? 3 : bas(D[0]) ? 2 : D.some(d => bas(d) || (t === "sosyal" && dersKod(d) === "sos")) ? 1 : 0;
+}
+/** "Branş (2 Bio + 1 Kim)" → [{t:"biyo",id:"bio"},{t:"biyo",id:"bio"},{t:"kim",id:"kim"}]. Aynı dersten birkaç seri varsa en son çözüleni; serisi olmayan ders atlanır. */
+function bransSirasi(ders) {
+  const [ad, ek] = planAdi(ders), S = (cfg().series || []).filter(s => s?.id), son = s => bransi(exams(), s.id).reduce((a, e) => (e.date || "") > a ? e.date : a, "");
+  return [...(ek || ad).matchAll(/(\d+)?\s*(\p{L}{2,})/gu)].flatMap(([, n, soz]) => {
+    const t = katla(soz).replace(/^bio/, "biyo"); if (/^(brans|tyt|ayt)$/.test(t)) return [];
+    const s = S.map(s => ({ s, u: uyum(s, t) })).filter(x => x.u).sort((a, b) => b.u - a.u || son(b.s).localeCompare(son(a.s)))[0]?.s; return s ? Array(Math.min(9, +(n ?? 1))).fill({ t, id: s.id }) : [];
+  });
+}
+const girisAc = o => import("./deneme-giris.js").then(m => m.denemeGir(o), e => { console.error(e); bildir("Açılamadı. Tekrar dene.") });
+const sonuclu = e => e.kind === "BRANS" && !(e.full && !e.date); // "Aradakiler Full sayılsın" kayıtları girilmiş sonuç değildir
+/** Düğmeye sığan ad: serinin kısa adı, uzunsa dersi */
+const dugmeAdi = ({ id, t }) => { const s = seri(cfg(), id), ad = s?.label || "", ders = (s?.parts || []).map(p => p?.ders || "").find(d => katla(d).startsWith(t)); return ad && ad.length < 13 ? ad : kisa(ders || ad || id, 12) };
+/** Branş bloğunun sonuçlarını sırayla sorar: blokta geçen ilk ders seçili açılır, her kayıttan sonra kalan ilk seri önerilir. Öğrenci başka seri kaydederse sıra bozulmaz. */
+export function bransGir(ders) {
+  const L = bransSirasi(ders), eski = new Set(exams().filter(sonuclu).map(e => e.id));
+  const kalan = () => { const K = [...L]; for (const e of exams()) if (sonuclu(e) && !eski.has(e.id)) { const s = seri(cfg(), e.series), i = K.findIndex(x => x.id === e.series), j = i < 0 && s ? K.findIndex(x => uyum(s, x.t)) : i; if (j >= 0) K.splice(j, 1) } return K };
+  const sirada = () => { const x = kalan()[0]; return x ? ["Sıradaki: " + dugmeAdi(x), () => ac(x)] : null }, ac = x => girisAc({ tur: "BRANS", seri: x?.id, sirada });
+  return ac(L[0]);
+}
+
 /* ================= oturumu bitir ================= */
 /** Hangi alanlar sorulur. Ajandaya yazılamayan işte (Deneme, Diğer) soru sorulmaz: kaybolurdu. */
 function alanlar(s) { if (refSoru(s)) return ["d", "y", "b"]; if (s.tur === "analiz" || !O.ajandaSatiri(s, { dk: 1, soru: 1 })) return []; return s.tur === "defter" || s.tur === "konu" ? ["soru"] : ["soru", "y", "b"] }
@@ -127,7 +153,7 @@ export function oturumBitir() {
     if (simdi && simdi.id !== s.id) O.geriKoy(simdi); // bu arada başka oturum başladıysa o sürer
     const fark = durum ? fetihOzeti(exams(), cfg(), bugun()).t - once : 0, K = kisa(ad);
     const metin = `${K} ${m ? "fethedildi" : "kaydedildi"}${fark ? `. ${Math.abs(fark)} altıgen ${fark > 0 ? "açıldı" : "haritadan çıktı"}.` : ""}`;
-    const eylem = s.tur === "brans" || s.ders === "Deneme" ? ["Denemeyi gir", () => import("./deneme-giris.js").then(x => x.denemeGir(s.ders === "Deneme" ? {} : { tur: "BRANS" }))] : null;
+    const eylem = s.ders === "Deneme" ? ["Denemeyi gir", () => girisAc({})] : s.tur === "brans" ? ["Denemeyi gir", () => bransGir(s.ders)] : null;
     cik(); bildir(metin, { eylem, geri: () => { const ok = db.geriAl(g); if (ok) geriAc(); return ok } });
   }
 }

@@ -1,7 +1,7 @@
 // Ayarlar — tek soru: "Bir şeyi nereden değiştiririm?" SAHİBİ: ayarlar mühendisi. CSS: css/ayarlar.css.
-// #/ayarlar           sınav günleri, branş serileri, eşitleme, yedek, eski sürüm, hesap
+// #/ayarlar           sınav günleri, branş serileri, eşitleme, yedek al ve geri yükle (ayarlar-geri.js), eski sürüm, hesap
 // #/ayarlar/seriler   branş serileri: sırala, ekle, düzenle (form denemeler.js'te), denemesi yoksa sil
-// Yazdığı yerler: meta/v2.sinav ve meta/config.series. E-posta yalnız gösterilir, hiçbir dosyaya yazılmaz.
+// Yazdığı yerler: meta/v2.sinav ve meta/config.series; geri yüklemede yedekteki her kayıt. E-posta yalnız gösterilir, hiçbir dosyaya yazılmaz.
 import { html, ham, satir, liste, bos, simge, dn, bildir, secSor, duyur } from "../ui.js";
 import { db, exams, cfg, v2, bugun, git, yenile, yerel, sakla } from "../ortak.js";
 import { tarihUzun, gunEkle } from "../core.js";
@@ -79,6 +79,13 @@ async function yedekle() {
   const u = URL.createObjectURL(dosya), a = document.createElement("a"); a.href = u; a.download = ad; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); oldu(); bildir(`Yedek indirildi. ${D.length} kayıt.`);
 }
 
+/** Dosya seçici dokunuşla aynı anda açılmalı (iOS); okuma ve özet ayarlar-geri.js'te */
+function yedekSec() {
+  document.getElementById("ay-dosya")?.remove(); const i = Object.assign(document.createElement("input"), { type: "file", id: "ay-dosya", accept: ".json,application/json", hidden: true });
+  i.addEventListener("cancel", () => i.remove()); i.addEventListener("change", () => { const f = i.files[0]; i.remove(); if (f) import("./ayarlar-geri.js").then(m => m.yedektenAc(f, yedekSec)).catch(e => { console.error(e); bildir("Açılamadı. Tekrar dene.") }) });
+  document.body.append(i); i.click();
+}
+
 /* ================= hesap ================= */
 /** Supabase oturumunun cihazdaki kaydından okunur, yalnız ekranda gösterilir */
 function eposta() { try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)); return JSON.parse(localStorage.getItem(k))?.user?.email || "" } catch { return "" } }
@@ -97,7 +104,7 @@ function kok() {
     baslik: "Ayarlar", geri: "#/bugun", geriHep: true, ana: html`<div class="ay-s"><div class="ay-k">
       <h2 class="gb">Sınav günleri</h2>${liste(["TYT", "AYT"].map(gunSatiri))}${not ? html`<p class="ay-not" data-k="not">${not}</p>` : ""}
       ${liste(satir({ k: "seri", git: SERILER, ad: "Branş serileri", son: S.length || "", etiket: `Branş serileri, ${S.length || "yok"}` }), "ay-sr ay-ay")}</div><div class="ay-k">
-      <h2 class="gb">Kayıtlar</h2>${liste(html`${satir({ k: "esit", is: "esitle", ad: "Eşitle", alt: esitSozu(), son: esit === "bitti" ? simge("tik", "ay-ok") : ham(ESIT_SIMGE(esit === "suruyor")) })}${satir({ k: "yedek", is: "yedek", ad: "Yedek indir", alt: `Fotoğraflar hariç${gunMu(y) ? ` · Son yedek ${gunSoz(y)}` : ""}`, son: simge("paylas") })}${satir({ k: "eski", git: "../app.html", ad: "Eski sürüm", alt: n ? "Bekleyen kayıtlar orada görünmez" : null })}`, "ay-is")}
+      <h2 class="gb">Kayıtlar</h2>${liste(html`${satir({ k: "esit", is: "esitle", ad: "Eşitle", alt: esitSozu(), son: esit === "bitti" ? simge("tik", "ay-ok") : ham(ESIT_SIMGE(esit === "suruyor")) })}${satir({ k: "yedek", is: "yedek", ad: "Yedek indir", alt: `Fotoğraflar hariç${gunMu(y) ? ` · Son yedek ${gunSoz(y)}` : ""}`, son: simge("paylas") })}${satir({ k: "geri", is: "yedekten", ad: "Yedekten geri yükle", alt: "Önce özet gösterilir", ok: true })}${satir({ k: "eski", git: "../app.html", ad: "Eski sürüm", alt: n ? "Bekleyen kayıtlar orada görünmez" : null })}`, "ay-is")}
       <h2 class="gb">Hesap</h2><ul class="gl"><li data-k="cik"><button type="button" class="st ay-ck" data-is="cikis" ${cikiliyor ? ham('aria-disabled="true"') : ""}><span class="st-o"><b>Çıkış yap</b>${e ? html`<small>${e}</small>` : ""}${cikiliyor ? html`<small>${n ? "Kayıtlar gönderiliyor" : "Çıkılıyor"}</small>` : !d.cevrimici ? html`<small>Bağlantı yokken yeniden giremezsin</small>` : ""}</span></button></li></ul></div></div>`,
   };
 }
@@ -105,7 +112,7 @@ function kok() {
 export default {
   ciz(r) { if (r[0] !== "seriler") duzenle = false; else if (!sonYol) kokKaydir = document.getElementById("ana").scrollTop; return r[0] === "seriler" ? seriEkrani() : kok() },
   isler: {
-    esitle: () => { esitle() }, yedek: () => { yedekle().catch(e => { console.error(e); bildir("Yedek alınamadı. Tekrar dene.") }) }, cikis: () => { cik() },
+    esitle: () => { esitle() }, yedek: () => { yedekle().catch(e => { console.error(e); bildir("Yedek alınamadı. Tekrar dene.") }) }, yedekten: () => { yedekSec() }, cikis: () => { cik() },
     seri: el => { import("./denemeler.js").then(m => m.seriDuzenle({ id: el.dataset.id || "" }), e => { console.error(e); bildir("Açılamadı. Tekrar dene.") }) },
     "seri-duzenle": () => { duzenle = !duzenle }, yukari: el => tasi(el.dataset.id, -1), asagi: el => tasi(el.dataset.id, 1),
     "seri-sil": el => { const id = el.dataset.id, ad = seriAdi((cfg().series || []).find(s => s.id === id) || { id }); if (exams().some(e => e.kind === "BRANS" && e.series === id)) return bildir("Denemesi olan seri silinmez."); const g = db.guncelle("meta", "config", c => { c.series = (c.series || []).filter(s => s.id !== id) }, { etiket: `${ad} serisi silindi` }); if (g) bildir(`${ad} serisi silindi`, { geri: g }) },

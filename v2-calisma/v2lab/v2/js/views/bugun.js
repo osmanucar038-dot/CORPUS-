@@ -22,7 +22,8 @@ const blokDk = b => O.blokDk(b) || O.metinDk(SURE.exec(b?.is || "")?.[2]);
 const sureYaz = (is, dk) => { const t = String(is || ""), x = SURE.exec(t), on = x ? x[1] : t; return dk ? (on ? on + " " : "") + `(${dk} dk)` : on };
 /** Blok kimlikleri. Eski kayıtta kimlik yoksa ya da yinelenmişse dersten ve sıradan türer: "d-geometri-1". Rastgele olsaydı iki cihaz aynı dersi iki ayrı satır yapardı. */
 const kimlikler = B => { const var_ = new Set(B.map(b => b.id).filter(Boolean)), g = new Set(); return B.map(b => { if (b.id && !g.has(b.id)) { g.add(b.id); return b.id } const a = "d-" + katla(b.ders).replace(/ı/g, "i").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-"; let n = 1; while (var_.has(a + n)) n++; var_.add(a + n); return a + n }) };
-const kimlikle = p => { const K = kimlikler(p.blocks); p.blocks.forEach((b, i) => { b.id = K[i] }); return p };
+/** Kimlik yalnız değişen bloğa yazılır: bütün bloklara yazılsaydı öbür cihazın başka derse attığı tik birleştirmede ezilebilirdi. */
+const kimlikle = (p, k, fn) => { const i = kimlikler(p.blocks).indexOf(k); if (i >= 0) { p.blocks[i].id = k; fn?.(p.blocks[i]) } return p };
 
 /* ================= gün sınırı: Ajanda'daki gibi 04.00 =================
    Gece yarısından sonra dünün açık dersi varsa ya da dünün planına bu gece dokunulduysa ekran dünde kalır. "Dün | Bugün" ile değişir. */
@@ -43,7 +44,7 @@ const bloklar = p => { const B = p?.blocks || [], K = kimlikler(B); return B.map
 const sec = k => yerel.koy("bugun-sec", k ? { gun: gunu(), k } : null), secili = () => { const s = yerel.al("bugun-sec"); return s?.gun === gunu() ? s.k : null };
 const sirada = L => { const A = L.filter(x => !x.b.done), s = secili(); return A.find(x => x.k === s) || A[0] || null };
 const planTaslagi = gun => { const { auto, ...t } = planOku(gun) || { date: gun, blocks: [], ifthen: "" }; return t };
-const planaYaz = (gun, fn, etiket_) => db.guncelle("plan", gun, p => fn(kimlikle(p)), { taslak: planTaslagi(gun), etiket: etiket_ });
+const planaYaz = (gun, fn, etiket_) => db.guncelle("plan", gun, fn, { taslak: planTaslagi(gun), etiket: etiket_ });
 const oturumTuru = d => /^(Branş|Sosyal branş)/.test(d) ? "brans" : d === "Defter tekrarı" ? "defter" : d === "Deneme analizi" ? "analiz" : "soru";
 const denemeAc = o => import("./deneme-giris.js").then(m => m.denemeGir(o), () => bildir("Açılamadı. Tekrar dene."));
 
@@ -52,17 +53,17 @@ let tikAn = -1e9, tikK = null, tikKart = false; const yeniTik = () => performanc
 function tikle(k, el) {
   if (sicak(el) || (k === tikK && yeniTik())) return;
   const x = bloklar(plan()).find(y => y.k === k); if (!x) return; const bitti = !x.b.done, ad = kisaAd(x.b.ders), metin = `${ad} ${bitti ? "bitti" : "geri açıldı"}`; tikAn = performance.now(); tikK = k; tikKart = !!el?.closest(".simdi");
-  const geri = planaYaz(gunu(), p => { const b = p.blocks.find(z => z.id === k); if (b) b.done = bitti; return p }, metin);
+  const geri = planaYaz(gunu(), p => kimlikle(p, k, b => { b.done = bitti }), metin);
   if (secili() === k) sec(null);
   const tur = /^Branş/.test(x.b.ders) ? "BRANS" : x.b.ders === "Deneme" ? "TYT" : ""; bildir(metin, { geri, eylem: bitti && tur ? ["Denemeyi gir", () => denemeAc({ tur })] : null });
 }
 /** Oturum plan tikini kimlikle ve kayıtlı günde bulur: günün planı henüz kayıtlı değilse ya da kimliği eksikse önce o yazılır. */
 function basla(x) {
-  const g = gunu(), kayit = planlar().find(p => p.date === g);
-  if (!O.aktif()) { if (!kayit || kayit.blocks.some((b, i) => b.id !== kimlikler(kayit.blocks)[i])) db.toplu("", tx => tx.guncelle("plan", g, kimlikle, { taslak: planTaslagi(g) }), { gecmissiz: true }); O.basla({ ders: x.b.ders, hedefDk: x.dk || O.VARSAYILAN_DK, tur: oturumTuru(x.b.ders), plan: x.k, gun: g }) }
+  const g = gunu(), kayit = planlar().find(p => p.date === g), y = kayit ? kimlikler(kayit.blocks).indexOf(x.k) : -1;
+  if (!O.aktif()) { if (kayit?.blocks[y]?.id !== x.k) db.toplu("", tx => tx.guncelle("plan", g, p => kimlikle(p, x.k), { taslak: planTaslagi(g) }), { gecmissiz: true }); O.basla({ ders: x.b.ders, hedefDk: x.dk || O.VARSAYILAN_DK, tur: oturumTuru(x.b.ders), plan: x.k, gun: g }) }
   git("#/seans");
 }
-function bloguSil(k) { const x = bloklar(plan()).find(y => y.k === k); if (!x) return; const m = `${kisaAd(x.b.ders)} çıkarıldı`; bildir(m, { geri: planaYaz(gunu(), p => ({ ...p, blocks: p.blocks.filter(b => b.id !== k) }), m) }) }
+function bloguSil(k) { const x = bloklar(plan()).find(y => y.k === k); if (!x) return; const m = `${kisaAd(x.b.ders)} çıkarıldı`; bildir(m, { geri: planaYaz(gunu(), p => { const K = kimlikler(p.blocks); return { ...p, blocks: p.blocks.filter((_, i) => K[i] !== k) } }, m) }) }
 
 /* ---------- kart ---------- */
 /** Süren oturum; eksik alan ekranı bozmaz */
@@ -159,7 +160,7 @@ function satirMenusu(li) {
   return null;
 }
 const TUTULUR = '#govde li:is([data-k^="bl:"],[data-k^="on:"],[data-k^="hat:"],[data-k^="pen:"])';
-let bas = null, acildi = 0; // {li,x,y,t,id}
+let bas = null, acildi = -1e9; // {li,x,y,t,id}
 const menuyuAc = li => { const M = satirMenusu(li); if (!M) return; acildi = performance.now(); menuAc(li.firstElementChild.matches(".kut") ? li.lastElementChild : li.firstElementChild, M) };
 const birak = () => { if (bas) { clearTimeout(bas.t); bas.li.classList.remove("tutuluyor"); bas = null } };
 document.addEventListener("pointerdown", e => { birak(); const li = e.button === 0 && e.isPrimary && document.body.dataset.sekme === "bugun" && !acikSayfa() && e.target.closest?.(TUTULUR); if (!li || !li.querySelector("a,button")) return; bas = { li, x: e.clientX, y: e.clientY, t: setTimeout(() => { const o = bas; if (!o) return; birak(); menuyuAc(o.li); const yut = z => { z.preventDefault(); z.stopPropagation() }; document.addEventListener("click", yut, { capture: true, once: true }); const bitir = () => setTimeout(() => document.removeEventListener("click", yut, true), 60); document.addEventListener("pointerup", bitir, { once: true }); document.addEventListener("pointercancel", bitir, { once: true }) }, 480) }; li.classList.add("tutuluyor") });
@@ -176,10 +177,11 @@ export default {
     const p = plan(), L = bloklar(p), S = oneriler(L), W = bekleyenSatirlari(), en = enerji(), g = gunu(), n = sinavaGun() + (g < bugun() ? 1 : 0), kisa = kisaMi(S), acik = L.some(x => !x.b.done);
     return {
       baslik: "Bugün", alt: `${tarihUzun(g)} ${haftaGunu(g)}${n > 0 ? ` · Sınava ${n} gün` : n === 0 ? " · Sınav bugün" : ""}`, duzen: "esit", dar: "alt",
-      ana: html`${geceMi() ? html`<div class="gece" data-k="gece">${bolmeli({ is: "gece-gun", secenekler: [[dun(), "Dün"], [bugun(), "Bugün"]], secili: g, etiket: "Gün" })}</div>` : ""}${kart(L)}${gun(L, p)}`,
+      arac: geceMi() ? bolmeli({ is: "gece-gun", secenekler: [[dun(), "Dün"], [bugun(), "Bugün"]], secili: g, etiket: "Gün", sinif: "gece" }) : null,
+      ana: html`${kart(L)}${gun(L, p)}`,
       yan: { ic: html`${S.length ? html`<h2 class="gb" data-k="on-b">${kisa ? "Kısa işler" : acik ? "Vaktin kalırsa" : "Sıradaki iş"}${nokta("oneri-menu", "Öneri seçenekleri")}</h2>${liste((kisa ? S.filter(o => !(o.dk > KISA)) : S).map(oneriSatiri), "on-l")}` : ""}
         ${W.length ? html`<h2 class="gb" data-k="be-b">Bekleyenler${W.length && (cfg().pending || []).length ? nokta("bekleyen-menu", "Bekleyen seçenekleri") : ""}</h2>${liste(W, "be-l")}` : ""}
-        <h2 class="gb" data-k="en-b">Enerji<span>${en ? ENERJI[en] : "1 düşük, 5 iyi"}</span></h2><div class="enerji" data-k="en" role="group" aria-label="Enerji">${[1, 2, 3, 4, 5].map(i => html`<button type="button" class="num" data-is="enerji" data-v="${i}" aria-pressed="${String(en === i)}" aria-label="${i}, ${ENERJI[i]}">${i}</button>`)}</div>${kisaOlur(S) ? html`<button type="button" class="d sade tam" data-k="kisa" data-is="kisa">${kisa ? "Hepsini göster" : "Yalnız kısa işleri göster"}</button>` : ""}
+        <h2 class="gb" data-k="en-b">Enerji<span>${en ? ENERJI[en] : "1 düşük, 5 iyi"}</span></h2><div class="enerji" data-k="en" role="group" aria-label="Enerji">${[1, 2, 3, 4, 5].map(i => html`<button type="button" class="num" data-is="enerji" data-v="${i}" aria-pressed="${String(en === i)}" aria-label="${i}, ${ENERJI[i]}">${i}</button>`)}</div>${kisaOlur(S) ? html`<button type="button" class="d sade tam" data-k="kisa" data-is="kisa">${kisa ? "Hepsini göster" : "Kısa işleri göster"}</button>` : ""}
         <ul class="gl ay" data-k="ay">${satir({ k: "ayar", git: "#/ayarlar", on: ikon("ayar"), ad: "Ayarlar" })}</ul>` },
     };
   },
@@ -255,8 +257,8 @@ function planKaydet(ilk, yeni) {
     if (JSON.stringify(ilk[g]) === JSON.stringify(yeni[g])) continue;
     tx.guncelle("plan", g, p => {
       const K = kimlikler(p.blocks), son = new Map(p.blocks.map((b, i) => [K[i], b])), eski = new Map(ilk[g].L.map(x => [x.k, x])), kalan = new Set(yeni[g].L.map(x => x.k));
-      const B = yeni[g].L.map(x => { const b = { ...(son.get(x.k) || x.b || { id: x.k, ders: x.ders, is: "", done: false }) }; b.id = x.k; if (x.dk !== (eski.get(x.k)?.dk ?? null)) b.is = sureYaz(b.is, x.dk); return b });
-      p.blocks.forEach((b, i) => { if (!kalan.has(K[i]) && !eski.has(K[i])) B.push({ ...b, id: K[i] }) });
+      const B = yeni[g].L.map(x => { const b = { ...(son.get(x.k) || x.b || { id: x.k, ders: x.ders, is: "", done: false }) }; if (x.dk !== (eski.get(x.k)?.dk ?? null)) { b.is = sureYaz(b.is, x.dk); b.id = x.k } return b });
+      p.blocks.forEach((b, i) => { if (!kalan.has(K[i]) && !eski.has(K[i])) B.push(b) });
       return { ...p, blocks: B, ifthen: yeni[g].niyet !== ilk[g].niyet ? yeni[g].niyet.replace(/\s+/g, " ").trim() : p.ifthen || "" };
     }, { taslak: planTaslagi(g) });
   } });
