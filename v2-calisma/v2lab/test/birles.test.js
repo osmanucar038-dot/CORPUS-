@@ -29,7 +29,7 @@ test("config: farklı konular, bekleyenler, bilinmeyen alan", () => {
 });
 test("ajanda: iki cihazın satırları birleşir, gün yeniden hesaplanır", () => {
   const G = (L, x) => ({ ...gunKur("2026-12-24", L), ...x }), b = G(["45 Ayt Fizik", "7 saat"]), r = birlestir("log", "2026-12-24", b, G(["45 Ayt Fizik", "20 Geo", "8 saat"]), G(["45 Ayt Fizik", "30 Tyt Kim", "9 saat"], { enerji: 4 }));
-  assert.deepEqual(r.lines, ["45 Ayt Fizik", "30 Tyt Kim", "20 Geo", "8 saat"]); assert.deepEqual([r.soruCalc, r.min, r.enerji, r.items.length], [95, 480, 4, 3]);
+  assert.deepEqual(r.lines, ["45 Ayt Fizik", "30 Tyt Kim", "20 Geo", "10 Saat 0 Dakika"]); assert.deepEqual([r.soruCalc, r.min, r.enerji, r.items.length], [95, 600, 4, 3]); // 7 + 1 + 2 saat
   const z = birlestir("log", "2026-12-24", G(["45 Ayt Fizik"]), G(["50 Ayt Fizik"]), G(["55 Ayt Fizik", "10 Geo"]), { benimYeni: false }); assert.deepEqual(z.lines, ["55 Ayt Fizik", "10 Geo"]);
   assert.equal(birlestir("log", "2026-12-24", b, { ...b, enerji: 2 }, G(["1 Geo"])).enerji, 2);
 });

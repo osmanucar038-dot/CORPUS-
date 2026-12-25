@@ -175,3 +175,48 @@ export const gunMetni = g => (g?.lines || []).join("\n");
 export const gunBasligi = d => { const [y, a, g] = d.split("-"); return `${+g} ${AYLAR[+a - 1]} ${y}:` };
 /** Ayrıştırılan günü eski kaydın üstüne koyar: enerji ve bilinmeyen alanlar korunur. */
 export const gunKaydi = (gun, eski) => ({ ...(eski || {}), ...gun });
+
+/** Kaydın satırları. "lines" boşsa (eski, eksik kayıt) okunan alanlardan kurulur. */
+export function kayitSatirlari(k) {
+  if (!k) return []; if (k.lines?.length) return [...k.lines]; const L = (k.items || []).map(i => i.raw).filter(Boolean);
+  if (k.soruTop != null) L.push(`${k.soruTop} soru, ${k.videoTop || 0} dk`); if (k.note) L.push(...String(k.note).split(" · ").filter(n => ogeOku(n).tur === "not"));
+  if (k.min != null) L.push(`${Math.floor(k.min / 60)} Saat ${k.min % 60} Dakika`); return L;
+}
+
+/* ---------- oturumun günü: satır, toplam süre, soru özeti ---------- */
+/** "143 soru, 50 dk" satırı mı? */
+export const soruOzetiMi = satir => { const l = kucuk(satir.trim()); return SORU_OZETI.test(l) && !/tyt|ayt|deneme/.test(l) };
+/** Toplam satırı; sondaki ayraç ("(rekor)") kalır */
+export const toplamYazisi = (min, eski = "") => { const p = /\([^)]*\)\s*$/.exec(eski)?.[0].trim(); return `${Math.floor(min / 60)} Saat ${min % 60} Dakika${p ? " " + p : ""}` };
+/** Özet satırındaki sayıları değiştirir; satırın geri kalanı aynı kalır. dk null ise dakikaya dokunulmaz */
+export const ozetYazisi = (satir, soru, dk = null) => { const m = /^(\s*)(\d+)(\s*soru\s*[,+]?\s*)(\d+)?/i.exec(satir); return m ? m[1] + soru + m[3] + (m[4] == null ? "" : dk ?? m[4]) + satir.slice(m[0].length) : satir };
+/** Satırlarda yazan dakikaların toplamı */
+const satirDakikasi = k => { const [s, d] = (k?.items || []).reduce((a, i) => [a[0] + (+i.sure || 0), a[1] + (+i.dk || 0)], [0, 0]); return s + (+k?.videoTop || d) };
+/** Satırdan okunamayıp yalnız alanda duran bilgiyi (öge, soru toplamı, not, boş gün) yeni kurulan güne taşır */
+function tasi(g, kayit, ek = {}) {
+  if (!kayit) return g; const g0 = gunKur(g.date, kayitSatirlari(kayit)), say = new Map(); g0.items.forEach(i => say.set(i.raw, (say.get(i.raw) || 0) + 1));
+  const eksik = (kayit.items || []).filter(i => { const n = say.get(i?.raw) || 0; if (n) say.set(i.raw, n - 1); return i && !n }); if (eksik.length) { g.items = [...eksik, ...g.items]; toplamla(g) }
+  if (kayit.soruTop != null && g0.soruTop == null) g.soruTop = +kayit.soruTop + (ek.soru || 0);
+  if (kayit.videoTop != null && g0.videoTop == null) g.videoTop = +kayit.videoTop + (ek.dk || 0);
+  const var_ = new Set(String(g0.note || "").split(" · ")), n = String(kayit.note || "").split(" · ").filter(x => x && !var_.has(x)); if (n.length) g.note = [g.note, ...n].filter(Boolean).join(" · ");
+  if (kayit.off && !g0.off) g.off = true; return g;
+}
+/**
+ * Günün kaydına bir oturum ekler: yalnız kendi satırı ve süresi. Kayıtta ne varsa kalır (satırı olmayan eski gün dahil).
+ * Toplam satırı hep sonda; "143 soru, 50 dk" satırı varsa o da artar. Toplam hiç yazılmamışsa satırlardaki dakikalardan başlar.
+ * id verilirse oturumun payı kayıt.oturum[id]'de durur: iki cihazda biten aynı oturum iki kez sayılmaz.
+ */
+export function gunaEkle(kayit, gun, satir, { dk = 0, soru = 0, konu = false, id = "" } = {}) {
+  const eski = kayitSatirlari(kayit), top = eski.filter(toplamSureMi).at(-1), min = (kayit?.min ?? satirDakikasi(kayit)) + dk;
+  const L = eski.filter(x => !toplamSureMi(x)).map(x => { if (!soruOzetiMi(x)) return x; const m = kucuk(x).match(SORU_OZETI); return ozetYazisi(x, +m[1] + soru, m[2] == null ? null : +m[2] + (konu ? dk : 0)) });
+  if (satir) L.push(satir); if (min) L.push(toplamYazisi(min, top)); else if (top) L.push(top);
+  const g = gunKaydi(tasi(gunKur(gun, L), kayit, { soru, dk: konu ? dk : 0 }), kayit); if (id) g.oturum = { ...(kayit?.oturum || {}), [id]: { satir, dk, soru, konu } }; return g;
+}
+/** gunaEkle'nin tersi: oturumun satırını ve payını çıkarır. Satırı sonradan değişmişse null. */
+export function gunCikar(kayit, id) {
+  const o = kayit?.oturum?.[id]; if (!o) return null; const L = kayitSatirlari(kayit), i = o.satir ? L.lastIndexOf(o.satir) : -1; if (o.satir && i < 0) return null; if (i >= 0) L.splice(i, 1);
+  const { [id]: _, ...kalan } = kayit.oturum, I = [...(kayit.items || [])], j = I.findLastIndex(x => x?.raw === o.satir); if (j >= 0) I.splice(j, 1);
+  const y = gunaEkle({ ...kayit, lines: L, items: I, oturum: kalan }, kayit.date, "", { dk: -o.dk, soru: -o.soru, konu: o.konu });
+  if (!y.min) { y.min = null; y.lines = y.lines.filter(x => !toplamSureMi(x)) } return y;
+}
+export { tasi as alanTasi };

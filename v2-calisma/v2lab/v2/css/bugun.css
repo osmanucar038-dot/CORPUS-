@@ -29,7 +29,6 @@ body[data-sekme=bugun] .gb>.yuv{margin-block:-8px;margin-right:-10px;color:var(-
 .on-l .rk{margin-inline:8px 9px}:is(.on-l,.be-l)>li+li::before{left:54px}.on-l .st-s>b{font-weight:500;font-size:.941rem}
 :is(.on-l,.be-l,.ay) .st{gap:14px}.ik{width:22px;flex:none;color:var(--txg)}.ik .si{width:22px;height:22px}
 .be-l .dr{width:22px;height:22px;border-radius:50%;border:2.2px solid var(--tx2);flex:none}.be-l .st:active .dr{background:var(--tx2)}
-.enerji{display:grid;grid-template-columns:repeat(5,1fr);background:var(--s1);border-radius:26px}.enerji button{min-height:52px;text-align:center;font-weight:600;border-radius:26px;position:relative;z-index:0;color:var(--txg)}.enerji button::before{content:"";position:absolute;inset:4px;border-radius:22px;z-index:-1}.enerji [aria-pressed=true]{color:#000}.enerji [aria-pressed=true]::before{background:#fff}.enerji button:active::before{background:var(--s3)}.enerji [aria-pressed=true]:active::before{background:#d1d1d6}
 .enerji+.d{margin-top:8px;white-space:normal;padding-inline:8px}.gl.ay{margin-top:32px}
 body[data-sekme=bugun][data-genis="1"] #yan{padding-top:calc(var(--ustbos) + 12px)}body[data-sekme=bugun][data-genis="1"] #yan>.gb:first-child{margin-top:0}
 

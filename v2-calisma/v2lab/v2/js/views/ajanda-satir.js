@@ -1,6 +1,6 @@
 // Ajanda — satır modeli ve koç raporu. Saf modül: DOM yok, depo yok, saat dışarıdan verilir.
 // "Günü yaz" sayfasının iki yüzü (Dersler, Metin) aynı satırları kullanır. Dokunulmayan satır harfi harfine kalır.
-import { gunKur, gunKaydi, ogeOku, toplamSureMi, ajandaOku } from "../ajanda-metin.js";
+import { gunKur, gunKaydi, ogeOku, toplamSureMi, ajandaOku, kayitSatirlari } from "../ajanda-metin.js";
 import { gunEkle, haftaOzeti, sure, binlik, tarihUzun, genel, denemeNet, sayi2, fetihOzeti, fetihListesi, hataTurleri, HATA_KODU, AJANDA_DERS, ajandaDersi } from "../core.js";
 import { konuPuanlari } from "../motor.js";
 import { planAdi } from "../ders.js";
@@ -47,12 +47,7 @@ export function toplamCoz(satir) {
 export const toplamDk = t => t.sa === "" && t.dk === "" ? null : sayi(t.sa) * 60 + sayi(t.dk);
 export const toplamYaz = t => { if (t.ham) return t.ham; const m = toplamDk(t); return m == null ? "" : `${Math.floor(m / 60)} Saat ${m % 60} Dakika${t.ek ? " " + t.ek : ""}` };
 
-/** Kaydın satırları. "lines" boşsa (eski, eksik kayıt) okunan alanlardan kurulur. */
-export function kayitSatirlari(k) {
-  if (!k) return []; if (k.lines?.length) return [...k.lines]; const L = (k.items || []).map(i => i.raw).filter(Boolean);
-  if (k.soruTop != null) L.push(`${k.soruTop} soru, ${k.videoTop || 0} dk`); if (k.note) L.push(...String(k.note).split(" · ").filter(n => ogeOku(n).tur === "not"));
-  if (k.min != null) L.push(`${Math.floor(k.min / 60)} Saat ${k.min % 60} Dakika`); return L;
-}
+export { kayitSatirlari };
 export const yaziliMi = k => !!k && (kayitSatirlari(k).length > 0 || !!k.off);
 /** Günü satırlardan kurar; enerji ve tanınmayan alanlar kalır. Başlıkta "(offday)" yazan günün boşluğu da kalır. */
 export function gunYap(gun, satirlar, eski) { const g = gunKur(gun, satirlar); if (eski && !eski.lines?.length) { // satırı olmayan kaydın satıra dökülemeyen notu ve video dakikası kaybolmaz
@@ -109,7 +104,7 @@ export function gunSatirlari(kayit) {
     if (no >= 0) { const k = AJANDA_DERS[no][0]; if (!G.has(k)) { const o = { k, L: [] }; G.set(k, o); D.push(o) } G.get(k).L.push(x); return }
     const dkY = x.dk + x.sure ? sure(x.dk + x.sure).replace(/^0 sa /, "") : "", kisa = satirCoz(x.raw || "")?.ad, ad = x.tur === "deneme" ? [x.s, "deneme"].join(" ") : x.tur === "koçluk" ? "Koçluk" : x.tur === "analiz" ? "Deneme analizi" : x.tur === "planlama" ? "Planlama" : kisa || x.raw || "Yazı yok", sonuc = sozle(x.sonuc || "").trim();
     const soru = x.tur !== "deneme" && miktar(x);
-    D.push({ k: "i" + n, ad, ders: "", son: x.tur === "deneme" ? miktar(x) : soru || dkY, alt: x.tur === "deneme" ? (x.sonuc || "").trim() : x.tur === "koçluk" ? (x.sonuc || "").replace(/^\d+\s*(saat|dk).*$/i, "") : [soru ? dkY : "", kisa ? sonuc : ""].filter(Boolean).join(", ") });
+    D.push({ k: "i" + n, ad, ders: x.tur === "diğer" && /^branş/i.test(ad) ? "Branş" : "", son: x.tur === "deneme" ? miktar(x) : soru || dkY, alt: x.tur === "deneme" ? (x.sonuc || "").trim() : x.tur === "koçluk" ? (x.sonuc || "").replace(/^\d+\s*(saat|dk).*$/i, "") : [soru ? dkY : "", kisa ? sonuc : ""].filter(Boolean).join(", ") });
   });
   return D.map(o => {
     if (!o.L) return o; const L = o.L, tek = new Set(L.map(i => i.d)), ad = tek.size === 1 && KAYNAK[L[0].d] ? L[0].d : o.k;

@@ -1,12 +1,12 @@
 // Deneme girişi. SAHİBİ: deneme-giris mühendisi. CSS: css/deneme-giris.css.
-//   denemeGir({tur:"TYT"|"AYT"|"BRANS", seri?})   yeni deneme
+//   denemeGir({tur:"TYT"|"AYT"|"BRANS", seri?, sirada?})   yeni deneme. sirada() → [ad, is] | null: kayıttan (varsa konulardan) sonraki bildirimin düğmesi
 //   denemeGir({id})                               düzenle: tanınmayan alanlar ve yanlışlar korunur
 //   denemeGir({pending:i})                        cfg.pending satırından; kayıtla aynı adımda o satır kalkar
 //   konuGir({id})                                 konusu yazılmamış her soruya tek dokunuşla konu
 // Satır modeli: iki hücre yazılır, üçüncüsü (h) hesaplanır. Olağan: Y ve B yazılır, D çıkar. D elle yazılırsa B çıkar.
 import { html, ham, simge, dn, sayfaAc, acikSayfa, bildir, bildirimKapat, duyur, bolmeli, sayac, katla, konuAdi, $, $$ } from "../ui.js";
 import { db, exams, cfg, bugun, adres, git, yerel, sakla } from "../ortak.js";
-import { SABLON, net, sayi2, denemeKaydi, denemeKimligi, denemeYB, denemeNet, fullDeneme, seri, bransi, eksikNolar, yanlisEkle, yanlisYeri, konuHaritasi, kimlik } from "../core.js";
+import { SABLON, net, sayi2, denemeKaydi, denemeKimligi, denemeYB, denemeNet, fullDeneme, seri, bransi, eksikNolar, yanlisEkle, yanlisYeri, konuHaritasi, kimlik, kisaAdi } from "../core.js";
 import { yilSec } from "../ajanda-metin.js";
 
 const HUCRE = [["d", "Doğru"], ["y", "Yanlış"], ["b", "Boş"]], AD = Object.fromEntries(HUCRE);
@@ -184,7 +184,7 @@ function sonra(el, s) {
 }
 
 /* ================= kayıt ================= */
-let sonKayit = null; const denemeAdi = e => e.kind === "BRANS" ? `${seri(cfg(), e.series)?.label || "Branş"} ${e.name}` : `${e.kind} ${e.name}`;
+let sonKayit = null; const denemeAdi = e => `${e.kind === "BRANS" ? seri(cfg(), e.series)?.label || "Branş" : e.kind} ${kisaAdi(e)}`.trim();
 function yeniKaydet(d, s) {
   const e = denemeKaydi(kayit(d)), S = seri(cfg(), d.seri), G = d.doldur ? bosluklar(d) : [], yazilan = [], b = d.bekleyen, eski = ayniNo(d), taslak = structuredClone(d), taslakAdi = "taslak-" + s.def.ad; let konu = null;
   const g = db.toplu(`${denemeAdi(e)} kaydedildi`, tx => {
@@ -201,7 +201,7 @@ function yeniKaydet(d, s) {
     });
   });
   const yol = adres("denemeler", YOL[e.kind], e.id), once = location.hash, geri = () => { if (!db.geriAl(g)) return false; if (location.hash === yol) git(once, { yerine: true }) };
-  s.sonuc = () => { git(yol); const m = `${denemeAdi(e)} kaydedildi. ${sayi2(denemeNet(e))} net.${yazilan.length ? ` ${nolar(yazilan)} Full sayıldı.` : ""}`; if (denemeYB(e)) setTimeout(() => { if (!acikSayfa() && db.al("exams", e.id)) konu = konuGir({ id: e.id }); bildir(sonKayit = m, { geri }) }, 240); else bildir(sonKayit = m, { geri }) };
+  s.sonuc = () => { const sirada = s.def.sirada; git(yol); const m = `${denemeAdi(e)} kaydedildi. ${sayi2(denemeNet(e))} net.${yazilan.length ? ` ${nolar(yazilan)} Full sayıldı.` : ""}`; if (denemeYB(e)) setTimeout(() => { if (!acikSayfa() && db.al("exams", e.id)) konu = konuGir({ id: e.id, sirada, geri }); bildir(sonKayit = m, { geri }) }, 240); else { const eylem = sirada?.(); bildir(sonKayit = eylem ? m.replace(denemeAdi(e) + " kaydedildi", "Kaydedildi") : m, { geri, eylem }) } };
 }
 /** Formdaki değişiklikleri kaydın son haline işler; dokunulmayan her alan olduğu gibi kalır */
 function duzenle(e, d) {
@@ -237,14 +237,14 @@ const girdi = {
 const taslakDe = s => bildir("Taslak geri geldi", { eylem: ["Baştan başla", () => { s.d = structuredClone(s.def.durum); s.ciz() }] });
 
 /** el.dataset de gelebilir: değerler metindir */
-export function denemeGir({ tur, id, seri: seriId, pending } = {}) {
+export function denemeGir({ tur, id, seri: seriId, pending, sirada } = {}) {
   let durum, ad, asil = null, birak = null; const P = pending !== undefined && pending !== "" ? (cfg().pending || [])[+pending] : null;
   if (id) { const e = db.al("exams", id); if (!e) return bildir("Bu deneme artık yok."); asil = e; durum = duzenFormu(e); ad = "deneme-d-" + id }
   else if (P) { const b = bekleyenOku(P); durum = yeniForm(b.tur, { seriId: b.seriId, bekleyen: b }); ad = "deneme-b-" + katla(P.text).replace(/[^a-z0-9]+/g, "-") }
   else { tur = SABLON[tur] || tur === "BRANS" ? tur : "TYT"; durum = yeniForm(tur, { seriId }); ad = "deneme-" + tur }
   if (!id && $(".bil span")?.textContent === sonKayit) bildirimKapat(); // önceki kaydın "Geri al"ı yeni formun altında durmaz; "…" menüsünde kalır
   const s = sayfaAc({
-    ad, boy: "buyuk", durum, ciz, sonra, gecerli, dolu: degisti, isler: { ...isler }, girdi, baslik: d => d.adim ? "Sorular" : d.id ? (d.tur === "BRANS" ? "Branşı düzenle" : "Denemeyi düzenle") : d.tur === "BRANS" ? "Branş gir" : "Deneme gir",
+    ad, sirada, boy: "buyuk", durum, ciz, sonra, gecerli, dolu: degisti, isler: { ...isler }, girdi, baslik: d => d.adim ? "Sorular" : d.id ? (d.tur === "BRANS" ? "Branşı düzenle" : "Denemeyi düzenle") : d.tur === "BRANS" ? "Branş gir" : "Deneme gir",
     geri: d => !!d.adim, geriGit: d => { d.adim = "" }, kapandi() { birak?.(); s.ro?.disconnect(); s.sonuc?.() },
     kaydet: d => { if (d.id && !db.al("exams", d.id)) { silinmis(); return false } return yazdir(d) },
   });
@@ -272,7 +272,7 @@ const dersKonulari = sakla((E, c, kapsam) => new Map(konuHaritasi(E, c, kapsam).
 const ILK = 14; let sonDok = { v: "", t: 0 };
 function konulariBul(e, y, q) { const T = dersKonulari(exams(), cfg(), e.kind === "AYT" ? "AYT" : "TYT").get(y.ders) || [], k = katla(q).trim(); return { T, L: k ? T.filter(t => katla(t).includes(k)).sort((a, b) => katla(b).startsWith(k) - katla(a).startsWith(k)) : T, ayni: k ? T.find(t => katla(t) === k) : null } }
 
-export function konuGir({ id } = {}) {
+export function konuGir({ id, sirada, geri } = {}) {
   const e0 = db.al("exams", id); if (!e0) return bildir("Bu deneme artık yok."); const L0 = yuvalar(e0); if (!L0.length) return bildir("Bu denemede konusu eksik soru yok.");
   let birak = null, bitti = null; const E = () => db.al("exams", id), yazili = (e0.mistakes || []).reduce((a, m) => a + (m.grup || m.konu ? +m.adet || 1 : 0), 0); // bu açılıştan önce yazılanlar sayaçta kalır
   const yaz = (s, grup) => {
@@ -311,7 +311,7 @@ export function konuGir({ id } = {}) {
       $(".sy-ust .yuv", el).setAttribute("aria-label", "Kapat"); // yazılanlar zaten kayıtlı, vazgeçilecek bir şey yok
       if (s.gi !== s.d.i) { s.gi = s.d.i; const n = $(".kg-no input", el); if (n && !n.disabled) n.value = noAl(s.d.L[s.d.i]); const l = $(".kg-l", el), b = $(".kg-s[aria-current]", el); if (l && b) { const a = l.getBoundingClientRect(), r = b.getBoundingClientRect(), y = l.scrollWidth > l.clientWidth + 1; l.scrollTo({ left: y ? l.scrollLeft + r.left - a.left - (a.width - r.width) / 2 : 0, top: y ? 0 : l.scrollTop + r.top - a.top - (a.height - r.height) / 2 }) } }
     },
-    kapandi() { birak?.(); s?.d.L.forEach(y => { if (y.img && !y.kul) db.foto.vazgec(y.img) }); if (bitti) bildir(bitti.n === 1 ? "Konu yazıldı." : "Bütün konular yazıldı.", { geri: () => { if (!db.geriAl(bitti.g)) return false; setTimeout(() => acikSayfa() || konuGir({ id })) } }) },
+    kapandi() { birak?.(); s?.d.L.forEach(y => { if (y.img && !y.kul) db.foto.vazgec(y.img) }); const eylem = sirada?.(); if (bitti) bildir(bitti.n === 1 ? "Konu yazıldı." : eylem ? "Konular yazıldı." : "Bütün konular yazıldı.", { eylem, geri: () => { if (!db.geriAl(bitti.g)) return false; setTimeout(() => acikSayfa() || konuGir({ id, sirada })) } }); else if (eylem) bildir("Kaydedildi", { eylem, geri: s.d.g.length ? null : geri }) },
   });
   birak = db.dinle("exams/" + id, () => s.acik && s.ciz()); return s;
 }

@@ -2,7 +2,7 @@
 // Süre hep saatten hesaplanır (başlangıç damgası + duraklar), sayaçtan değil; kilit, yenileme ve başka cihaz sayıyı bozmaz.
 import { db, v2, bugun, log as logAl, seans as seansAl, planlar as planAl } from "./ortak.js";
 import { gunEkle, kimlik, planGetir, planIsaretle, testEkle, konuYaz, isSuresi } from "./core.js";
-import { gunKur, gunKaydi, toplamSureMi } from "./ajanda-metin.js";
+import { gunaEkle } from "./ajanda-metin.js";
 
 export const UZUN_DK = 240, KISA_MS = 60e3, VARSAYILAN_DK = 40;
 
@@ -21,28 +21,25 @@ export const blokDk = b => metinDk(isSuresi(b?.is || "")[1]);
 
 // Plan adı → ajanda satırındaki yazım. Eski ayrıştırıcının tanıdığı biçimler.
 const SATIR = { "Geometri": "Geo", "Problem": "Problem", "Türkçe / Paragraf": "Paragraf", "Türkçe": "Türkçe", "Dil bilgisi": "Türkçe", "Sosyal branş": "Sosyal", "Coğrafya": "Coğrafya", "Tarih": "Sosyal", "Felsefe": "Sosyal", "Din Kültürü": "Sosyal", "Matematik": "Mat", "Fizik": "Fizik", "Kimya": "Kim", "Biyoloji": "Bio" };
-const satirAdi = (ders, sc) => { if (/^Branş/.test(ders)) return "Branş"; const m = /^(TYT|AYT) (.+)$/.exec(ders); if (m) return (m[1] === "AYT" ? "Ayt " : "Tyt ") + (SATIR[m[2]] || m[2]); const a = SATIR[ders]; if (!a) return ""; return ["Mat", "Fizik", "Kim", "Bio"].includes(a) ? (sc === "AYT" ? "Ayt " : "Tyt ") + a : a };
+// "Branş (3 Kim)" tek derstir: "Tyt Kim branş". Çok dersli blokta sayılar ders ders bilinmez; adlar ayraçta kalır: "Branş (45dk 2 Bio + 1 Kim)".
+const bransEki = ders => { const m = /^Branş\s*\((.+)\)\s*$/.exec(ders); return m ? m[1].trim() : "" };
+const satirAdi = (ders, sc) => { if (/^Branş/.test(ders)) { const t = /^\d*\s*(\p{L}+)$/u.exec(bransEki(ders))?.[1], a = t && Object.entries(SATIR).find(([d, x]) => [d, x].some(z => z.toLocaleLowerCase("tr") === t.toLocaleLowerCase("tr")))?.[1]; return a ? satirAdi_(a, sc) + " branş" : "Branş" } const m = /^(TYT|AYT) (.+)$/.exec(ders); if (m) return (m[1] === "AYT" ? "Ayt " : "Tyt ") + (SATIR[m[2]] || m[2]); const a = SATIR[ders]; if (!a) return ""; return satirAdi_(a, sc) };
+const satirAdi_ = (a, sc) => ["Mat", "Fizik", "Kim", "Bio"].includes(a) ? (sc === "AYT" ? "Ayt " : "Tyt ") + a : a;
 /** Oturumun ajanda satırı; "" ise yalnız toplam süre artar. n: {dk,soru,y,b} */
 export function ajandaSatiri(s, n) {
   if (s.tur === "defter") return n.soru ? `${n.soru} Defter (${n.dk}dk)` : `Defter + ${n.dk}dk`;
   if (s.tur === "analiz") return `Deneme analizi + ${n.dk}dk`;
-  const ad = satirAdi(s.ders, s.sc); if (!ad) return "";
+  const ad = satirAdi(s.ders, s.sc), ek = ad === "Branş" ? bransEki(s.ders) : ""; if (!ad) return "";
+  if (ek) return `${n.soru ? n.soru + " " : ""}${ad} (${[n.dk + "dk", ek, n.soru && n.y && n.y + "Y", n.soru && n.b && n.b + "B"].filter(Boolean).join(" ")})`;
   if (!n.soru) return `${ad} + ${n.dk}dk`;
   return `${n.soru} ${ad} (${[n.dk + "dk", n.y && n.y + "Y", n.b && n.b + "B"].filter(Boolean).join(" ")})`;
 }
-/** Günün kaydına satır ve süre ekler; toplam satırı hep sonda, "143 soru, 50 dk" satırı varsa o da artar. */
-export function gunaEkle(kayit, gun, satir, { dk = 0, soru = 0, konu = false } = {}) {
-  const eski = kayit?.lines || [], top = eski.filter(toplamSureMi).at(-1), min = (kayit?.min || 0) + dk;
-  const L = eski.filter(x => !toplamSureMi(x)).map(x => { const m = /^(\s*)(\d+)(\s*soru\s*[,+]?\s*)(\d+)?/i.exec(x); if (!m || /tyt|ayt|deneme/i.test(x)) return x; return m[1] + (+m[2] + soru) + m[3] + (m[4] != null ? +m[4] + (konu ? dk : 0) : "") + x.slice(m[0].length) });
-  if (satir) L.push(satir);
-  if (min) L.push(`${Math.floor(min / 60)} Saat ${min % 60} Dakika${/\([^)]*\)\s*$/.exec(top || "")?.[0] ? " " + /\([^)]*\)\s*$/.exec(top)[0].trim() : ""}`); else if (top) L.push(top);
-  return gunKaydi(gunKur(gun, L), kayit);
-}
+export { gunaEkle };
 
 /* ---------- canlı oturum ---------- */
 /**
  * Süren oturum ya da null.
- * {id, bas(ms), duraklar:[[ms,ms|null]], hedefDk, tur:"soru"|"konu"|"fetih"|"defter"|"brans"|"analiz", sc:"TYT"|"AYT"|"", ders, konu: "TYT|Fizik|Optik"|"", plan: blokId|"", gun, ref:"eid|mi"|""}
+ * {id, bas(ms), duraklar:[[ms,ms|null]], hedefDk, tur:"soru"|"konu"|"karisik"|"fetih"|"defter"|"brans"|"analiz", sc:"TYT"|"AYT"|"", ders, konu: "TYT|Fizik|Optik"|"", plan: blokId|"", gun, ref:"eid|mi"|""}
  */
 export const aktif = () => v2().sayac || null;
 // Depo yerel öncelikli ve kalıcıdır (IndexedDB + acil kayıt); ayrıca kopya tutulmaz. Geri alma yığınına girmez.
@@ -60,27 +57,36 @@ export const hedefYap = dk => degis(s => { s.hedefDk = Math.max(1, Math.round(dk
 /** Unutulan başlangıcı düzeltir: geçen süre dk olur */
 export const gecenYap = dk => degis(s => { s.bas -= dk * 6e4 - gecenMs(s) });
 /** Yazmadan kapatır → önceki hal (geriKoy için) */
-export const vazgec = () => { const s = aktif(); koy(null); return s };
-export const geriKoy = s => koy(s);
+export const vazgec = (s = aktif()) => { if (s) kapat(s); return s };
+export const geriKoy = s => s.yarim ? v2Koy(d => ({ ...d, yarim: [...(d.yarim || []).filter(x => x.id !== s.id), ham(s)] })) : koy(s);
+const ham = ({ yarim, ...s }) => s, v2Koy = f => db.toplu("", tx => tx.guncelle("meta", "v2", f, { taslak: {} }), { gecmissiz: true });
+/** Oturumu listeden düşürür: sürüyorsa sayaçtan, yarım kaldıysa yarım listesinden. Başka oturum sürüyorsa ona dokunmaz. */
+const kapat = s => v2Koy(d => { const y = { ...d }; if (d.sayac?.id === s.id) y.sayac = null; if (d.yarim) { y.yarim = d.yarim.filter(x => x.id !== s.id && !yazildi(x.id)); if (!y.yarim.length) delete y.yarim } return y });
+const yazildi = id => seansAl().some(g => g.list?.some(x => x.id === id));
+/**
+ * İki cihazda aynı anda süren oturumlardan geride kalanlar (birles.js v2Birlestir). Süreleri sabittir.
+ * Seans kaydı olan ve 1 dakikadan kısa olan gösterilmez. → [{…oturum, yarim:true}]
+ */
+export const yarimlar = () => (v2().yarim || []).filter(s => s?.id && s.bas && s.id !== aktif()?.id && !yazildi(s.id) && gecenMs(s) >= KISA_MS).map(s => ({ ...s, yarim: true }));
 
 /**
  * Oturumu yazar ve kapatır. n: {dk, soru|null, y|null, b|null, konuDurum?}
  * plan tiki + ajanda + seans + (fetih ise) test, tek adım. → {geri, satir} | {kisa:true} (1 dakikadan kısa, yazılmadı)
  */
 export function bitir(s, n) {
-  if (!n.dk) { koy(null); return { kisa: true } }
+  if (!n.dk) { kapat(s); return { kisa: true } }
   const satir = ajandaSatiri(s, n), gun = s.gun || bugun(), soru = +n.soru || 0;
   const geri = db.toplu(etiketi(s), tx => {
-    tx.yaz("log", gun, gunaEkle(tx.al("log", gun), gun, satir, { dk: n.dk, soru, konu: !soru }));
+    tx.yaz("log", gun, gunaEkle(tx.al("log", gun), gun, satir, { dk: n.dk, soru, konu: !soru, id: s.id }));
     tx.guncelle("seans", gun, d => ({ ...d, list: [...(d.list || []), { id: s.id, bas: new Date(s.bas).toISOString(), dk: n.dk, tur: s.tur, sc: s.sc, ders: s.ders, konu: s.konu || "", soru: n.soru ?? null, y: n.y ?? null, b: n.b ?? null, plan: s.plan || "", ref: s.ref || "" }] }), { taslak: { date: gun, list: [] } });
-    if (s.plan) { const { auto, ...t } = planGetir(planAl(), gun, bugun()) || {}; if (t.blocks) tx.guncelle("plan", gun, p => planIsaretle(p, s.plan, true), { taslak: t }) }
-    if (s.ref) { const [eid, mi] = ayirRef(s.ref); tx.guncelle("exams", eid, e => testEkle(e, mi, { date: bugun(), d: n.soru == null ? null : Math.max(0, soru - (+n.y || 0) - (+n.b || 0)), y: n.y ?? null, b: n.b ?? null })) }
+    if (s.plan) { const { auto, ...t } = planGetir(planAl(), gun, gun) || {}; if (t.blocks) tx.guncelle("plan", gun, p => planIsaretle(p, s.plan, true), { taslak: t }) }
+    if (s.ref) { const [eid, mi] = ayirRef(s.ref); tx.guncelle("exams", eid, e => testEkle(e, mi, { id: "t" + s.id, date: bugun(), d: n.soru == null ? null : Math.max(0, soru - (+n.y || 0) - (+n.b || 0)), y: n.y ?? null, b: n.b ?? null })) }
     if (n.konuDurum && s.konu) tx.guncelle("meta", "config", c => konuYaz(c, s.konu, { s: n.konuDurum }, bugun()), { taslak: {} });
   });
-  koy(null); return { geri, satir };
+  kapat(s); return { geri, satir };
 }
 /** Süre tutmadan bitti: yalnız plan tiki. → geri alma kimliği */
-export function planTiki(gun, blokId, done, etiket) { const { auto, ...t } = planGetir(planAl(), gun, bugun()) || {}; return t.blocks ? db.guncelle("plan", gun, p => planIsaretle(p, blokId, done), { taslak: t, etiket }) : null }
+export function planTiki(gun, blokId, done, etiket) { const { auto, ...t } = planGetir(planAl(), gun, gun) || {}; return t.blocks ? db.guncelle("plan", gun, p => planIsaretle(p, blokId, done), { taslak: t, etiket }) : null }
 export const ayirRef = r => { const i = r.lastIndexOf("|"); return [r.slice(0, i), +r.slice(i + 1)] };
 const etiketi = s => (s.konu ? s.konu.split("|")[2] : s.ders) + (s.tur === "fetih" ? " fethedildi" : " kaydedildi");
 

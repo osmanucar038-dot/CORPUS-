@@ -2,7 +2,7 @@
 //   taban: iki tarafın ayrıldığı hal, benim: bu cihaz, onlar: sunucudaki yeni hal.
 // Kural: tek tarafın değiştirdiği alan o tarafındır. İkisi de değiştirdiyse yeni olan kazanır.
 // Listelerde ekleme kaybolmaz; "sildi" ile "düzenledi" çakışırsa düzenleme kazanır.
-import { gunKur, toplamSureMi } from "./ajanda-metin.js";
+import { gunKur, toplamSureMi, soruOzetiMi, toplamYazisi, ozetYazisi, gunaEkle, gunCikar, alanTasi } from "./ajanda-metin.js";
 
 const nesne = x => x !== null && typeof x === "object" && !Array.isArray(x);
 export const klon = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
@@ -65,7 +65,11 @@ function degerListesi(b, m, t, kural, c) {
     // tekil: iki tarafın eklediği aynı kayıt birdir (yanıtı kaybolmuş yazma da böyle ikilenmez)
     hedef.set(k, (kural.tekil || k.startsWith("id:")) && nm > nb && nt > nb ? Math.max(nm, nt) : topla);
   }
-  for (const x of [...(t || []), ...(m || [])]) { const k = f(x), n = hedef.get(k); if (n > 0) { son.push(x); hedef.set(k, n - 1) } }
+  const bul = (L, k) => (L || []).find(x => f(x) === k);
+  for (const x of [...(t || []), ...(m || [])]) {
+    const k = f(x), n = hedef.get(k); if (!(n > 0)) continue; hedef.set(k, n - 1);
+    son.push(k.startsWith("id:") ? uc(bul(b, k), bul(m, k) ?? x, bul(t, k) ?? x, { her: { dolu: true } }, c) : x); // aynı kimliğin iki hali alan alan birleşir
+  }
   return son;
 }
 
@@ -106,42 +110,73 @@ function yanlislar(b, m, t, kural, c) {
 }
 
 /* ---------- log: satır satır birleştir, sonra günü yeniden kur ---------- */
-const iskelet = s => toplamSureMi(s) ? "=toplam" : s.toLocaleLowerCase("tr").replace(/\([^)]*\)/g, " ").replace(/[\d.,]+/g, "").replace(/\s+/g, " ").trim();
-function satirlar(b, m, t, c) {
-  const kb = anahtarla(b, x => x), km = anahtarla(m, x => x), kt = anahtarla(t, x => x), var_ = L => new Set(L.map(x => x[0]));
+// Toplam süre ve soru özeti satırı tektir, sayısı ayrıca hesaplanır (toplamlar). Oturumun kendi satırı kimliğiyle tanınır:
+// iki cihazda aynı metinle biten iki oturum iki satır kalır.
+const iskelet = s => s.toLocaleLowerCase("tr").replace(/\([^)]*\)/g, " ").replace(/[\d.,]+/g, "").replace(/\s+/g, " ").trim();
+const OTR = "\u0002", ozel = k => k[0] === OTR || k[0] === "=";
+function satirAnahtar(g, yeni) {
+  const L = g.lines || [], ad = L.map(x => toplamSureMi(x) ? "=toplam" : soruOzetiMi(x) ? "=ozet" : x);
+  for (const id of yeni) { const s = g.oturum[id].satir; if (!s) continue; let i = L.length - 1; while (i >= 0 && !(L[i] === s && ad[i] === s)) i--; if (i >= 0) ad[i] = OTR + id }
+  return anahtarla(L.map((x, i) => [ad[i], x]), x => x[0]).map(([k, [, x]]) => [k, x]);
+}
+function satirlar(kb, km, kt, c) {
   let son = anahtarliListe(kb, km, kt, {}, c);
-  const B = var_(kb), M = var_(km), T = var_(kt);
-  const ekM = km.filter(([k]) => !B.has(k) && !T.has(k)), ekT = kt.filter(([k]) => !B.has(k) && !M.has(k));
+  const var_ = L => new Set(L.map(x => x[0])), B = var_(kb), M = var_(km), T = var_(kt);
+  const ekM = km.filter(([k]) => !B.has(k) && !T.has(k) && !ozel(k)), ekT = kt.filter(([k]) => !B.has(k) && !M.has(k) && !ozel(k));
   const giden = new Set(kb.filter(([k]) => !M.has(k) && !T.has(k)).map(([, x]) => iskelet(x)));
-  // İkisi de aynı satırın sayısını değiştirdiyse (ör. toplam süre) yalnız yenisi kalır
+  // İkisi de aynı satırın sayısını değiştirdiyse yalnız yenisi kalır
   for (const [, x] of ekM) {
-    const s = iskelet(x), y = ekT.find(([, z]) => iskelet(z) === s); if (!y || !(s === "=toplam" || giden.has(s))) continue;
+    const s = iskelet(x), y = ekT.find(([, z]) => iskelet(z) === s); if (!y || !giden.has(s)) continue;
     const at = c.benimYeni ? y[1] : x, i = son.indexOf(at); if (i >= 0) son.splice(i, 1);
   }
-  const top = son.filter(toplamSureMi); if (top.length === 1) son = [...son.filter(x => !toplamSureMi(x)), top[0]];
+  const top = son.filter(toplamSureMi); if (top.length) son = [...son.filter(x => !toplamSureMi(x)), top.at(-1)];
   return son;
 }
+/** Aynı oturumun iki yazımı: soru sayısı yazılmış olan, ikisi de yazılmışsa yenisi */
+const oturumSec = (m, t, c) => (m.soru || 0) > 0 !== (t.soru || 0) > 0 ? (m.soru ? m : t) : c.benimYeni ? m : t;
 const GUN_ALAN = ["lines", "items", "min", "soruTop", "videoTop", "off", "note", "soruCalc", "dkCalc"];
 const sec = (x, L) => Object.fromEntries(L.filter(k => x?.[k] !== undefined).map(k => [k, x[k]]));
 function gunBirlestir(b, m, t, c) {
+  // İki cihazda da bitirilen oturum: üç hale de aynı yazım konur, böylece bir kez sayılır
+  for (const id of Object.keys(m?.oturum || {})) {
+    if (!t?.oturum?.[id] || b?.oturum?.[id] || esit(m.oturum[id], t.oturum[id]) && !m.oturum[id].satir) continue;
+    const w = oturumSec(m.oturum[id], t.oturum[id], c), m1 = gunCikar(m, id), t1 = gunCikar(t, id); if (!m1 || !t1) continue;
+    const ek = { ...w, id }, d = m.date || t.date; m = gunaEkle(m1, d, w.satir, ek); t = gunaEkle(t1, d, w.satir, ek); b = gunaEkle(b, d, w.satir, ek);
+  }
   const at = x => Object.fromEntries(Object.entries(x || {}).filter(([k]) => !GUN_ALAN.includes(k)));
   const disi = uc(at(b), at(m), at(t), {}, c), bg = sec(b, GUN_ALAN), mg = sec(m, GUN_ALAN), tg = sec(t, GUN_ALAN);
-  if (esit(mg, tg) || esit(bg, mg)) return { ...disi, ...tg };
+  const yeni = (x, y) => Object.keys(x?.oturum || {}).filter(id => !y?.oturum?.[id]), ym = yeni(m, b), yt = yeni(t, b);
+  if ((esit(mg, tg) && !(ym.length && yt.length)) || esit(bg, mg)) return { ...disi, ...tg };
   if (esit(bg, tg)) return { ...disi, ...mg };
   if (!Array.isArray(mg.lines) || !Array.isArray(tg.lines)) return { ...disi, ...(c.benimYeni ? mg : tg) };
-  const L = satirlar(bg.lines || [], mg.lines, tg.lines, c);
-  if (esit(L, tg.lines)) return { ...disi, ...tg };
-  if (esit(L, mg.lines)) return { ...disi, ...mg };
-  const g = gunKur(disi.date, L); g.off ||= !!uc(bg.off, mg.off, tg.off, {}, c);
+  /* Sayılar: oturumların payı her zaman toplanır. Kalanı elle yazılandır: iki yanda da yeni satır varsa farklar toplanır, yalnız sayı değiştiyse yenisi kalır. */
+  const pay = (x, y, f) => yeni(x, y).reduce((a, id) => a + f(x.oturum[id]), 0) - yeni(y, x).reduce((a, id) => a + f(y.oturum[id]), 0);
+  const B0 = new Set(bg.lines || []), ekli = g => (g.lines || []).some(x => !B0.has(x) && !toplamSureMi(x) && !soruOzetiMi(x)), ikiIs = ekli(mg) && ekli(tg);
+  const sayi = (k, f) => {
+    if (m[k] == null && t[k] == null) return null; const pm = pay(m, b, f), pt = pay(t, b, f), M = m[k] == null ? null : m[k] - pm, T = t[k] == null ? null : t[k] - pt, B = b?.[k] ?? null;
+    const el = M == null ? T : T == null ? M : M === T ? M : M === B ? T : T === B ? M : B == null || !ikiIs ? (c.benimYeni ? M : T) : M + T - B; return Math.max(0, el + pm + pt);
+  };
+  const min = sayi("min", o => o.dk || 0), soru = sayi("soruTop", o => o.soru || 0), video = sayi("videoTop", o => o.konu ? o.dk || 0 : 0);
+  const L = satirlar(satirAnahtar({ lines: bg.lines, oturum: b?.oturum || {} }, []), satirAnahtar(m, ym), satirAnahtar(t, yt), c).map(x => {
+    if (toplamSureMi(x)) return min == null || gunKur("2000-01-01", [x]).min === min ? x : toplamYazisi(min, x);
+    if (!soruOzetiMi(x) || soru == null) return x; const g = gunKur("2000-01-01", [x]); return g.soruTop === soru && (video == null || g.videoTop === video) ? x : ozetYazisi(x, soru, video);
+  });
+  if (esit(L, tg.lines) && (tg.min ?? null) === min && (tg.soruTop ?? null) === soru) return { ...disi, ...tg };
+  if (esit(L, mg.lines) && (mg.min ?? null) === min && (mg.soruTop ?? null) === soru) return { ...disi, ...mg };
+  const g = gunKur(disi.date, L), not = x => alanTasi(gunKur(disi.date, L), x).note; if (min != null) g.min = min; if (soru != null) g.soruTop = soru; if (video != null) g.videoTop = video;
+  g.note = [...new Set([not(m), not(t)].flatMap(x => x.split(" · ")).filter(Boolean))].join(" · "); g.off ||= !!uc(bg.off, mg.off, tg.off, {}, c);
   return { ...disi, ...g };
 }
 
 /* ---------- genel birleştirme ---------- */
+// Öğrencinin elle yazdığı metinler: iki cihazda birden değiştiyse kaybeden, çağırana (kayip) bildirilir
+const METIN = new Set(["n", "note", "not", "text", "title", "ifthen"]);
 const damgaMax = (a, b) => (a || "") > (b || "") ? a : b;
 function uc(b, m, t, kural, c) {
   if (esit(m, t)) return t;
   if (kural.ozel) return kural.ozel(b, m, t, kural, c);
   if (b !== undefined) { if (esit(b, m)) return t; if (esit(b, t)) return m }
+  if (kural.dolu && (m == null || t == null)) return m ?? t; // yazılmış değer boşa yeğdir
   if ((kural.deger || kural.anahtar || kural.yanlis) && (Array.isArray(m) || Array.isArray(t))) { m ??= []; t ??= [] } // olmayan liste boş listedir
   if (m === undefined) return t; if (t === undefined) return m; // sildi × düzenledi → düzenleme
   if (nesne(m) && nesne(t)) return nesneler(nesne(b) ? b : {}, m, t, kural, c);
@@ -163,10 +198,39 @@ function nesneler(b, m, t, kural, c) {
   }
   for (const k of new Set([...Object.keys(t), ...Object.keys(m)])) {
     if (bitti.has(k)) continue;
+    if (METIN.has(k) && typeof m[k] === "string" && typeof t[k] === "string" && m[k] !== t[k] && m[k] !== b[k] && t[k] !== b[k]) { const x = c.benimYeni ? t[k] : m[k]; if (x.trim()) c.kayip?.push(x) }
     const v = k === "updatedAt" ? damgaMax(m[k], t[k]) : k === "updatedBy" ? (c.benimYeni ? m[k] ?? t[k] : t[k] ?? m[k]) : uc(b[k], m[k], t[k], kural.alan?.[k] || kural.her || {}, c);
     if (v !== undefined) son[k] = v;
   }
   return son;
+}
+
+/* ---------- plan blokları: eski kayıtta kimlik yok, sonradan verilir ---------- */
+// Tabanda kimliksiz duran blok, bir yanda kimlik almışsa yine aynı bloktur: dersi ve o dersin kaçıncısı olduğuyla eşlenir
+function bloklariBirlestir(b, m, t, _, c) {
+  b ||= []; m ||= []; t ||= []; const bk = new Set(b.map(x => x.id).filter(Boolean)), adli = L => { const say = new Map(); return L.map(x => { if (x.id && bk.has(x.id)) return ["i:" + x.id, x]; const n = (say.get(x.ders) || 0) + 1; say.set(x.ders, n); return ["d:" + x.ders + "#" + n, x] }) };
+  const B = adli(b), taban = new Set(B.map(x => x[0])), yan = L => anahtarla(adli(L).map(([k, x]) => [k.startsWith("d:") && !taban.has(k) ? "i:" + (x.id || k) : k, x]), x => x[0]).map(([k, [, x]]) => [k, x]);
+  return anahtarliListe(B, yan(m), yan(t), {}, c);
+}
+
+/* ---------- meta/v2: süren oturum bölünmez ---------- */
+/**
+ * İki cihazda iki ayrı oturum sürdüyse sonra başlayan sürer, öbürü "yarim" listesine geçer: Bugün'de sorulur, süresi kaybolmaz.
+ * Bir yanda bitirilip öbür yanda sürdürülen oturum da oraya geçer; yazılmış olanı ekran göstermez (kimliği seans listesindedir).
+ */
+function v2Birlestir(b, m, t, _, c) {
+  const ayir = ({ sayac, yarim, ...x } = {}) => x, B = b?.sayac || null, M = m.sayac || null, T = t.sayac || null, dusen = [];
+  let s; if (esit(M, T) || esit(B, M)) s = T; else if (esit(B, T)) s = M;
+  else if (M && T && M.id !== T.id) { s = (M.bas || 0) > (T.bas || 0) || (M.bas === T.bas && M.id > T.id) ? M : T; dusen.push(yarimYap(s === M ? T : M, s.bas)) }
+  else if (M && T) s = c.benimYeni ? M : T;
+  else { const v = M || T; if (B && v.id === B.id) { s = null; dusen.push(yarimYap(v)) } else s = v }
+  const L = uc(b?.yarim, m.yarim, t.yarim, { anahtar: x => x.id }, c) || [], son = { ...uc(ayir(b), ayir(m), ayir(t), {}, c), sayac: s };
+  if (dusen.length || L.length || m.yarim || t.yarim) son.yarim = [...L, ...dusen.filter(x => !L.some(y => y.id === x.id))]; if (!("sayac" in m) && !("sayac" in t)) delete son.sayac; return son;
+}
+/** Oturumu durdurup kapatır: süresi kapanan durakla sabitlenir. bit: öbür oturumun başlangıcı; 1 dakikadan kısa kalacaksa şimdi */
+function yarimYap(s, bit) {
+  const o = klon(s), D = o.duraklar ||= []; if (D.length && D.at(-1)[1] == null) return o;
+  const son = Math.max(o.bas, ...D.map(d => d[1] || 0)); D.push([bit > son + 6e4 ? bit : Math.max(son, Date.now()), null]); return o;
 }
 
 /* ---------- koleksiyon kuralları ---------- */
@@ -176,9 +240,10 @@ const KURAL = {
     scores: { anahtar: x => x.ders, oge: { grup: [["soru", "d", "y", "b", "kayitNet"]] } },
     mistakes: { yanlis: true, oge: { grup: [["ders", "grup"]], alan: { testler: TESTLER } } } } },
   log: { ozel: (b, m, t, _, c) => gunBirlestir(b, m, t, c) },
-  plan: { alan: { blocks: { anahtar: x => x.id || x.ders } } },
+  plan: { alan: { blocks: { ozel: bloklariBirlestir } } },
   defter: { grup: [["box", "next", "done"], ["cozum", "cozumAt"]], alan: { reviews: { deger: true, tekil: true } } },
-  seans: { alan: { list: { anahtar: x => x.id } } }, // v2: günün oturumları
+  seans: { alan: { list: { anahtar: x => x.id, oge: { ozel: (b, m, t, _, c) => { const w = oturumSec(m, t, c); return b === undefined ? { ...(w === m ? t : m), ...w } : nesneler(b, m, t, { her: { dolu: true } }, c) } } } } }, // v2: günün oturumları
+  "meta/v2": { ozel: v2Birlestir },
   "meta/config": { alan: {
     series: { anahtar: x => x.id }, topics: { her: { alan: { u: { ozel: (_, m, t) => damgaMax(m, t) } } } },
     pending: { deger: true, tekil: true }, reminders: { anahtar: x => x.id || x.at + "|" + x.text } } },
@@ -187,8 +252,9 @@ const KURAL = {
 
 /**
  * Bir belgenin üç halini birleştirir. Girdileri değiştirmez, yeni kopya döner.
+ * @param o.kayip     verilirse, üstüne yazılan metinler (not, ad) bu diziye eklenir
  * @param o.benimYeni iki taraf aynı alanı değiştirdiyse bu cihaz mı kazansın (varsayılan evet)
  */
-export function birlestir(coll, id, taban, benim, onlar, { benimYeni = true } = {}) {
-  return klon(uc(taban ?? undefined, benim, onlar, KURAL[coll + "/" + id] || KURAL[coll] || {}, { benimYeni }));
+export function birlestir(coll, id, taban, benim, onlar, { benimYeni = true, kayip = null } = {}) {
+  return klon(uc(taban ?? undefined, benim, onlar, KURAL[coll + "/" + id] || KURAL[coll] || {}, { benimYeni, kayip }));
 }

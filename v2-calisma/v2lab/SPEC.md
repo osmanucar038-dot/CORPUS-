@@ -145,7 +145,7 @@ Digits must not jump: tabular, same box for 1, 2, 3 digits. Check at 844×390.
 ### C. denemeler.js (kokpit panes, odak strips)
 - List: last net, one sentence from `gidis` (`FARK_SOZU`), chart, rows with `netCubugu`. Tapping a chart point selects the exam (`grafikBagla` moves the reading; add selection on release).
 - Branş: series chips, `seriOzet`, missing numbers line (`eksikNolar`). Series edit in `…`.
-- Detail: net, D/Y/B, strips per subject with change against the last three (`dersGidisi`; under `dersOynamasi` say nothing), then at most 4 lines from `urun.md` 2.4, then question squares by subject (solid = yanlış, outline = boş, number and code; legend shown). `aria-label` in words.
+- Detail: net, D/Y/B, strips per subject with change against the last three (`dersGidisi`; under `dersOynamasi` say nothing), then at most 4 lines from `urun.md` 2.4, then question squares by subject (same language as the strips: outline = yanlış, faded = boş, number and code; one legend at the top of the page). `aria-label` in words.
 - Question (`/<mi>`): photo, topic, `Durum`, `Kod` five reasons with words, next step (`SONRAKI_ADIM`), note, `Fetihte gör`, `Deftere taşı` (`deftereTasi`). `‹ ›` between questions. Wide: replaces the pane with back to the exam.
 - `Kodla (18)`: one question at a time, photo + five reasons, `Atla`, undo, 450 ms double-tap guard, closes with `Hepsi kodlu.`
 - `…`: Düzenle, Paylaş, Sil (undo). Warnings from `uyarilar` as one grey line on the exam.

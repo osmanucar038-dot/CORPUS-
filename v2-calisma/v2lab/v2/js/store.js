@@ -57,9 +57,15 @@ export function bellekDepo(ic = Object.fromEntries(BOLUM.map(b => [b, new Map()]
 /* ================= yardımcılar ================= */
 const yol = (coll, id) => coll + "/" + id;
 const ayir = k => { const i = k.indexOf("/"); return [k.slice(0, i), k.slice(i + 1)] };
+/** Kayıttaki günü "YYYY-AA-GG" yapar. Saatli kayıt cihazın gününe çevrilir, "24.12.2026" da okunur, tanınmayan tarih "" olur. */
+export function gunOku(s) {
+  s = String(s ?? "").trim(); if (/^\d{4}-\d\d-\d\d$/.test(s)) return isNaN(Date.parse(s + "T12:00:00Z")) ? "" : s;
+  const t = /^\d{4}-\d\d-\d\d[T ]\d/.test(s) && new Date(s.replace(" ", "T")); if (t) return isNaN(t) ? gunOku(s.slice(0, 10)) : [t.getFullYear(), t.getMonth() + 1, t.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+  const n = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(s); return n ? gunOku(`${n[3]}-${n[2].padStart(2, "0")}-${n[1].padStart(2, "0")}`) : "";
+}
 /** Eski uygulamanın okurken yaptığı tamamlamalar: eksik listeler boş, id/date satır kimliğinden. */
 function bicim(coll, id, d) {
-  if (coll === "exams") return { ...d, id, scores: d.scores || [], mistakes: d.mistakes || [] };
+  if (coll === "exams") return { ...d, id, date: gunOku(d.date), scores: d.scores || [], mistakes: d.mistakes || [] };
   if (coll === "log") return { ...d, date: id, lines: d.lines || [], items: d.items || [] };
   if (coll === "plan") return { ...d, date: id, blocks: d.blocks || [] };
   if (coll === "defter") return { ...d, id };

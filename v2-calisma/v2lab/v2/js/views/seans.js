@@ -20,7 +20,7 @@ function adlar(s) {
 const uzunAd = ad => ad.length > 26 ? "uzad" : ""; // uzun konu adı bir boy küçük, üç satır
 /** Sayaç açık unutulmuş: 4 saati de hedefi de geçti */
 const uzun = s => { const g = O.sayilar(s).gecen; return g > O.UZUN_DK && g > s.hedefDk };
-const baslangic = s => { const d = new Date(s.bas), g = bugun(d); return `${g === bugun() ? "" : tarihUzun(g) + " "}${saatYaz(d)}` };
+const baslangic = s => { const d = new Date(s.bas), g = `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}`; return `${g === bugun() ? "" : tarihUzun(g) + " "}${saatYaz(d)}` };
 /** Oturumun açıldığı sekme: küçültünce ve kaydedince oraya dönülür */
 const donus = s => { const g = yerel.al("gez", {}); const h = !s?.plan && g.son && g[g.son]; return h && !h.startsWith("#/seans") ? h : "#/bugun" };
 const buradayim = () => location.hash.startsWith("#/seans");

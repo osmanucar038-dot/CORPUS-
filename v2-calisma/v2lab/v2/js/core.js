@@ -38,9 +38,11 @@ export const sayi2 = n => (Math.round(n * 100) / 100).toLocaleString("tr-TR", { 
 export const yuzde = n => "%" + (Math.round(n * 1000) / 10).toLocaleString("tr-TR", { minimumFractionDigits: 1 });
 export const binlik = n => n.toLocaleString("tr-TR");
 /** "24 Ara 2026" */
-export const tarihKisa = s => { if (!s) return ""; const [y, m, d] = s.split("-"); return `${+d} ${AY[+m - 1].slice(0, 3)} ${y}` };
+/** Ekranda okunabilen gün mü? Bozuk tarih ("24.12.2026") adın yanında yazılmaz. */
+export const gecerliGun = s => /^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(s || "");
+export const tarihKisa = s => { if (!gecerliGun(s)) return ""; const [y, m, d] = s.split("-"); return `${+d} ${AY[+m - 1].slice(0, 3)} ${y}` };
 /** "24 Aralık" */
-export const tarihUzun = s => { const [, m, d] = s.split("-"); return `${+d} ${AY[+m - 1]}` };
+export const tarihUzun = s => { if (!gecerliGun(s)) return ""; const [, m, d] = s.split("-"); return `${+d} ${AY[+m - 1]}` };
 /** 490 → "8 sa 10 dk", null → "—" */
 export const sure = m => m == null ? "—" : `${Math.floor(m / 60)} sa${m % 60 ? " " + (m % 60) + " dk" : ""}`;
 /** 490 → "8 Saat 10 Dakika" */
@@ -61,7 +63,9 @@ export const genel = (exams, tur) => exams.filter(e => e.kind === tur).sort(tari
 /** Branş serisinin denemeleri, numara sırasıyla */
 export const bransi = (exams, seriId) => exams.filter(e => e.kind === "BRANS" && e.series === seriId).sort((a, b) => (a.no || 0) - (b.no || 0));
 export const seri = (cfg, id) => (cfg.series || []).find(s => s.id === id);
-export const etiket = (e, cfg) => e.kind === "BRANS" ? `${seri(cfg, e.series)?.label || e.series} ${e.name}` : `${e.kind} ${e.name}${e.date ? " (" + tarihKisa(e.date) + ")" : ""}`;
+/** Denemenin adı; yazılmamışsa branşta numarası, hiçbiri yoksa "" */
+export const kisaAdi = e => String(e.name ?? "").trim() || (e.kind === "BRANS" && e.no ? e.no + ". Deneme" : "");
+export const etiket = (e, cfg) => { const g = gecerliGun(e.date) ? tarihKisa(e.date) : "", ad = kisaAdi(e); return e.kind === "BRANS" ? `${seri(cfg, e.series)?.label || e.series || "Branş"} ${ad || g}`.trim() : `${e.kind} ${ad}`.trim() + (g ? ` (${g})` : "") };
 /** Bir dersin neti; o ders yoksa null */
 export const dersNet = (e, ders) => { const s = e.scores.find(x => x.ders === ders); return s ? net(s.d, s.y) : null };
 /** Seri özeti: {adet,ort,basari,son,degisim,netler} */
@@ -94,12 +98,12 @@ export function uyarilar(exams, cfg) {
   return w;
 }
 /** n'den önce eksik kalan deneme numaraları */
-export const eksikNolar = (exams, seriId, n) => { const var_ = new Set(bransi(exams, seriId).map(e => e.no)); return Array.from({ length: Math.max(0, n - 1) }, (_, i) => i + 1).filter(i => !var_.has(i)) };
+export const eksikNolar = (exams, seriId, n) => { const var_ = new Set(bransi(exams, seriId).map(e => +e.no)); return Array.from({ length: Math.max(0, n - 1) }, (_, i) => i + 1).filter(i => !var_.has(i)) };
 /** Boş deneme taslağı (kaydedilmemiş). Skor hücreleri "" ile başlar. */
 export function denemeTaslak(tur, { exams = [], cfg = {}, seriId, bugun: g }) {
   const bos = ([ders, soru]) => ({ ders, soru, d: "", y: "", b: "" });
   if (tur !== "BRANS") return { id: "", kind: tur, series: "", publisher: "", name: "", date: g, note: "", scores: SABLON[tur].map(bos), mistakes: [] };
-  const s = seri(cfg, seriId) || (cfg.series || [])[0], no = (s ? bransi(exams, s.id).at(-1)?.no || 0 : 0) + 1;
+  const s = seri(cfg, seriId) || (cfg.series || [])[0], no = (s ? +bransi(exams, s.id).at(-1)?.no || 0 : 0) + 1;
   return { id: "", kind: "BRANS", series: s?.id || "", publisher: s?.publisher || "", name: no + ". Deneme", no, date: g, note: "", scores: (s?.parts || []).map(p => bos([p.ders, p.soru])), mistakes: [] };
 }
 export const denemeKimligi = e => e.kind === "BRANS" ? `br-${e.series}-${iki(e.no)}` : `${e.kind.toLowerCase()}-${(e.name || "x").toLowerCase().replace(/[^a-z0-9ğüşıöç]+/gi, "-")}-${e.date || kimlik(7)}`;

@@ -3,13 +3,13 @@
 // Haritadaki her iş burada da vardır: altıgene dokun = "Test çözdüm". VoiceOver'ın haritaya giden yolu bu listedir.
 import { html, ham, simge, dn, satir, bolmeli, cipler, bos, altigen, altigenSira, bildir, sayfaAc, sayac, menuAc, paylas, geriOgesi, tumuSatiri, katla, $, $$ } from "../ui.js";
 import { db, exams as kayitlar, cfg, defter, seans, adres, git, ekran, yerel, bugun, sakla, v2, v2Yaz } from "../ortak.js";
-import { SABLON, KONU_DURUM, KONU_DURUM_ACIKLAMA, HATA_KODU, konuYaz, fetihAdet, fetihOzeti, fetihRaporu, testSayisi, testEkle, testSil, yanlisRef, yanlisYeri, deftereTasi, seri, genel, tarihUzun, yuzde, bugun as gunYap } from "../core.js";
-import { kaybinYarisi, testBasarisi, gunFarki, SONRAKI_ADIM, saglamGunleri } from "../motor.js"; import { aktif, ayirRef } from "../oturum.js";
+import { SABLON, KONU_DURUM, KONU_DURUM_ACIKLAMA, HATA_KODU, konuYaz, fetihAdet, fetihOzeti, fetihRaporu, testSayisi, testEkle, testSil, yanlisRef, yanlisYeri, deftereTasi, seri, tarihUzun, yuzde, bugun as gunYap } from "../core.js";
+import { konuDenemeleri, kaybinYarisi, testBasarisi, gunFarki, SONRAKI_ADIM, saglamGunleri } from "../motor.js"; import { aktif, ayirRef } from "../oturum.js";
 
 export const fetihBas = secili => bolmeli({ secenekler: [["harita", "Harita"], ["konular", "Konular"]], secili, etiket: "Görünüm", href: v => adres("fetih", v) });
 
 /* ================= hesap ================= */
-const KOK = adres("fetih", "konular"), KOD = Object.fromEntries(HATA_KODU), AY = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"], SON = 4;
+const KOK = adres("fetih", "konular"), KOD = Object.fromEntries(HATA_KODU), AY = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 const BOS_AYAR = { series: [], topics: {}, pending: [], reminders: [] }, SIRA = [["kayip", "Kayba göre"], ["eski", "Uzun süredir bakılmayan"], ["ad", "Ada göre"]];
 /** Kayıttaki günü "YYYY-AA-GG" yapar. Saatli kayıt ("2026-12-20T10:00:00Z") cihazın gününe çevrilir, "24.12.2026" da okunur, tanınmayan tarih "" olur. */
 function gunu(s) {
@@ -98,14 +98,6 @@ const gorunen = (H, k, f) => sirala(H.filter(g => g.k === k || uyar(g, f)), f.si
 const ANA_DERS = ["Matematik", "Fizik", "Kimya", "Biyoloji"], oturumDers = g => ANA_DERS.includes(g.ders) ? `${g.sc} ${g.ders}` : g.ders || "Diğer";
 const oturumVeri = (g, tur, dk, ref) => ham(Object.entries({ is: "oturum-ac", ders: oturumDers(g), sc: g.sc, konu: g.grup ? g.k : "", tur, dk, ref }).filter(x => x[1]).map(([a, v]) => String(html`data-${a}="${v}"`)).join(" "));
 const kayma = n => ({ 1: "inde", 2: "sinde", 3: "ünde", 4: "ünde" })[n];
-
-/** Bu derste konular girilmiş mi? Kaçan soruların en az yarısının konusu yazılı olmalı; kaçan soru yoksa evet. */
-function konuGirili(e, ders) {
-  const s = (e.scores || []).find(s => s.ders === ders), M = (e.mistakes || []).filter(m => m.ders === ders && (m.grup || m.konu)), n = topla(M, m => Math.max(1, +m.adet || 1)), yb = s ? (+s.y || 0) + (+s.b || 0) : 0;
-  return s && [s.d, s.y, s.b].some(x => x != null) ? n >= yb / 2 : n > 0;
-}
-/** Dersin konusu girilmiş son 4 genel denemesi, eskiden yeniye. Öneri gerekçesi (motor.js cikan) aynı pencereyi kullanır. */
-const konuDenemeleri = (E, sc, ders, gun) => genel(E, sc).filter(e => e.date && e.date <= gun && konuGirili(e, ders)).slice(-SON);
 
 /** Son denemelerde bu konu: her sütun bir deneme, her altıgen bir kayıp. */
 function denemeler(g) {

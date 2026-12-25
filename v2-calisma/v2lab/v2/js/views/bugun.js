@@ -55,7 +55,7 @@ function tikle(k, el) {
   const x = bloklar(plan()).find(y => y.k === k); if (!x) return; const bitti = !x.b.done, ad = kisaAd(x.b.ders), metin = `${ad} ${bitti ? "bitti" : "geri açıldı"}`; tikAn = performance.now(); tikK = k; tikKart = !!el?.closest(".simdi");
   const geri = planaYaz(gunu(), p => kimlikle(p, k, b => { b.done = bitti }), metin);
   if (secili() === k) sec(null);
-  const tur = /^Branş/.test(x.b.ders) ? "BRANS" : x.b.ders === "Deneme" ? "TYT" : ""; bildir(metin, { geri, eylem: bitti && tur ? ["Denemeyi gir", () => denemeAc({ tur })] : null });
+  const gir = !bitti ? null : oturumTuru(x.b.ders) === "brans" ? () => import("./seans.js").then(m => m.bransGir(x.b.ders)) : x.b.ders === "Deneme" ? () => denemeAc({ tur: "TYT" }) : null; bildir(metin, { geri, eylem: gir && ["Denemeyi gir", gir] });
 }
 /** Oturum plan tikini kimlikle ve kayıtlı günde bulur: günün planı henüz kayıtlı değilse ya da kimliği eksikse önce o yazılır. */
 function basla(x) {
@@ -105,8 +105,9 @@ const gecerliGun = d => /^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(d || ""), temiz = sa
 function oneriler(L) {
   const v = v2Sabit(db.al("meta", "v2")), g = bugun(), o = konuOnerileri(puan(temiz(exams()), cfg(), defter(), log(), db.hepsi("seans"), v, g), gunu(), { ertele: v.ertele }); // enerji verilmez: liste kendiliğinden kısalmaz
   const R = [[o.test, 20, "test", "soru"], [o.konu, 40, "konu", "konu"]].filter(x => x[0]).map(([t, dk, tur, ot]) => ({ k: t.k, ad: t.grup, alt: `${t.sc} ${t.ders} · ${neden(t)}`, dk, sure: dk + " dk", tur, ders: t.ders, git: adres("fetih", "konular", t.k), bas: { ders: `${t.sc} ${t.ders}`, sc: t.sc, konu: t.k, tur: ot, hedefDk: dk } }));
-  const n = L.some(x => x.b.ders === "Defter tekrarı") || v.ertele.tekrar > gunu() ? 0 : bekleyenler(defter(), g, v.sinav.TYT).length; // plandaysa ikinci kez önerilmez
-  if (n) R.push({ k: "tekrar", ad: `${Math.min(n, GUNLUK_SINIR)} soru tekrar`, alt: n > GUNLUK_SINIR ? `${n - GUNLUK_SINIR} soru sonraki günlere kaldı` : "Karışık set", tur: "defter", git: "#/defter" });
+  const hak = Math.max(0, GUNLUK_SINIR - defter().filter(q => q.reviews?.some(r => r.date === g)).length); // günlük sınır Defter'dekiyle aynı sayılır
+  const n = !hak || L.some(x => x.b.ders === "Defter tekrarı") || v.ertele.tekrar > gunu() ? 0 : bekleyenler(defter(), g, v.sinav.TYT).length; // plandaysa ikinci kez önerilmez
+  if (n) R.push({ k: "tekrar", ad: `${Math.min(n, hak)} soru tekrar`, alt: n > hak ? `${n - hak} soru yarına kalır` : "Karışık set", tur: "defter", git: "#/defter" });
   return R;
 }
 const oneriSatiri = o => satir({ k: "on:" + o.k, git: o.git, ders: o.ders, on: o.ders ? undefined : ikon("defter"), ad: o.ad, alt: o.alt, son: o.sure ?? "", sonAlt: o.sure ? o.tur : "" });

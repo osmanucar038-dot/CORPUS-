@@ -25,6 +25,13 @@ const gunFarki = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse
 export { gunFarki };
 const STD = { TYT: Object.fromEntries(SABLON.TYT), AYT: Object.fromEntries(SABLON.AYT) };
 const eksik = m => +m.adet || 1;
+/** Bu derste konular girilmiş mi? Kaçan soruların (Y+B) en az yarısının konusu yazılı olmalı; kaçan soru yoksa evet. */
+export function konuGirili(e, ders) {
+  const s = e.scores.find(x => x.ders === ders), n = e.mistakes.reduce((a, m) => a + (m.ders === ders && (m.grup || m.konu) ? eksik(m) : 0), 0);
+  return s && [s.d, s.y, s.b].some(x => x != null) ? n >= ((+s.y || 0) + (+s.b || 0)) / 2 : n > 0;
+}
+/** Dersin konusu girilmiş son n genel denemesi, eskiden yeniye. "Son 4 denemenin 3'ünde kaçtı" her ekranda bu listeden sayılır. */
+export const konuDenemeleri = (exams, sc, ders, bugun, n = 4) => genel(exams, sc).filter(e => e.date && e.date <= bugun && konuGirili(e, ders)).slice(-n);
 
 /**
  * Konu başına beklenen kayıp ve çalışma önceliği.
@@ -34,7 +41,7 @@ const eksik = m => +m.adet || 1;
 export function konuPuanlari({ exams, cfg = {}, defter = [], log = [], seans = [], v2 = {} }, bugun) {
   const K = new Map(), W = {}, seri = id => (cfg.series || []).find(s => s.id === id);
   const al = (sc, d, g) => { const k = `${sc}|${d}|${g}`; if (!K.has(k)) K.set(k, { k, sc, ders: d, grup: g, L: 0, H: 0, adet: 0, deneme: new Set(), son: "", sonTest: "", bilinmeyen: 0, acik: 0 }); return K.get(k) };
-  const sonDort = { TYT: genel(exams, "TYT").filter(e => e.date && e.date <= bugun).slice(-4), AYT: genel(exams, "AYT").filter(e => e.date && e.date <= bugun).slice(-4) };
+  const sonDort = {};
   for (const e of exams) {
     if (e.date && e.date > bugun) continue;
     const sc = e.kind === "AYT" ? "AYT" : "TYT", w = 2 ** (-(e.date ? gunFarki(e.date, bugun) : SABIT.tarihsizYas) / SABIT.yariOmur);
@@ -46,7 +53,7 @@ export function konuPuanlari({ exams, cfg = {}, defter = [], log = [], seans = [
       const t = al(sc, m.ders, m.grup || m.konu), a = eksik(m), c = a * (m.durum === "Yanlış" ? 1.25 : 1), x = m.testler || [];
       t.L += w * c; t.adet += a; t.deneme.add(e.id); t.acik += Math.max(0, a - x.length); if (m.tip === "BİLİNMEYEN KONU") t.bilinmeyen += a;
       let kalan = 1;
-      if (x.length) { const v = x.filter(z => z.d != null), s = v.length ? v.reduce((p, z) => p + Math.max(0, ((+z.d || 0) - (+z.y || 0) / 4) / ((+z.d || 0) + (+z.y || 0) + (+z.b || 0) || 1)), 0) / v.length : .6; kalan = 1 - Math.min(1, x.length / a) * .8 * s }
+      if (x.length) { const v = x.filter(z => z.d != null && z.y != null), s = v.length ? v.reduce((p, z) => p + Math.max(0, ((+z.d || 0) - (+z.y || 0) / 4) / ((+z.d || 0) + (+z.y || 0) + (+z.b || 0) || 1)), 0) / v.length : .6; kalan = 1 - Math.min(1, x.length / a) * .8 * s }
       else if (m.calisma && m.calisma !== "Tekrar / Çalışma Bekliyor") kalan = .5;
       t.H += w * c * kalan * (m.hk ? SABIT.kod[m.hk] ?? 1 : m.tip === "DİKKAT HATASI" ? .5 : 1);
       x.forEach(z => { if (z.date > t.sonTest) t.sonTest = z.date });
@@ -61,7 +68,7 @@ export function konuPuanlari({ exams, cfg = {}, defter = [], log = [], seans = [
   for (const t of K.values()) {
     const q = STD[t.sc][t.ders] || 30, w = W[t.sc + "|" + t.ders]?.w || 1;
     t.kayip = t.L / w * q; const Ph = t.H / (w + q) * q; t.durum = cfg.topics?.[t.k]?.s || (t.bilinmeyen > t.adet / 2 ? "Bilmiyorum" : "");
-    const D = sonDort[t.sc]; t.cikan = D.length >= 2 ? [D.filter(e => t.deneme.has(e.id)).length, D.length] : null;
+    const D = sonDort[t.sc + "|" + t.ders] ??= konuDenemeleri(exams, t.sc, t.ders, bugun); t.cikan = D.length >= 2 ? [D.filter(e => t.deneme.has(e.id)).length, D.length] : null;
     t.sonGun = t.son ? gunFarki(t.son, bugun) : null; t.sonTestGun = t.sonTest ? gunFarki(t.sonTest, bugun) : null;
     if (t.durum === "Çalışmıyorum") { t.kazanc = t.puan = 0; son.push(t); continue }
     const [r, saat] = SABIT.durum[t.durum] || SABIT.durum[""], g = t.sonGun, ara = g == null ? 1.1 : g < 2 ? .2 : g < 7 ? .7 : g < 21 ? 1 : 1.15;
@@ -72,7 +79,7 @@ export function konuPuanlari({ exams, cfg = {}, defter = [], log = [], seans = [
 }
 /** Önerinin tek satır gerekçesi */
 export function neden(t) {
-  if (t.cikan && t.cikan[0] >= 2) return `Son ${t.cikan[1]} denemenin ${t.cikan[0]}'${ek(t.cikan[0])} çıktı`;
+  if (t.cikan && t.cikan[0] >= 2) return `Son ${t.cikan[1]} denemenin ${t.cikan[0]}'${ek(t.cikan[0])} kaçtı`;
   if (t.sonGun >= 14) return `${t.sonGun} gündür bakmadın`;
   if (t.durum === "Biliyorum") return "Biliyorsun ama kaçırıyorsun";
   return t.sonTest ? `${t.adet} kayıp` : `${t.adet} kayıp, hiç test yok`;
@@ -106,6 +113,6 @@ export function dersGidisi(exams, tur, e) {
   return e.scores.map(s => { const v = once.map(x => x.scores.find(z => z.ders === s.ders)).filter(Boolean).map(z => net(z.d, z.y)), n = net(s.d, s.y), o = v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; return { ders: s.ders, soru: +s.soru || 0, net: n, ort: o, fark: o == null ? null : n - o, gercek: o != null && Math.abs(n - o) > dersOynamasi(s) } });
 }
 /** Konu başarısı yalnız test sonuçlarından: {d,s,etiket:"Veri az"|"Ön işaret"|"",oran|null} — arastirma Kural 9 */
-export function testBasarisi(testler) { let d = 0, s = 0; for (const t of testler) if (t.d != null) { d += +t.d || 0; s += (+t.d || 0) + (+t.y || 0) + (+t.b || 0) } return { d, s, etiket: s < 10 ? "Veri az" : s < 20 ? "Ön işaret" : "", oran: s >= 10 ? d / s : null } }
+export function testBasarisi(testler) { let d = 0, s = 0; for (const t of testler) if (t.d != null && t.y != null) { d += +t.d || 0; s += (+t.d || 0) + (+t.y || 0) + (+t.b || 0) } return { d, s, etiket: s < 10 ? "Veri az" : s < 20 ? "Ön işaret" : "", oran: s >= 10 ? d / s : null } }
 /** Son 7 günde çalışılan gün sayısı (seri yok) */
 export const calisilanGun = (log, bugun) => log.filter(g => g.date > gunEkle(bugun, -7) && g.date <= bugun && !g.off && g.min).length;
