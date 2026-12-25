@@ -94,7 +94,7 @@ body[data-ust="0"][data-kisa="1"][data-goster=ana]:not([data-geri="1"]) #ana .ba
 /* iPhone kök ekran: başlık, + düğmesiyle aynı satırda */
 body[data-ust="0"][data-goster=ana]:not([data-geri="1"]) #ana .bas{padding-top:calc(var(--st) + 8px)}body[data-ust="0"][data-goster=ana]:not([data-geri="1"]) #ana .bas-y{padding-right:56px;flex-basis:100%;min-height:44px}
 .esit{color:var(--tx2);font-size:.882rem;margin-top:4px}.esit button{font-weight:600;color:var(--tx);min-height:44px;padding:0 8px;margin:-12px 0}
-.gb{font-size:min(1.294rem,56px);line-height:1.273;font-weight:700;margin:32px 0 12px;display:flex;align-items:center;gap:12px;min-height:28px}.gb>span{font-size:.882rem;font-weight:400;color:var(--tx2)}.gb>:is(button,a,.dgr):last-child{margin-left:auto}.gb .d{margin-block:-8px;font-size:1rem}
+.gb{font-size:min(1.294rem,40px);line-height:1.273;font-weight:700;margin:32px 0 12px;display:flex;align-items:center;gap:12px;min-height:28px}.gb>span{font-size:.882rem;font-weight:400;color:var(--tx2)}.gb>:is(button,a,.dgr):last-child{margin-left:auto}.gb .d{margin-block:-8px;font-size:1rem}
 .alt-bol{margin-top:8px}
 
 /* üst çubuk */
@@ -121,7 +121,7 @@ body[data-ust="0"][data-kisa="1"]{--sekme-y:52px}body[data-ust="0"][data-kisa="1
 .yuv{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}.yuv.dolu{background:var(--s2)}.yuv:active,.yuv.cam:active{background:var(--s3)}.yuv .si{width:22px;height:22px}
 .dgr{display:flex;flex-wrap:wrap;gap:12px}.dgr.es>*{flex:1 1 0}
 /* bölmeli seçim */
-.seg{display:inline-flex;background:var(--s1);border-radius:22px;max-width:100%}.seg>*{flex:1 1 0;min-height:44px;min-width:64px;padding:0 16px;display:flex;align-items:center;justify-content:center;font-size:.882rem;font-weight:500;color:var(--tx2);border-radius:22px;position:relative;white-space:nowrap;z-index:0}.seg>*::before{content:"";position:absolute;inset:4px;border-radius:18px;z-index:-1}.seg>:is([aria-pressed=true],[aria-current=true]){color:#fff;font-weight:600}.seg>:is([aria-pressed=true],[aria-current=true])::before{background:var(--thumb)}.seg>*:active::before{background:var(--s3)}.seg.tam{display:flex}.sayfa .seg,.gl .seg{background:var(--s2)}
+.seg{display:inline-flex;background:var(--s1);border-radius:22px;max-width:100%}.seg>*{flex:1 1 0;min-height:44px;min-width:64px;padding:0 16px;display:flex;align-items:center;justify-content:center;font-size:min(.882rem,22px);font-weight:500;color:var(--tx2);border-radius:22px;position:relative;white-space:nowrap;z-index:0}.seg>*::before{content:"";position:absolute;inset:4px;border-radius:18px;z-index:-1}.seg>:is([aria-pressed=true],[aria-current=true]){color:#fff;font-weight:600}.seg>:is([aria-pressed=true],[aria-current=true])::before{background:var(--thumb)}.seg>*:active::before{background:var(--s3)}.seg.tam{display:flex}.sayfa .seg,.gl .seg{background:var(--s2)}
 /* süzgeç çipleri */
 .cips{display:flex;gap:8px;overflow-x:auto;margin:0 calc(var(--m)*-1);padding:0 var(--m);scrollbar-width:none}.cips::-webkit-scrollbar{display:none}.sayfa .cips{margin:0 -20px;padding:0 20px}.cips.sar{flex-wrap:wrap;margin:0;padding:0}
 .cip{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--s1);display:flex;align-items:center;gap:8px;font-size:.941rem;font-weight:500}.cip span{color:var(--tx2)}.cip:active{background:var(--s3)}.cip[aria-pressed=true]{background:#fff;color:#000;font-weight:600}.cip[aria-pressed=true] span{color:#3a3a3c}.sayfa .cip{background:var(--s2)}.sayfa .cip[aria-pressed=true]{background:#fff}
