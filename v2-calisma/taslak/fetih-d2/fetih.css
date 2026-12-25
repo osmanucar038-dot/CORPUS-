@@ -1,0 +1,45 @@
+/* Fetih haritası — sahibi: fetih.js, fetih-harita.js */
+.harita canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline-offset:-3px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body[data-duzen=harita] #ana .puan{margin-bottom:0}
+.puan{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;min-height:44px}.puan b{font-size:min(2.35rem,64px);line-height:1;font-weight:700}.puan .i2{margin-left:4px}
+/* süzgeç çipi: ne süzülüyor, dokununca kalkar */
+.cip[data-is=suz-kaldir]{max-width:100%;background:var(--s2)}.cip[data-is=suz-kaldir] .f-c{color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cip[data-is=suz-kaldir] .si{width:14px;height:14px;color:var(--tx2)}
+/* alt sıra: solda öneri, sağda yakınlık. Sığdırılan kara bu kutulara girmez */
+.f-altlik{position:absolute;left:calc(var(--m) + var(--sl));right:calc(var(--m) + var(--sr));bottom:calc(var(--altbos) + 12px);display:flex;flex-wrap:wrap-reverse;align-items:flex-end;gap:12px;pointer-events:none}.f-altlik>*{pointer-events:auto}
+/* düz yüzey: bulanıklık yalnız üst düğmelerde ve sekme çubuğunda (en çok 3) */
+.f-yakin,.f-sira{background:var(--s1);box-shadow:inset 0 0 0 .5px rgb(255 255 255/.14)}body[data-duzen=harita] #alt :is(.bil,.kapsul){background:var(--s2);-webkit-backdrop-filter:none;backdrop-filter:none}
+.f-yakin{margin-left:auto;display:flex;border-radius:24px;overflow:hidden}.f-yakin button{width:52px;height:48px;display:grid;place-items:center}.f-yakin button:active{background:var(--s3)}.f-yakin button[aria-disabled]{color:var(--thumb)}.f-yakin button:focus-visible{outline-offset:-4px;border-radius:24px}
+.f-sira{min-height:48px;border-radius:24px}
+/* kapsül ya da bildirim varken alan zaten kısalır */
+body:has(#alt :is(.kapsul,.bil)) .f-altlik{bottom:12px}
+body[data-panel="1"] :is(.f-yakin,.f-sira){visibility:hidden}
+@media(max-width:374px){.f-yakin button{width:44px}.f-sira{padding:0 16px}.puan .i2{margin-left:0;font-size:.882rem}}
+
+/* ayrıntı: başlık en çok iki satır (app.css), uzun ad küçülür */
+#yan:has(.f-ay[data-uzun="1"]) .lt{font-size:min(1.294rem,34px);line-height:1.273}
+.f-hal{display:flex;align-items:center;gap:14px;margin-bottom:20px}.f-hal .hx{width:44px;height:44px}.f-hal p{display:flex;flex-direction:column}.f-hal b{font-size:1.176rem;line-height:1.25}
+.f-ay>.dgr{gap:12px}.f-ay>.dgr .d{min-height:52px;padding:0 14px}.f-not{padding:14px 18px;margin-top:20px;border-radius:var(--r-p);background:var(--s1);overflow-wrap:anywhere}
+.f-sag p+.d{margin-top:14px;white-space:normal}.f-sag .f-not{margin-top:14px}
+.f-test>li{display:flex;align-items:center;padding-right:10px}.f-test .st{flex:1;min-width:0}.f-test .yuv{color:var(--tx2)}
+.f-foto{display:block;margin-bottom:12px}.f-foto img{max-height:340px;object-fit:contain}.f-foto:has(img.yok){display:none}
+.f-tasi{margin:16px 0 0 -18px}
+
+/* dar ekran paneli: yüzey s1 olduğu için içindekiler bir basamak açık */
+body[data-duzen=harita][data-panel="1"] #c-yan{transition:transform .2s var(--ease)}
+body[data-duzen=harita][data-panel="1"] #yan .bas{margin-bottom:16px;touch-action:none}body[data-duzen=harita][data-panel="1"] .tutamak{touch-action:none}
+body[data-panel="1"] .f-ay :is(.gl,.f-not){background:var(--s2)}body[data-panel="1"] .f-ay .st:active{background:var(--thumb)}
+/* bildirim ve kapsül panelin içinde, altta durur: panel yerinden oynamaz, yazı alanı kısalır */
+body[data-duzen=harita][data-panel="1"]:has(#alt :is(.kapsul,.bil)) #govde{bottom:0}
+body[data-duzen=harita][data-panel="1"] #alt{bottom:calc(var(--sb) + 8px)}
+body[data-duzen=harita][data-panel="1"]:has(#alt :is(.kapsul,.bil)) #yan{bottom:calc(var(--alt-h) + var(--sb) + 8px)}
+body[data-duzen=harita][data-panel="1"] #alt :is(.bil,.kapsul){background:var(--s3);-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-ust="1"][data-duzen=harita][data-panel="1"] #alt{bottom:calc(var(--sb) + 24px);left:50%;right:auto;translate:-50% 0;width:min(588px,100% - 80px)}
+body[data-ust="1"][data-duzen=harita][data-panel="1"]:has(#alt :is(.kapsul,.bil)) #yan{bottom:calc(var(--alt-h) + 8px)}
+
+/* yatay iPhone: başlık tek sıra, panel sağda. Panelin köşesinde genel + durmaz: "bu konuya ekle" gibi okunur */
+body[data-kisa="1"][data-duzen=harita][data-panel="1"] #ust-sag{visibility:hidden}
+body[data-kisa="1"][data-duzen=harita] #ana .bas{flex-wrap:nowrap;align-items:center;margin-bottom:0;padding-right:56px}body[data-kisa="1"][data-duzen=harita] #ana .bas-y{padding-right:0!important;flex:1 1 0!important}body[data-kisa="1"][data-duzen=harita] #ana .bas-a{flex:0 1 auto;flex-wrap:nowrap;min-width:0}body[data-kisa="1"][data-duzen=harita] .cip{max-width:180px}
+body[data-kisa="1"][data-duzen=harita] h1{font-size:min(1.294rem,28px)}body[data-kisa="1"][data-duzen=harita] #ana .bas-alt{font-size:.882rem;margin:0}
+body[data-kisa="1"][data-panel="1"] #c-yan{left:auto;right:0;top:0;height:auto;width:min(46%,420px);border-radius:var(--r-s) 0 0 var(--r-s);z-index:12}body[data-kisa="1"][data-panel="1"] #yan{padding-right:calc(20px + var(--sr))}
+body[data-kisa="1"][data-duzen=harita][data-panel="1"] #alt{left:auto;right:calc(12px + var(--sr));width:calc(min(46%,420px) - 24px);translate:none}
+body[data-duzen=harita][data-panel="1"] .tutamak{margin-bottom:-6px}
