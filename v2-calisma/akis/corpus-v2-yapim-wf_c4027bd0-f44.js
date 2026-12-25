@@ -55,18 +55,19 @@ let round = 1, clean = false, all = []
 while (round <= 3 && !clean) {
   const rep = must(await parallel(TEST.map(([k, p]) => () => agent(`${CTX}
 You are an independent tester, round ${round}. Do NOT edit ${O}/v2. Put scripts in ${O}/is/test-${round}/. FOCUS (${k}): ${p}
-${round > 1 ? `Earlier issues that were said to be fixed (re-check those in your focus first): ${JSON.stringify(all.map(i => i.title))}` : ''}
+${round > 1 ? `Spend most effort on proving the fixes really hold and that nothing regressed; report new polish only when it is clearly visible in daily use. Earlier issues that were said to be fixed (re-check those in your focus first): ${JSON.stringify(all.map(i => i.title))}` : ''}
 Report only what you reproduced yourself, with exact steps. severity: engel = data loss, crash or a flow that cannot be finished; önemli = wrong, confusing or clearly below a first-party app; cila = small polish. owner = the screen file owner (files: ${OWN.map(o => o[0] + ': ' + o[2]).join('; ')}; ortak = shared files). At most 20, most important first. verdict: would you ship it, and why.`, { label: `dene${round}:` + k, phase: 'Dene', schema: ISS }))), 'deneme turu ' + round)
   const iss = rep.flatMap(r => r.issues)
   const hard = iss.filter(i => i.severity !== 'cila')
   log(`${round}. tur: ${iss.filter(i => i.severity === 'engel').length} engel, ${iss.filter(i => i.severity === 'önemli').length} önemli, ${iss.filter(i => i.severity === 'cila').length} cila`)
   if (!hard.length || (round === 3)) { last = { verdicts: rep.map(r => r.verdict), open: iss, last }; if (!hard.length) { clean = true; break } }
+  if (round === 1) iss.push({ title: 'Yedek geri yüklenemiyor', severity: 'önemli', owner: 'ayarlar', steps: 'Ayarlar > Yedek indir', seen: 'JSON yedek indiriliyor ama geri yükleme yok', expected: 'Yedekten geri yükle: dosya seçilir, önce özet gösterilir (kaç deneme, gün, defter sorusu; kaçı yeni, kaçı farklı), hiçbir kayıt sessizce silinmez ya da ezilmez: eksik kayıtlar eklenir, farklı olanlar için seçim sorulur, tek adımda geri alınır, bozuk dosyada açık ileti çıkar. Fotoğrafların yedekte olmadığı yazar.', hint: 'store.toplu ve db.dokum kullan' })
   all.push(...iss)
   const keys = [...new Set(iss.map(i => i.owner))].filter(k => k !== 'ortak')
   const shared = iss.filter(i => i.owner === 'ortak')
   const fixed = must(await parallel(keys.map(k => () => agent(`${CTX}
 You own ${own(k)}. Testers reported these issues in your screen. ${HOW(k, 'd' + round)}
-For each: reproduce, find the root cause, fix it properly (no patches that hide it), and check it did not break neighbours. If a report is wrong, say why. Polish items count too. Shared-file changes go into sharedRequests. Issues: ${JSON.stringify(iss.filter(i => i.owner === k))}`, { label: `düzelt${round}:` + k, phase: 'Düzelt', schema: DONE }).then(r => ({ k, r })))), 'düzeltme turu ' + round)
+For each: reproduce, find the root cause, fix it properly (no patches that hide it), and check it did not break neighbours. If a report is wrong, say why. Polish items count too. Work through engel issues first, then önemli, then cila, and copy your own files back to v2 as soon as the engel fixes are clean and again at the end, so an interruption loses nothing. Shared-file changes go into sharedRequests. Issues: ${JSON.stringify(iss.filter(i => i.owner === k))}`, { label: `düzelt${round}:` + k, phase: 'Düzelt', schema: DONE }).then(r => ({ k, r })))), 'düzeltme turu ' + round)
   last = must(await agent(`${CTX}
 You are the lead. Screen owners just copied fixes into ${O}/v2. (1) Fix these issues in shared files yourself: ${JSON.stringify(shared)} (2) Apply or adapt the owners' shared requests: ${JSON.stringify(fixed.filter(Boolean))} (3) Run every test in ${O}/test (node --test test/*.test.js, kabuk.js, gez.js, sw.js, tarayici.mjs), add regression tests for engel issues, and check all screens on ipad, ipadL, iphone visually for consistency. Return results with numbers and anything left open.`, { label: 'birleştir:düzeltme ' + round, phase: 'Düzelt' }), 'düzeltme birleştirme ' + round)
   round++

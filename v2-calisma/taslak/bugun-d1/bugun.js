@@ -1,6 +1,6 @@
 // Bugün — "Şimdi ne yapayım?" Tek ders, tek Başla, altında gün. Net, sayaç, grafik YOK.
 // SAHİBİ: bugun mühendisi. Dışa açılanlar: planDuzenle({gun}), hatirlatmaEkle(). CSS: css/bugun.css.
-import { html, ham, simge, dn, satir, liste, bildir, bildirimKapat, sayfaAc, acikSayfa, menuAc, planAdi, duyur, azHareket } from "../ui.js";
+import { html, ham, simge, dn, satir, liste, bildir, bildirimKapat, sayfaAc, acikSayfa, menuAc, planAdi, duyur, azHareket, geriOgesi, bolmeli, katla } from "../ui.js";
 import { db, bugun, exams, cfg, log, planlar, defter, v2, v2Yaz, sinavaGun, sakla, adres, yenile, yerel, git } from "../ortak.js";
 import { planGetir, tarihUzun, kodListesi, enerjiVer, denemeYB, etiket, gunEkle, kimlik, ENERJI, PLAN_DERSLERI } from "../core.js";
 import * as O from "../oturum.js";
@@ -9,7 +9,7 @@ import { bekleyenler, GUNLUK_SINIR } from "../tekrar.js";
 
 /* ================= küçük yardımcılar ================= */
 const GUN = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"], iki = n => String(n).padStart(2, "0");
-const saatYaz = d => `${iki(d.getHours())}.${iki(d.getMinutes())}`, haftaGunu = g => GUN[new Date(g + "T12:00:00").getDay()], yarin = () => gunEkle(bugun(), 1);
+const saatYaz = d => `${iki(d.getHours())}.${iki(d.getMinutes())}`, haftaGunu = g => GUN[new Date(g + "T12:00:00").getDay()];
 /** 90 → "1 sa 30 dk"; sesli okuma için "1 saat 30 dakika" */
 const sureKisa = dk => dk ? [dk >= 60 && `${Math.floor(dk / 60)} sa`, dk % 60 && `${dk % 60} dk`].filter(Boolean).join(" ") : "";
 const sureSes = dk => dk ? [dk >= 60 && `${Math.floor(dk / 60)} saat`, dk % 60 && `${dk % 60} dakika`].filter(Boolean).join(" ") : "";
@@ -20,91 +20,127 @@ const kisaAd = d => planAdi(d)[0] || "Ders";
 const SURE = /^(.*?)\s*\(\s*(\d+(?:[.,]\d+)?\s*sa(?:\s*\d+\s*dk)?|\d+\s*dk)\s*\)\s*$/;
 const blokDk = b => O.blokDk(b) || O.metinDk(SURE.exec(b?.is || "")?.[2]);
 const sureYaz = (is, dk) => { const t = String(is || ""), x = SURE.exec(t), on = x ? x[1] : t; return dk ? (on ? on + " " : "") + `(${dk} dk)` : on };
-/** Blokların kararlı anahtarı: kimlik; yoksa ya da yinelenmişse sıra (eski kayıtta olabilir) */
-const anahtarlar = B => { const g = new Set(); return B.map((b, i) => { const k = b.id && !g.has(b.id) ? b.id : "#" + i; g.add(b.id); return k }) };
+/** Blok kimlikleri. Eski kayıtta kimlik yoksa ya da yinelenmişse dersten ve sıradan türer: "d-geometri-1". Rastgele olsaydı iki cihaz aynı dersi iki ayrı satır yapardı. */
+const kimlikler = B => { const var_ = new Set(B.map(b => b.id).filter(Boolean)), g = new Set(); return B.map(b => { if (b.id && !g.has(b.id)) { g.add(b.id); return b.id } const a = "d-" + katla(b.ders).replace(/ı/g, "i").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-"; let n = 1; while (var_.has(a + n)) n++; var_.add(a + n); return a + n }) };
+/** Kimlik yalnız değişen bloğa yazılır: bütün bloklara yazılsaydı öbür cihazın başka derse attığı tik birleştirmede ezilebilirdi. */
+const kimlikle = (p, k, fn) => { const i = kimlikler(p.blocks).indexOf(k); if (i >= 0) { p.blocks[i].id = k; fn?.(p.blocks[i]) } return p };
+
+/* ================= gün sınırı: Ajanda'daki gibi 04.00 =================
+   Gece yarısından sonra dünün açık dersi varsa ya da dünün planına bu gece dokunulduysa ekran dünde kalır. "Dün | Bugün" ile değişir. */
+const GECE = 4;
+const dun = () => gunEkle(bugun(), -1), planOku = g => planGetir(planlar(), g, g);
+const geceMi = () => new Date().getHours() < GECE && !!planOku(dun())?.blocks?.length;
+function gunu() {
+  const b = bugun(); if (!geceMi()) return b; const d = dun(), s = yerel.al("bugun-gece"); if (s?.gece === b) return s.gun === d ? d : b;
+  const p = planOku(d); return O.aktif()?.gun === d || p.blocks.some(x => !x.done) || Date.parse(p.updatedAt) >= new Date().setHours(0, 0, 0, 0) ? d : b;
+}
+const ertesi = () => gunEkle(gunu(), 1);
+/** Gece "Dün" açıkken ertesi gün takvimde bugündür */
+const ertesiAd = () => ertesi() === bugun() ? ["Bugünü", "Bugüne"] : ["Yarını", "Yarına"], kaldi = () => ertesiAd()[1].toLocaleLowerCase("tr") + " kaldı";
 
 /* ================= plan ================= */
-const plan = () => planGetir(planlar(), bugun(), bugun());
-const bloklar = p => { const B = p?.blocks || [], K = anahtarlar(B); return B.map((b, i) => ({ b, k: K[i], dk: blokDk(b) })) };
-const sec = k => yerel.koy("bugun-sec", k ? { gun: bugun(), k } : null), secili = () => { const s = yerel.al("bugun-sec"); return s?.gun === bugun() ? s.k : null };
+const plan = () => planOku(gunu());
+const bloklar = p => { const B = p?.blocks || [], K = kimlikler(B); return B.map((b, i) => ({ b, k: K[i], dk: blokDk(b) })) };
+const sec = k => yerel.koy("bugun-sec", k ? { gun: gunu(), k } : null), secili = () => { const s = yerel.al("bugun-sec"); return s?.gun === gunu() ? s.k : null };
 const sirada = L => { const A = L.filter(x => !x.b.done), s = secili(); return A.find(x => x.k === s) || A[0] || null };
-const planaYaz = (gun, fn, etiket_) => { const { auto, ...taslak } = planGetir(planlar(), gun, bugun()) || { date: gun, blocks: [], ifthen: "" }; return db.guncelle("plan", gun, fn, { taslak, etiket: etiket_ }) };
-const bulYer = (p, k) => anahtarlar(p.blocks).indexOf(k);
+const planTaslagi = gun => { const { auto, ...t } = planOku(gun) || { date: gun, blocks: [], ifthen: "" }; return t };
+const planaYaz = (gun, fn, etiket_) => db.guncelle("plan", gun, fn, { taslak: planTaslagi(gun), etiket: etiket_ });
 const oturumTuru = d => /^(Branş|Sosyal branş)/.test(d) ? "brans" : d === "Defter tekrarı" ? "defter" : d === "Deneme analizi" ? "analiz" : "soru";
 const denemeAc = o => import("./deneme-giris.js").then(m => m.denemeGir(o), () => bildir("Açılamadı. Tekrar dene."));
 
-function tikle(k) {
-  const x = bloklar(plan()).find(y => y.k === k); if (!x) return; const bitti = !x.b.done, ad = kisaAd(x.b.ders), metin = `${ad} ${bitti ? "bitti" : "geri açıldı"}`;
-  const geri = planaYaz(bugun(), p => { const i = bulYer(p, k); if (i < 0) return p; p.blocks[i].done = bitti; p.blocks[i].id ||= kimlik(7); return p }, metin);
+// Çift dokunuş: karttaki "Bitti" kartı değiştirir, ikinci dokunuş yeni kartın düğmesine düşer. 450 ms boyunca kart ve aynı satır susar; başka satır tiklenebilir.
+let tikAn = -1e9, tikK = null, tikKart = false; const yeniTik = () => performance.now() - tikAn < 450, sicak = el => tikKart && yeniTik() && !!el?.closest(".simdi");
+function tikle(k, el) {
+  if (sicak(el) || (k === tikK && yeniTik())) return;
+  const x = bloklar(plan()).find(y => y.k === k); if (!x) return; const bitti = !x.b.done, ad = kisaAd(x.b.ders), metin = `${ad} ${bitti ? "bitti" : "geri açıldı"}`; tikAn = performance.now(); tikK = k; tikKart = !!el?.closest(".simdi");
+  const geri = planaYaz(gunu(), p => kimlikle(p, k, b => { b.done = bitti }), metin);
   if (secili() === k) sec(null);
   const tur = /^Branş/.test(x.b.ders) ? "BRANS" : x.b.ders === "Deneme" ? "TYT" : ""; bildir(metin, { geri, eylem: bitti && tur ? ["Denemeyi gir", () => denemeAc({ tur })] : null });
 }
-function basla(x) { if (O.basla({ ders: x.b.ders, hedefDk: x.dk || O.VARSAYILAN_DK, tur: oturumTuru(x.b.ders), plan: x.b.id || "" })) git("#/seans") }
-function bloguSil(k) { const x = bloklar(plan()).find(y => y.k === k); if (!x) return; const m = `${kisaAd(x.b.ders)} çıkarıldı`; bildir(m, { geri: planaYaz(bugun(), p => { const i = bulYer(p, k); if (i >= 0) p.blocks.splice(i, 1); return p }, m) }) }
+/** Oturum plan tikini kimlikle ve kayıtlı günde bulur: günün planı henüz kayıtlı değilse ya da kimliği eksikse önce o yazılır. */
+function basla(x) {
+  const g = gunu(), kayit = planlar().find(p => p.date === g), y = kayit ? kimlikler(kayit.blocks).indexOf(x.k) : -1;
+  if (!O.aktif()) { if (kayit?.blocks[y]?.id !== x.k) db.toplu("", tx => tx.guncelle("plan", g, p => kimlikle(p, x.k), { taslak: planTaslagi(g) }), { gecmissiz: true }); O.basla({ ders: x.b.ders, hedefDk: x.dk || O.VARSAYILAN_DK, tur: oturumTuru(x.b.ders), plan: x.k, gun: g }) }
+  git("#/seans");
+}
+function bloguSil(k) { const x = bloklar(plan()).find(y => y.k === k); if (!x) return; const m = `${kisaAd(x.b.ders)} çıkarıldı`; bildir(m, { geri: planaYaz(gunu(), p => { const K = kimlikler(p.blocks); return { ...p, blocks: p.blocks.filter((_, i) => K[i] !== k) } }, m) }) }
 
 /* ---------- kart ---------- */
+/** Süren oturum; eksik alan ekranı bozmaz */
+const suren = () => { const s = O.aktif(); return s && { ...s, ders: s.ders || "", hedefDk: +s.hedefDk || O.VARSAYILAN_DK } };
 function kart(L) {
-  const s = O.aktif();
+  const s = suren();
   if (s) {
-    const n = O.sayilar(s), dur = O.duruyor(s);
-    return html`<section class="simdi" data-k="simdi" ${dn(s.ders)} aria-label="Süren oturum"><h2>${s.konu ? html`${s.konu.split("|")[2] || s.ders}<small>${s.ders}</small>` : adYaz(s.ders)}</h2><div class="orta"><div class="akis" aria-hidden="true"><i style="--p:${n.oran.toFixed(3)}"></i></div>
-      <p class="bilgi num"><b>${dur ? "Durdu" : n.bitti ? `${sureKisa(n.fazla) || "0 dk"} fazladan` : `${sureKisa(n.kalan)} kaldı`}</b>${dur || n.bitti ? "" : ` · Bitiş ${saatYaz(n.bitis)}`}</p></div>
-      <div class="dgr"><button type="button" class="d ders" data-is="git" data-h="#/seans">Oturuma dön</button><button type="button" class="d" data-is="oturum-bitir">Bitir</button></div></section>`;
+    // Unutulan ve tam dolan oturum: sözler oturum ekranıyla aynı
+    const n = O.sayilar(s), dur = O.duruyor(s), unut = n.gecen > O.UZUN_DK && n.gecen > s.hedefDk, bas = new Date(s.bas), basGun = remGun({ at: s.bas });
+    const soz = unut ? "Sayaç açık kalmış." : dur ? "Durdu" : !n.bitti ? `${sureKisa(n.kalan)} kaldı` : n.fazla ? `${sureKisa(n.fazla)} fazladan` : "Süre doldu";
+    const ek = unut ? ` Başlangıç ${basGun === bugun() ? "" : tarihUzun(basGun) + " "}${saatYaz(bas)}` : dur || n.bitti ? "" : ` · Bitiş ${saatYaz(n.bitis)}`;
+    return html`<section class="simdi" data-k="simdi" ${dn(s.ders)} aria-label="Süren oturum"><h2>${s.konu ? html`${s.konu.split("|")[2] || s.ders}<small>${s.ders}</small>` : adYaz(s.ders || "Oturum")}</h2><div class="orta">${unut ? "" : html`<div class="akis" aria-hidden="true"><i style="--p:${n.oran.toFixed(3)}"></i></div>`}
+      <p class="bilgi num"><b>${soz}</b>${ek}</p></div>
+      <div class="dgr">${unut ? html`<button type="button" class="d ders" data-is="oturum-bitir">Süreyi yaz</button><button type="button" class="d" data-is="git" data-h="#/seans">Oturuma dön</button>` : html`<button type="button" class="d ders" data-is="git" data-h="#/seans">Oturuma dön</button><button type="button" class="d" data-is="oturum-bitir">Bitir</button>`}</div></section>`;
   }
-  if (!L.length) return html`<section class="simdi sade" data-k="simdi" aria-label="Şimdi"><h2>Plan yok.</h2><p class="bilgi i2">Bir kez yaz, her gün gelsin.</p><div class="dgr"><button type="button" class="d ana" data-is="plan-duzenle">Planı yaz</button></div></section>`;
+  if (!L.length) return html`<section class="simdi sade" data-k="simdi" aria-label="Şimdi"><h2>Plan yok.</h2><p class="bilgi i2">Bir kez yaz, her gün gelsin.</p><div class="dgr"><button type="button" class="d ana" data-is="plan-duzenle">Planı yaz</button>${geriOgesi() ? nokta("gun-menu", "Diğer") : ""}</div></section>`;
   const x = sirada(L);
-  if (!x) return html`<section class="simdi sade" data-k="simdi" aria-label="Şimdi"><h2>Bugünlük tamam.</h2><div class="dgr"><button type="button" class="d" data-is="plan-duzenle" data-gun="${yarin()}">Yarını planla</button></div></section>`;
+  if (!x) return html`<section class="simdi sade" data-k="simdi" aria-label="Şimdi"><h2>Bugünlük tamam.</h2><div class="dgr"><button type="button" class="d" data-is="plan-duzenle" data-gun="${ertesi()}">${ertesiAd()[0]} planla</button></div></section>`;
   const dk = x.dk || O.VARSAYILAN_DK;
   return html`<section class="simdi" data-k="simdi" ${dn(x.b.ders)} aria-label="Şimdi"><h2>${adYaz(x.b.ders || "Ders")}</h2><p class="bilgi num"><b>${sureKisa(dk)}</b> · Bitiş ${saatYaz(new Date(Date.now() + dk * 6e4))}</p>
-    <div class="dgr"><button type="button" class="d ders" data-is="oturum-ac" data-ders="${x.b.ders}" data-dk="${dk}" data-plan="${x.b.id || ""}" data-tur="${oturumTuru(x.b.ders)}">${simge("oynat")}Başla</button><button type="button" class="d" data-is="tikle" data-id="${x.k}">Bitti</button>${L.filter(y => !y.b.done).length > 1 ? html`<button type="button" class="d" data-is="baska">Başka ders</button>` : ""}</div></section>`;
+    <div class="dgr"><button type="button" class="d ders" data-is="oturum-ac" data-id="${x.k}">${simge("oynat")}Başla</button><button type="button" class="d" data-is="tikle" data-id="${x.k}">Bitti</button>${L.filter(y => !y.b.done).length > 1 ? html`<button type="button" class="d" data-is="baska">Başka ders</button>` : ""}</div></section>`;
 }
+
+const nokta = (is, ad) => html`<button type="button" class="yuv" data-is="${is}" aria-label="${ad}" aria-haspopup="menu">${simge("nokta3")}</button>`;
 
 /* ---------- gün ---------- */
 function satirBlok({ b, k, dk }, secMi, surer) {
   const [ad, ek] = planAdi(b.ders || "Ders"), ic = html`<span class="ad">${ad}${ek ? html` <em>${ek}</em>` : ""}</span>${dk ? html`<span class="sr num">${sureKisa(dk)}</span>` : ""}`, ses = [b.ders || "Ders", sureSes(dk)].filter(Boolean).join(", ");
-  return html`<li class="bl${b.done ? " bitti" : ""}${secMi ? " secili" : ""}" data-k="bl:${k}" ${dn(b.ders)} style="--dk:${dk || 40}"><button type="button" class="kut" role="checkbox" data-is="tikle" data-id="${k}" aria-checked="${String(!!b.done)}" aria-label="${ses}"><i>${b.done ? simge("tik") : ""}</i></button>${b.done || surer ? secMi && surer ? html`<a class="gov" href="#/seans" aria-label="${ses}, sürüyor">${ic}</a>` : html`<div class="gov" aria-hidden="true">${ic}</div>` : html`<button type="button" class="gov" data-is="sec" data-id="${k}" aria-pressed="${String(secMi)}" aria-label="${ses}, şimdi yap">${ic}</button>`}</li>`;
+  return html`<li class="bl${b.done ? " bitti" : ""}${secMi ? " secili" : ""}" data-k="bl:${k}" ${dn(b.ders)}><button type="button" class="kut" role="checkbox" data-is="tikle" data-id="${k}" aria-checked="${String(!!b.done)}" aria-label="${ses}"><i>${b.done ? simge("tik") : ""}</i></button>${b.done || surer ? secMi && surer ? html`<a class="gov" href="#/seans" aria-label="${ses}, sürüyor">${ic}</a>` : html`<div class="gov" aria-hidden="true">${ic}</div>` : html`<button type="button" class="gov" data-is="sec" data-id="${k}" aria-pressed="${String(secMi)}" aria-label="${ses}, şimdi yap">${ic}</button>`}</li>`;
 }
-const gun = (L, p) => { if (!L.length) return ""; const s = O.aktif(), x = s ? L.find(y => s.plan && y.b.id === s.plan) : sirada(L); return html`<h2 class="gb" data-k="gun-b">Gün<button type="button" class="d" data-is="plan-duzenle">Düzenle</button></h2><ul class="gun-s" role="list" data-k="gun">${L.map(y => satirBlok(y, y === x, !!s))}</ul>${p.ifthen ? html`<p class="niyet" data-k="niyet">${p.ifthen}</p>` : ""}` };
+const gun = (L, p) => { if (!L.length) return ""; const s = O.aktif(), x = s ? L.find(y => s.plan && y.k === s.plan && (!s.gun || s.gun === gunu())) : sirada(L); return html`<h2 class="gb" data-k="gun-b">Gün<div class="dgr"><button type="button" class="d" data-is="plan-duzenle">Düzenle</button>${nokta("gun-menu", "Gün seçenekleri")}</div></h2><ul class="gun-s" role="list" data-k="gun">${L.map(y => satirBlok(y, y === x, !!s))}</ul>${p.ifthen ? html`<p class="niyet" data-k="niyet">${p.ifthen}</p>` : ""}` };
 
 /* ================= öneriler ================= */
 const puan = sakla((e, c, d, l, s, v, g) => konuPuanlari({ exams: e, cfg: c, defter: d, log: l, seans: s, v2: v }, g)), v2Sabit = sakla(d => v2());
-const enerji = () => +log().find(g => g.date === bugun())?.enerji || 0;
+const enerji = () => +log().find(g => g.date === gunu())?.enerji || 0;
+// Bozuk tarih ("24.12.2026") hesaba "tarihsiz" girer
+const gecerliGun = d => /^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(d || ""), temiz = sakla(L => L.map(e => !e.date || gecerliGun(e.date) ? e : { ...e, date: "" }));
 /** En çok üç iş: {k, ad, alt, sure, tur, git, ders?, bas?} */
 function oneriler(L) {
-  const v = v2Sabit(db.al("meta", "v2")), g = bugun(), o = konuOnerileri(puan(exams(), cfg(), defter(), log(), db.hepsi("seans"), v, g), g, { ertele: v.ertele, enerji: enerji() });
-  const R = [[o.test, 20, "test", "soru"], [o.konu, 40, "konu", "konu"]].filter(x => x[0]).map(([t, dk, tur, ot]) => ({ k: t.k, ad: t.grup, alt: `${t.sc} ${t.ders} · ${neden(t)}`, sure: dk + " dk", tur, ders: t.ders, git: adres("fetih", "konular", t.k), bas: { ders: `${t.sc} ${t.ders}`, sc: t.sc, konu: t.k, tur: ot, hedefDk: dk } }));
-  const n = L.some(x => x.b.ders === "Defter tekrarı") || v.ertele.tekrar > g ? 0 : bekleyenler(defter(), g, v.sinav.TYT).length; // plandaysa ikinci kez önerilmez
+  const v = v2Sabit(db.al("meta", "v2")), g = bugun(), o = konuOnerileri(puan(temiz(exams()), cfg(), defter(), log(), db.hepsi("seans"), v, g), gunu(), { ertele: v.ertele }); // enerji verilmez: liste kendiliğinden kısalmaz
+  const R = [[o.test, 20, "test", "soru"], [o.konu, 40, "konu", "konu"]].filter(x => x[0]).map(([t, dk, tur, ot]) => ({ k: t.k, ad: t.grup, alt: `${t.sc} ${t.ders} · ${neden(t)}`, dk, sure: dk + " dk", tur, ders: t.ders, git: adres("fetih", "konular", t.k), bas: { ders: `${t.sc} ${t.ders}`, sc: t.sc, konu: t.k, tur: ot, hedefDk: dk } }));
+  const n = L.some(x => x.b.ders === "Defter tekrarı") || v.ertele.tekrar > gunu() ? 0 : bekleyenler(defter(), g, v.sinav.TYT).length; // plandaysa ikinci kez önerilmez
   if (n) R.push({ k: "tekrar", ad: `${Math.min(n, GUNLUK_SINIR)} soru tekrar`, alt: n > GUNLUK_SINIR ? `${n - GUNLUK_SINIR} soru sonraki günlere kaldı` : "Karışık set", tur: "defter", git: "#/defter" });
   return R;
 }
 const oneriSatiri = o => satir({ k: "on:" + o.k, git: o.git, ders: o.ders, on: o.ders ? undefined : ikon("defter"), ad: o.ad, alt: o.alt, son: o.sure ?? "", sonAlt: o.sure ? o.tur : "" });
+/** Düşük enerjide kısa liste yalnız istenince: aynı işlerden 20 dakikayı geçmeyenler (arastirma Kural 12) */
+const KISA = 20, kisaOlur = S => enerji() > 0 && enerji() <= 2 && S.some(o => o.dk > KISA) && S.some(o => !(o.dk > KISA)), kisaMi = S => kisaOlur(S) && yerel.al("bugun-kisa") === gunu();
 /** Yarına bırakılan konu bugün çıkmaz, yarın kendiliğinden döner. Günü geçen kayıtlar bu arada silinir. */
-const ertele = o => { const m = `${o.ad} yarına kaldı`; bildir(m, { geri: v2Yaz(d => ({ ertele: { ...Object.fromEntries(Object.entries(d.ertele || {}).filter(([, g]) => g > bugun())), [o.k]: yarin() } }), m) }) };
+const ertele = o => { const m = `${o.ad} ${kaldi()}`; bildir(m, { geri: v2Yaz(d => ({ ertele: { ...Object.fromEntries(Object.entries(d.ertele || {}).filter(([, g]) => g > gunu())), [o.k]: ertesi() } }), m) }) };
 
 /* ================= bekleyenler ================= */
 const yanlisSay = m => +m.adet || 1;
 /** Konusu yazılmamış yanlış ve boşlar: [{e, n}] yeniden eskiye */
-const konusuz = sakla((E, bas) => E.filter(e => !e.full && !e.ignoreMissCheck && (e.date || "") >= (bas || "0") && (e.mistakes.length || e.kind !== "BRANS")).map(e => ({ e, n: Math.max(0, denemeYB(e) - e.mistakes.reduce((a, m) => a + yanlisSay(m), 0)) + e.mistakes.filter(m => !m.grup && !m.konu).reduce((a, m) => a + yanlisSay(m), 0) })).filter(x => x.n).sort((a, b) => b.e.date.localeCompare(a.e.date)));
+const konusuz = sakla((E, bas) => E.filter(e => !e.full && !e.ignoreMissCheck && (e.date || "") >= (bas || "0") && (e.mistakes.length || e.kind !== "BRANS")).map(e => ({ e, n: Math.max(0, denemeYB(e) - e.mistakes.reduce((a, m) => a + yanlisSay(m), 0)) + e.mistakes.filter(m => !m.grup && !m.konu).reduce((a, m) => a + yanlisSay(m), 0) })).filter(x => x.n).sort((a, b) => (b.e.date || "").localeCompare(a.e.date || "")));
 const kodsuz = sakla((E, c) => kodListesi(E, c));
-const denemeAdi = e => etiket(e, cfg()).replace(/ \([^()]*\)$/, ""), denemeYolu = e => adres("denemeler", e.kind === "BRANS" ? "brans" : e.kind.toLowerCase(), e.id);
+const denemeAdi = e => etiket(gecerliGun(e.date) ? e : { ...e, date: "" }, cfg()).replace(/ \([^()]*\)$/, ""), denemeYolu = e => adres("denemeler", e.kind === "BRANS" ? "brans" : e.kind.toLowerCase(), e.id);
 
 const remGun = r => { const d = new Date(r?.at || NaN); return isNaN(d) ? "" : `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}` };
-const gunSozu = g => g === bugun() ? "Bugün" : g === yarin() ? "Yarın" : g === gunEkle(bugun(), -1) ? "Dün" : tarihUzun(g);
+const gunSozu = g => g === bugun() ? "Bugün" : g === gunEkle(bugun(), 1) ? "Yarın" : g === dun() ? "Dün" : tarihUzun(g);
 const remSozu = r => { const g = remGun(r); return g ? gunSozu(g) + (r.saatsiz ? "" : " " + saatYaz(new Date(r.at))) : "" };
 const remler = () => (cfg().reminders || []).map((r, i) => ({ r, i })).filter(x => x.r && !x.r.done && x.r.text).sort((a, b) => (a.r.at || "").localeCompare(b.r.at || ""));
+/** Günü geldi mi? Gece dün sürerken bugünün 09.00 hatırlatması sabahı bekler, saati geçen beklemez. */
+const geldi = r => { const g = remGun(r); return !g || g <= gunu() || Date.parse(r.at) <= Date.now() };
 /** Listeler eski uygulamada sırayla değişir: yazarken aynı kayıt yeniden bulunur. */
 const ayniKayit = (A, i, r) => { const es = x => x && x.text === r.text && x.at === r.at && x.added === r.added; return es(A[i]) ? i : A.findIndex(es) };
 const BOS_CFG = { series: [], topicStatus: {}, topics: {}, pending: [], reminders: [] };
 const cfgListe = (ad, i, r, fn, metin) => db.guncelle("meta", "config", c => { const A = c[ad] || [], y = ayniKayit(A, i, r); if (y < 0) return c; fn(A, y); c[ad] = A; return c }, { etiket: metin });
 const remBitir = ({ r, i }) => bildir("Hatırlatma bitti", { geri: cfgListe("reminders", i, r, (A, y) => { A[y] = { ...A[y], done: true } }, "Hatırlatma bitti") });
 const remSil = ({ r, i }) => bildir("Hatırlatma silindi", { geri: cfgListe("reminders", i, r, (A, y) => A.splice(y, 1), "Hatırlatma silindi") });
-const remErtele = ({ r, i }) => bildir("Hatırlatma yarına kaldı", { geri: cfgListe("reminders", i, r, (A, y) => { const d = new Date(r.at || NaN); A[y] = { ...A[y], at: damga(yarin(), isNaN(d) ? "09:00" : `${iki(d.getHours())}:${iki(d.getMinutes())}`) } }, "Hatırlatma yarına kaldı") });
+const remErtele = ({ r, i }) => bildir("Hatırlatma " + kaldi(), { geri: cfgListe("reminders", i, r, (A, y) => { const d = new Date(r.at || NaN); A[y] = { ...A[y], at: damga(ertesi(), isNaN(d) ? "09:00" : `${iki(d.getHours())}:${iki(d.getMinutes())}`) } }, "Hatırlatma " + kaldi()) });
 const penSil = (p, i) => bildir("Listeden çıktı", { geri: cfgListe("pending", i, p, (A, y) => A.splice(y, 1), "Listeden çıktı") });
 /** "2026-12-25","09:00" → "2026-12-25T09:00:00+03:00": eski uygulama ilk on harfi gün diye okur */
 function damga(g, saat) { const f = -new Date(`${g}T${saat}:00`).getTimezoneOffset(), m = Math.abs(f); return `${g}T${saat}:00${f < 0 ? "-" : "+"}${iki(m / 60 | 0)}:${iki(m % 60)}` }
 
 function bekleyenSatirlari() {
-  const R = remler().filter(x => { const g = remGun(x.r); return !g || g <= bugun() }), K = kodsuz(exams(), cfg()), T = konusuz(exams(), cfg().fetihStart), P = cfg().pending || [];
+  const R = remler().filter(x => geldi(x.r)), K = kodsuz(exams(), cfg()), T = konusuz(exams(), cfg().fetihStart), P = cfg().pending || [];
   const enYeni = (L, e, n) => L.some(x => x.e !== e) ? `En yenisi ${n} soru · ${denemeAdi(e)}` : denemeAdi(e);
   return [
     ...R.map(({ r, i }) => html`<li data-k="hat:${i}:${r.at || ""}"><button type="button" class="st" role="checkbox" aria-checked="false" data-is="hat-bitir" data-id="${i}"><i class="dr"></i><span class="st-o"><b>${r.text}</b>${remSozu(r) ? html`<small class="num">${remSozu(r)}</small>` : ""}</span></button></li>`),
@@ -117,9 +153,9 @@ function bekleyenSatirlari() {
 /* ================= menüler: basılı tut, sağ tık ya da "…" ================= */
 function satirMenusu(li) {
   const [tur, ...x] = li.dataset.k.split(":"), k = x.join(":"), bosta = !O.aktif();
-  if (tur === "bl") { const L = bloklar(plan()), y = L.find(z => z.k === k); return y && [bosta && !y.b.done && { ad: "Başla", simge: "oynat", is: () => basla(y) }, { ad: y.b.done ? "Geri aç" : "Bitti", simge: y.b.done ? "gerial" : "tik", is: () => tikle(k) }, { ad: "Planı düzenle", simge: "kalem", is: () => planDuzenle() }, "-", { ad: "Bugünden sil", simge: "sil", kirmizi: true, is: () => bloguSil(k) }] }
-  if (tur === "on") { const o = oneriler(bloklar(plan())).find(z => z.k === k); return o && [bosta && o.bas && { ad: "Başla", simge: "oynat", is: () => { if (O.basla(o.bas)) git("#/seans") } }, { ad: o.bas ? "Konuyu aç" : "Defteri aç", simge: o.bas ? "fetih" : "defter", is: () => git(o.git) }, { ad: "Yarına bırak", simge: "saat", is: () => ertele(o) }] }
-  if (tur === "hat") { const r = remler().find(z => z.i === +x[0]); return r && [{ ad: "Bitti", simge: "tik", is: () => remBitir(r) }, { ad: "Yarına bırak", simge: "saat", is: () => remErtele(r) }, "-", { ad: "Sil", simge: "sil", kirmizi: true, is: () => remSil(r) }] }
+  if (tur === "bl") { const L = bloklar(plan()), y = L.find(z => z.k === k); return y && [bosta && !y.b.done && { ad: "Başla", simge: "oynat", is: () => basla(y) }, { ad: y.b.done ? "Geri aç" : "Bitti", simge: y.b.done ? "gerial" : "tik", is: () => tikle(k) }, { ad: "Planı düzenle", simge: "kalem", is: () => planDuzenle() }, "-", { ad: "Günden sil", simge: "sil", kirmizi: true, is: () => bloguSil(k) }] }
+  if (tur === "on") { const o = oneriler(bloklar(plan())).find(z => z.k === k); return o && [bosta && o.bas && { ad: "Başla", simge: "oynat", is: () => { if (O.basla(o.bas)) git("#/seans") } }, { ad: o.bas ? "Konuyu aç" : "Defteri aç", simge: o.bas ? "fetih" : "defter", is: () => git(o.git) }, { ad: ertesiAd()[1] + " bırak", simge: "saat", is: () => ertele(o) }] }
+  if (tur === "hat") { const r = remler().find(z => z.i === +x[0]); return r && [{ ad: "Bitti", simge: "tik", is: () => remBitir(r) }, { ad: ertesiAd()[1] + " bırak", simge: "saat", is: () => remErtele(r) }, "-", { ad: "Sil", simge: "sil", kirmizi: true, is: () => remSil(r) }] }
   if (tur === "pen") { const i = +x[0], p = (cfg().pending || [])[i]; return p && [{ ad: "Sonucu gir", simge: "denemeler", is: () => denemeAc({ pending: i }) }, "-", { ad: "Listeden sil", simge: "sil", kirmizi: true, is: () => penSil(p, i) }] }
   return null;
 }
@@ -135,48 +171,54 @@ document.addEventListener("contextmenu", e => { const li = document.body.dataset
 /* ================= ekran ================= */
 /** Alttaki satıra dokununca değişen kart ekranın dışında kalmasın */
 const kartaKay = () => { const a = document.getElementById("ana"); if (a?.scrollTop > 60) a.scrollTo({ top: 0, behavior: azHareket() ? "auto" : "smooth" }) };
-let dkT = 0; const nokta = (is, ad) => html`<button type="button" class="yuv" data-is="${is}" aria-label="${ad}" aria-haspopup="menu">${simge("nokta3")}</button>`;
+let dkT = 0;
 export default {
   ciz() {
-    const p = plan(), L = bloklar(p), S = oneriler(L), W = bekleyenSatirlari(), en = enerji(), n = sinavaGun(), acik = L.some(x => !x.b.done);
+    const p = plan(), L = bloklar(p), S = oneriler(L), W = bekleyenSatirlari(), en = enerji(), g = gunu(), n = sinavaGun() + (g < bugun() ? 1 : 0), kisa = kisaMi(S), acik = L.some(x => !x.b.done);
     return {
-      baslik: "Bugün", alt: `${tarihUzun(bugun())} ${haftaGunu(bugun())}${n > 0 ? ` · Sınava ${n} gün` : n === 0 ? " · Sınav bugün" : ""}`, duzen: "esit", dar: "alt",
+      baslik: "Bugün", alt: `${tarihUzun(g)} ${haftaGunu(g)}${n > 0 ? ` · Sınava ${n} gün` : n === 0 ? " · Sınav bugün" : ""}`, duzen: "esit", dar: "alt",
+      arac: geceMi() ? bolmeli({ is: "gece-gun", secenekler: [[dun(), "Dün"], [bugun(), "Bugün"]], secili: g, etiket: "Gün", sinif: "gece" }) : null,
       ana: html`${kart(L)}${gun(L, p)}`,
-      yan: { ic: html`${S.length ? html`<h2 class="gb" data-k="on-b">${acik ? "Vaktin kalırsa" : "Sıradaki iş"}${nokta("oneri-menu", "Öneri seçenekleri")}</h2>${liste(S.map(oneriSatiri), "on-l")}` : ""}
+      yan: { ic: html`${S.length ? html`<h2 class="gb" data-k="on-b">${kisa ? "Kısa işler" : acik ? "Vaktin kalırsa" : "Sıradaki iş"}${nokta("oneri-menu", "Öneri seçenekleri")}</h2>${liste((kisa ? S.filter(o => !(o.dk > KISA)) : S).map(oneriSatiri), "on-l")}` : ""}
         ${W.length ? html`<h2 class="gb" data-k="be-b">Bekleyenler${W.length && (cfg().pending || []).length ? nokta("bekleyen-menu", "Bekleyen seçenekleri") : ""}</h2>${liste(W, "be-l")}` : ""}
-        <h2 class="gb" data-k="en-b">Enerji<span>${en ? ENERJI[en] : "1 düşük, 5 iyi"}</span></h2><div class="enerji" data-k="en" role="group" aria-label="Enerji">${[1, 2, 3, 4, 5].map(i => html`<button type="button" class="num" data-is="enerji" data-v="${i}" aria-pressed="${String(en === i)}" aria-label="${i}, ${ENERJI[i]}">${i}</button>`)}</div>
+        <h2 class="gb" data-k="en-b">Enerji<span>${en ? ENERJI[en] : "1 düşük, 5 iyi"}</span></h2><div class="enerji" data-k="en" role="group" aria-label="Enerji">${[1, 2, 3, 4, 5].map(i => html`<button type="button" class="num" data-is="enerji" data-v="${i}" aria-pressed="${String(en === i)}" aria-label="${i}, ${ENERJI[i]}">${i}</button>`)}</div>${kisaOlur(S) ? html`<button type="button" class="d sade tam" data-k="kisa" data-is="kisa">${kisa ? "Hepsini göster" : "Kısa işleri göster"}</button>` : ""}
         <ul class="gl ay" data-k="ay">${satir({ k: "ayar", git: "#/ayarlar", on: ikon("ayar"), ad: "Ayarlar" })}</ul>` },
     };
   },
   // "Bitiş 17.45" ve günü gelen hatırlatma dakika başında tazelenir
   sonra() { clearTimeout(dkT); dkT = setTimeout(yenile, 60050 - Date.now() % 60000) }, kapat() { clearTimeout(dkT); birak() },
   isler: {
-    tikle(el) { tikle(el.dataset.id) }, sec(el) { sec(el.dataset.id); kartaKay() },
-    baska() { const L = bloklar(plan()), A = L.filter(x => !x.b.done), i = A.indexOf(sirada(L)), y = A[(i + 1) % A.length]; sec(y.k); duyur(y.b.ders) },
+    tikle(el) { tikle(el.dataset.id, el) },
+    "oturum-ac"(el) { if (sicak(el)) return; const x = bloklar(plan()).find(y => y.k === el.dataset.id); if (x) basla(x) },
+    "plan-duzenle"(el) { if (!sicak(el)) planDuzenle({ ...el.dataset }) },
+    "gece-gun"(el) { yerel.koy("bugun-gece", { gece: bugun(), gun: el.dataset.v }) },
+    kisa(el) { const a = kisaMi(oneriler(bloklar(plan()))); yerel.koy("bugun-kisa", a ? null : gunu()); duyur(a ? "Hepsi gösteriliyor" : "Kısa işler gösteriliyor"); requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector("#govde .on-l")?.previousElementSibling?.scrollIntoView({ block: "nearest", behavior: azHareket() ? "auto" : "smooth" }))) },
+    "gun-menu"(el) { menuAc(el, [{ ad: ertesiAd()[0] + " planla", simge: "ajanda", is: () => planDuzenle({ gun: ertesi() }) }, { ad: "Hatırlatma ekle", simge: "saat", is: () => hatirlatmaEkle() }, geriOgesi()]) }, sec(el) { sec(el.dataset.id); kartaKay() },
+    baska(el) { if (sicak(el)) return; const L = bloklar(plan()), A = L.filter(x => !x.b.done), i = A.indexOf(sirada(L)), y = A[(i + 1) % A.length]; sec(y.k); duyur(y.b.ders) },
     "hat-bitir"(el) { const r = remler().find(x => x.i === +el.dataset.id); if (r) remBitir(r) },
     // Soru soru kodlama ekranı; yoksa denemenin kendisi açılır
     kodla(el) { const e = exams().find(x => x.id === el.dataset.id); import("./denemeler.js").then(m => m.kodla ? m.kodla({}) : e && git(denemeYolu(e)), () => bildir("Açılamadı. Tekrar dene.")) },
     bekleyen(el) { denemeAc({ pending: +el.dataset.id }) }, konusuz(el) { import("./deneme-giris.js").then(m => m.konuGir({ id: el.dataset.id }), () => bildir("Açılamadı. Tekrar dene.")) },
-    enerji(el) { const v = +el.dataset.v, y = enerji() === v ? undefined : v; db.yaz("log", bugun(), enerjiVer(db.al("log", bugun()), bugun(), y), { etiket: "Enerji" }) },
-    "oneri-menu"(el) { const S = oneriler(bloklar(plan())), var_ = Object.values(v2().ertele || {}).some(g => g > bugun()); menuAc(el, [...S.map(o => ({ ad: `${o.ad}: yarına bırak`, simge: "saat", is: () => ertele(o) })), var_ && "-", var_ && { ad: "Bırakılanları geri getir", simge: "gerial", is: () => bildir("Öneriler geri geldi", { geri: v2Yaz({ ertele: {} }, "Öneriler geri geldi") }) }]) },
-    "bekleyen-menu"(el) { menuAc(el, [{ ad: "Hatırlatma ekle", simge: "saat", is: () => hatirlatmaEkle() }, "-", ...(cfg().pending || []).map((p, i) => p?.text && { ad: `${p.text}: listeden sil`, simge: "sil", kirmizi: true, is: () => penSil(p, i) }).filter(Boolean).slice(0, 4)]) },
+    enerji(el) { const v = +el.dataset.v, y = enerji() === v ? undefined : v; db.yaz("log", gunu(), enerjiVer(db.al("log", gunu()), gunu(), y), { etiket: "Enerji" }) },
+    "oneri-menu"(el) { const S = oneriler(bloklar(plan())), var_ = Object.values(v2().ertele || {}).some(g => g > gunu()); menuAc(el, [...S.map(o => ({ ad: `${o.ad}: ${ertesiAd()[1].toLocaleLowerCase("tr")} bırak`, simge: "saat", is: () => ertele(o) })), var_ && "-", var_ && { ad: "Bırakılanları geri getir", simge: "gerial", is: () => bildir("Öneriler geri geldi", { geri: v2Yaz({ ertele: {} }, "Öneriler geri geldi") }) }, geriOgesi()]) },
+    "bekleyen-menu"(el) { menuAc(el, [{ ad: "Hatırlatma ekle", simge: "saat", is: () => hatirlatmaEkle() }, geriOgesi(), "-", ...(cfg().pending || []).map((p, i) => p?.text && { ad: `${p.text}: listeden sil`, simge: "sil", kirmizi: true, is: () => penSil(p, i) }).filter(Boolean).slice(0, 4)]) },
   },
 };
 
 /* ================= plan düzenleme ================= */
 const SURELER = [30, 45, 60, 90, 120];
 let odakla = null; // yeniden çizimden sonra odağın döneceği düğme
-const gunTaslagi = g => { const p = planGetir(planlar(), g, bugun()); return { L: bloklar(p).map(({ b, k, dk }) => ({ k, ders: b.ders || "Ders", dk: dk || null, bitti: !!b.done, b })), niyet: p?.ifthen || "" } };
+const gunTaslagi = g => { const p = planOku(g); return { L: bloklar(p).map(({ b, k, dk }) => ({ k, ders: b.ders || "Ders", dk: dk || null, bitti: !!b.done, b })), niyet: p?.ifthen || "" } };
 const tasi = (L, i, j) => { if (i < 0 || j < 0 || j >= L.length || i === j) return false; L.splice(j, 0, L.splice(i, 1)[0]); return true };
 
 export function planDuzenle({ gun: g0 } = {}) {
-  const B = bugun(), Y = gunEkle(B, 1), ilk = { [B]: gunTaslagi(B), [Y]: gunTaslagi(Y) }, metni = p => JSON.stringify([B, Y].map(g => p[g])); let kapandi = false;
+  const B = gunu(), Y = gunEkle(B, 1), AD = B === bugun() ? ["Bugün", "Yarın"] : ["Dün", "Bugün"], ilk = { [B]: gunTaslagi(B), [Y]: gunTaslagi(Y) }, metni = p => JSON.stringify([B, Y].map(g => p[g])); let kapandi = false;
   const bas_ = g0 === Y ? Y : B, G = d => d.p[d.gun], tut = (s, k, yon) => { const L = G(s.d).L, i = L.findIndex(x => x.k === k); if (tasi(L, i, i + yon)) duyur(`${L[i + yon].ders}, ${i + yon + 1} / ${L.length}`) };
   return sayfaAc({
     ad: "plan-" + B, baslik: "Planı düzenle", durum: { gun: bas_, p: ilk, acik: null, ekle: !ilk[bas_].L.length },
     dolu: d => metni(d.p) !== metni(ilk),
-    ciz: d => { const { L, niyet } = G(d), top = L.reduce((a, x) => a + (x.dk || 0), 0); return html`<div class="seg tam pd-seg" role="group" aria-label="Gün" data-k="seg">${[[B, "Bugün"], [Y, "Yarın"]].map(([g, ad]) => html`<button type="button" data-is="gun" data-v="${g}" aria-pressed="${String(d.gun === g)}">${ad}</button>`)}</div>
-      ${L.length ? html`<ul class="gl pd" role="list" data-k="pd-${d.gun}">${L.map((x, i) => duzenSatiri(x, i, L.length, d.acik === x.k))}</ul><p class="pd-t num" data-k="top">${top ? `Toplam ${sureKisa(top)}` : ""}</p>` : html`<p class="pd-t" data-k="bos">${d.gun === B ? "Plan boş." : "Yarın boş."}</p>`}
+    ciz: d => { const { L, niyet } = G(d), top = L.reduce((a, x) => a + (x.dk || 0), 0); return html`<div class="seg tam pd-seg" role="group" aria-label="Gün" data-k="seg">${[[B, AD[0]], [Y, AD[1]]].map(([g, ad]) => html`<button type="button" data-is="gun" data-v="${g}" aria-pressed="${String(d.gun === g)}">${ad}</button>`)}</div>
+      ${L.length ? html`<ul class="gl pd" role="list" data-k="pd-${d.gun}">${L.map((x, i) => duzenSatiri(x, i, L.length, d.acik === x.k))}</ul><p class="pd-t num" data-k="top">${top ? `Toplam ${sureKisa(top)}` : ""}</p>` : html`<p class="pd-t" data-k="bos">${d.gun === Y && AD[1] === "Yarın" ? "Yarın boş." : "Plan boş."}</p>`}
       ${d.ekle ? html`<div class="pd-e" data-k="ekle"><p class="et" id="pd-et">Ders seç</p><div class="pd-l" role="group" aria-labelledby="pd-et">${PLAN_DERSLERI.map(x => { const [a, b] = planAdi(x); return html`<button type="button" class="cip" data-is="dersekle" data-v="${x}" aria-label="${x} ekle" ${dn(x)}><i class="rk"></i><b>${a}${b ? html`<small>${b}</small>` : ""}</b></button>` })}</div></div>` : html`<button type="button" class="d tam" data-k="ekle-d" data-is="ekle-ac">${simge("arti")}Ders ekle</button>`}
       <label class="et pd-n" data-k="niyet-${d.gun}">Niyet<textarea class="alan" rows="2" data-girdi="niyet" placeholder="Kahvaltıdan sonra masaya otururum" maxlength="200" enterkeyhint="done">${niyet}</textarea></label>` },
     isler: {
@@ -212,25 +254,25 @@ function surukle(el, s, G) {
 /** Açıkken başka cihazda atılan tik ve eklenen ders kaybolmaz: son belgeye yalnız burada değişen işlenir. */
 function planKaydet(ilk, yeni) {
   return db.toplu("Plan kaydedildi", tx => { for (const g of Object.keys(yeni)) {
-    if (JSON.stringify(ilk[g]) === JSON.stringify(yeni[g])) continue; const { auto, ...taslak } = planGetir(planlar(), g, bugun()) || { date: g, blocks: [], ifthen: "" };
+    if (JSON.stringify(ilk[g]) === JSON.stringify(yeni[g])) continue;
     tx.guncelle("plan", g, p => {
-      const K = anahtarlar(p.blocks), son = new Map(p.blocks.map((b, i) => [K[i], b])), eski = new Map(ilk[g].L.map(x => [x.k, x])), kalan = new Set(yeni[g].L.map(x => x.k));
-      const B = yeni[g].L.map(x => { const b = { ...(son.get(x.k) || x.b || { id: x.k, ders: x.ders, is: "", done: false }) }; if (!b.id || x.k.startsWith("#")) b.id = kimlik(7); if (x.dk !== (eski.get(x.k)?.dk ?? null)) b.is = sureYaz(b.is, x.dk); return b });
+      const K = kimlikler(p.blocks), son = new Map(p.blocks.map((b, i) => [K[i], b])), eski = new Map(ilk[g].L.map(x => [x.k, x])), kalan = new Set(yeni[g].L.map(x => x.k));
+      const B = yeni[g].L.map(x => { const b = { ...(son.get(x.k) || x.b || { id: x.k, ders: x.ders, is: "", done: false }) }; if (x.dk !== (eski.get(x.k)?.dk ?? null)) { b.is = sureYaz(b.is, x.dk); b.id = x.k } return b });
       p.blocks.forEach((b, i) => { if (!kalan.has(K[i]) && !eski.has(K[i])) B.push(b) });
       return { ...p, blocks: B, ifthen: yeni[g].niyet !== ilk[g].niyet ? yeni[g].niyet.replace(/\s+/g, " ").trim() : p.ifthen || "" };
-    }, { taslak });
+    }, { taslak: planTaslagi(g) });
   } });
 }
 
 /* ================= hatırlatma ================= */
 export function hatirlatmaEkle() {
-  const g = bugun(), hs = gunEkle(g, (6 - new Date(g + "T12:00:00").getDay() + 7) % 7), H = [[g, "Bugün"], [yarin(), "Yarın"], ...(hs > yarin() && haftaGunu(g) !== "Pazar" ? [[hs, "Hafta sonu"]] : [])];
+  const g = bugun(), hs = gunEkle(g, (6 - new Date(g + "T12:00:00").getDay() + 7) % 7), Y = gunEkle(g, 1), H = [[g, "Bugün"], [Y, "Yarın"], ...(hs > Y && haftaGunu(g) !== "Pazar" ? [[hs, "Hafta sonu"]] : [])];
   return sayfaAc({
     ad: "hatirlatma", baslik: "Hatırlatma", durum: { metin: "", gun: "", saat: "" }, dolu: d => !!d.metin.trim(),
     gecerli: d => !d.metin.trim() ? "Hatırlatmayı yaz" : !d.gun ? "Gün seç" : d.gun < bugun() ? "Geçmiş gün olmaz" : true,
-    ciz: d => { const S = remler().filter(x => remGun(x.r) > bugun()); return html`<label class="et">Ne<input class="alan" type="text" data-girdi="metin" value="${d.metin}" placeholder="Kitapları iade et" maxlength="200" enterkeyhint="done"></label>
+    ciz: d => { const S = remler().filter(x => !geldi(x.r)); return html`<label class="et">Ne<input class="alan" type="text" data-girdi="metin" value="${d.metin}" placeholder="Kitapları iade et" maxlength="200" enterkeyhint="done"></label>
       <p class="et" id="ht-g">Gün</p><div class="cips sar ht-c" role="group" aria-labelledby="ht-g">${H.map(([v, ad]) => html`<button type="button" class="cip" data-is="gun" data-v="${v}" aria-pressed="${String(d.gun === v)}">${ad}</button>`)}</div>
-      <div class="ht-i"><label class="et">Tarih<input class="alan" type="date" data-girdi="gun" min="${bugun()}" value="${d.gun}"></label><label class="et">Saat, istersen<input class="alan" type="time" data-girdi="saat" value="${d.saat}"></label></div>
+      <div class="ht-i"><label class="et">Tarih<input class="alan" type="date" data-girdi="gun" min="${bugun()}" value="${d.gun}"></label><label class="et">Saat<input class="alan" type="time" data-girdi="saat" value="${d.saat}"></label></div>
       ${S.length ? html`<h3 class="gb" data-k="ht-s">Gelecek</h3><ul class="gl" data-k="ht-l">${S.map(({ r, i }) => html`<li data-k="${i}:${r.at}"><div class="st"><span class="st-o"><b>${r.text}</b><small class="num">${remSozu(r)}</small></span><button type="button" class="d sil" data-is="sil" data-id="${i}" aria-label="${r.text} hatırlatmasını sil">Sil</button></div></li>`)}</ul>` : ""}` },
     isler: { gun: (el, e, s) => { s.d.gun = s.d.gun === el.dataset.v ? "" : el.dataset.v }, sil: el => { const r = remler().find(x => x.i === +el.dataset.id); if (r) remSil(r) } },
     girdi: { metin: (v, el, e, s) => { s.d.metin = v }, gun: (v, el, e, s) => { s.d.gun = v }, saat: (v, el, e, s) => { s.d.saat = v } },

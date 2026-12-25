@@ -2,9 +2,10 @@
 // Yol: #/denemeler/<tyt|ayt|brans>[/<denemeId>[/<yanlışSırası>]]
 // Dışa açılan: kodla({id?}) kod sırası (id yoksa bütün bekleyenler) · seriDuzenle({id?}) branş serisi formu.
 import { html, ham, dn, simge, satir, bolmeli, cipler, bos, bildir, menuAc, geriOgesi, sayfaAc, acikSayfa, netGrafik, sutunGrafik, netCubugu, soruSeridi, altigenSira, konuAdi, katla, paylas, $ } from "../ui.js";
-import { db, exams, cfg, adres, bugun, ekran, git, sakla, yerel } from "../ortak.js";
-import { SABLON, HATA_KODU, HATA_KODU_ACIKLAMA, KONU_DURUM, genel, bransi, net, denemeNet, denemeToplam, denemeYB, denemeEksik, sayi2, yuzde, tarihUzun, tarihKisa, uyarilar, eksikNolar, karsilastir, kodListesi, kodVer, yanlisYeri, konuAnahtari, konuYaz, deftereTasi, fetihAdet, fetihOzeti, testSayisi, kimlik } from "../core.js";
+import { db, exams, cfg, v2, adres, bugun, ekran, git, sakla, yerel } from "../ortak.js";
+import { SABLON, HATA_KODU, HATA_KODU_ACIKLAMA, KONU_DURUM, genel, bransi, net, denemeNet, denemeToplam, denemeYB, denemeEksik, sayi2, tarihUzun, tarihKisa, uyarilar, eksikNolar, karsilastir, kodListesi, kodVer, yanlisYeri, konuAnahtari, konuYaz, deftereTasi, fetihAdet, fetihOzeti, testSayisi, kimlik, gunEkle } from "../core.js";
 import { gidis, dersGidisi, dersOynamasi, farkSinifi, FARK_SOZU, SONRAKI_ADIM } from "../motor.js";
+import { sonrakiGun } from "../tekrar.js";
 import { aktif } from "../oturum.js";
 
 const TUR = { tyt: "TYT", ayt: "AYT", brans: "BRANS" }, YOL = { TYT: "tyt", AYT: "ayt", BRANS: "brans" };
@@ -13,18 +14,25 @@ const KOD_AD = Object.fromEntries(HATA_KODU);
 /* ================= küçük yardımcılar ================= */
 const gecerliGun = d => /^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(d || "");
 const kap = e => e.kind === "AYT" ? "AYT" : "TYT", tane = m => +m.adet || 1, kucuk = s => (s || "").toLocaleLowerCase("tr");
-const adi = e => e.name || (e.no ? e.no + ". Deneme" : "Adsız deneme"), tamAd = e => e.kind === "BRANS" ? [(cfg().series || []).find(s => s.id === e.series)?.label || e.series, adi(e)].filter(Boolean).join(" ") : `${e.kind} ${adi(e)}`;
+const adi = e => e.name || (e.no ? e.no + ". Deneme" : "Adsız deneme"), tamAd = e => e.kind === "BRANS" ? [(cfg().series || []).find(s => s.id === e.series)?.label || e.series, adi(e)].filter(Boolean).join(" ") : kucuk(adi(e)).startsWith(kucuk(e.kind)) ? adi(e) : `${e.kind} ${adi(e)}`; // "TYT 4. Deneme" adına ikinci TYT eklenmez
 const gun = d => !gecerliGun(d) ? "Tarih yok" : d.slice(0, 4) === bugun().slice(0, 4) ? tarihUzun(d) : tarihKisa(d);
-const altYazi = (e, ara = " · ") => [e.full && !gecerliGun(e.date) ? "Full sayıldı" : gun(e.date), e.publisher].filter(Boolean).join(ara);
+/** Girilmemiş, atlanan numaradan Full sayılmış branş: ortalamaya ve kıyasa girmez */
+const sayilmis = e => !!e.full && !gecerliGun(e.date);
+const altYazi = (e, ara = " · ") => [sayilmis(e) ? "Full sayıldı" : gun(e.date), e.publisher].filter(Boolean).join(ara);
 const say2 = n => sayi2(n).replace("-", "−"); // eksi net, tire değil eksi işaretiyle
 const fark = f => (f > 0 ? "+" : f < 0 ? "−" : "") + say2(Math.abs(f));
-const sonucVar = e => { const t = denemeToplam(e); return t.d + t.y + t.b > 0 };
+const sonucVar = e => { if (e.bozuk) return false; const t = denemeToplam(e); return t.d + t.y + t.b > 0 };
 const eki = n => ["", "'inde", "'sinde", "'ünde", "'ünde", "'inde"][n] || "";
 const soruSay = s => +s.soru || (+s.d || 0) + (+s.y || 0) + (+s.b || 0);
 const satirYol = (e, mi) => adres("denemeler", YOL[e.kind] || "tyt", e.id, mi);
-/** Bozuk tarihli kayıt hesaplara tarihsiz girer */
-const temiz = sakla(L => L.map(e => !e.date || gecerliGun(e.date) ? e : { ...e, date: "" }));
+/** Okunamayan kayıt ekranı durdurmasın: bozuk tarih tarihsiz sayılır; bir derste 0–999 dışında sayı varsa denemenin sonucu yok sayılır (bozuk: dersler), net uydurulmaz */
+const EN_COK = 999, yanlisSayi = v => v != null && v !== "" && !(+v >= 0 && +v <= EN_COK), bozukSkor = s => yanlisSayi(s.d) || yanlisSayi(s.y) || yanlisSayi(s.b);
+const temiz = sakla(L => L.map(e => {
+  if (e.date && !gecerliGun(e.date)) e = { ...e, date: "" }; if (!e.scores.some(s => bozukSkor(s) || yanlisSayi(s.soru))) return e;
+  const B = e.scores.filter(bozukSkor); return { ...e, scores: e.scores.map(s => ({ ...s, ...(bozukSkor(s) ? { d: "", y: "", b: "" } : {}), ...(yanlisSayi(s.soru) ? { soru: "" } : {}) })), ...(B.length ? { bozuk: B.map(s => s.ders || "Ders yok") } : {}) };
+}));
 const D = () => temiz(exams());
+const girilen = L => L.filter(x => sonucVar(x) && !sayilmis(x));
 /** Netli denemeler: sonucu yazılmamış kayıt grafiği sıfıra çekmesin */
 const sonuclu = sakla(L => L.filter(sonucVar)), gidisAl = sakla((L, tur, g) => gidis(L, tur, g));
 const listeAl = sakla((L, tur, sid) => (tur === "BRANS" ? L.filter(e => e.kind === "BRANS" && (e.series || "") === sid) : L.filter(e => e.kind === tur)).sort((a, b) => tur === "BRANS" ? (b.no || 0) - (a.no || 0) || (b.date || "").localeCompare(a.date || "") : (b.date || "").localeCompare(a.date || "") || a.id.localeCompare(b.id)));
@@ -33,7 +41,7 @@ const seriler = sakla((L, c) => { const S = [...(c.series || [])], var_ = new Se
 /** Bir denemenin yanlışları, ekrandaki sırayla: ders, sonra soru numarası. [{m,i}] (i kayıttaki sıra, hiç değişmez) */
 const sirali = sakla(e => { const ad = m => m.ders || "", d = [...new Set([...e.scores, ...e.mistakes].map(ad))], no = m => +m.soruNo || 1e6; return e.mistakes.map((m, i) => ({ m, i })).sort((a, b) => d.indexOf(ad(a.m)) - d.indexOf(ad(b.m)) || no(a.m) - no(b.m) || a.i - b.i) });
 /** Bu denemeden önceki aynı tür denemeler, eskiden yeniye */
-const oncekiler = e => e.kind === "BRANS" ? bransi(D(), e.series).filter(x => x.id !== e.id && !x.full && (x.no || 0) < (e.no || 0)) : e.date ? genel(D(), e.kind).filter(x => x.id !== e.id && x.date && x.date <= e.date) : [];
+const oncekiler = e => e.kind === "BRANS" ? bransi(D(), e.series).filter(x => x.id !== e.id && !sayilmis(x) && (x.no || 0) < (e.no || 0)) : e.date ? genel(D(), e.kind).filter(x => x.id !== e.id && x.date && x.date <= e.date) : [];
 const konuK = (e, m) => konuAnahtari(kap(e), m.ders, m.grup), konuD = (e, m) => m.ders && m.grup ? cfg().topics?.[konuK(e, m)]?.s || "" : "";
 
 /* ================= görünüm ================= */
@@ -45,7 +53,7 @@ export default {
     const arac = html`${bolmeli({ secenekler: [["tyt", "TYT"], ["ayt", "AYT"], ["brans", "Branş"]], secili: t, etiket: "Deneme türü", href: v => adres("denemeler", v) })}${L.length || S.length ? html`<button type="button" class="yuv dolu" data-is="liste-menu" data-t="${t}" data-seri="${sid}" aria-label="Diğer" aria-haspopup="menu">${simge("nokta3")}</button>` : ""}`;
     const kok = { baslik: "Denemeler", arac };
     if (br && !S.length) return { ...kok, ana: bos("Branş serisi yok.", "Seri ekle", "seri-ekle") };
-    const cip = br ? html`<div class="dn-cip">${cipler({ is: "seri", secili: sid, etiket: "Seri", L: S.map(s => ({ v: s.id, ad: s.label || s.id, ders: s.parts?.[0]?.ders })) })}</div>` : "";
+    const cip = br ? html`<div class="dn-cip">${cipler({ is: "seri", secili: sid, etiket: "Seri", L: S.map(s => ({ v: s.id, ad: html`<em>${s.label || s.id}</em>`, ders: s.parts?.[0]?.ders })) })}</div>` : "";
     if (!L.length) return { ...kok, ana: html`${cip}${bos(br ? "Bu seride deneme yok." : "Deneme yok.", "Deneme gir", "deneme-gir", { tur, ...(br ? { seri: sid } : {}) })}` };
     return { ...kok, secili: !!acik, geri: M ? satirYol(e) : adres("denemeler", t), duzen: "liste", dar: "it",
       ana: html`${cip}${br ? bransUst(L, S.find(s => s.id === sid), e) : genelUst(tur, e)}<h2 class="gb">Tüm denemeler<span class="num">${L.length}</span></h2>
@@ -59,7 +67,7 @@ export default {
     /** Branş sütunu: denemeyi seçer */
     sec(el) { const e = D().find(x => x.id === el.dataset.id); if (e) git(satirYol(e), { yerine: ekran.genis }) },
     "liste-menu"(el) {
-      const { t, seri: sid } = el.dataset, tur = TUR[t], br = tur === "BRANS", L = listeAl(D(), tur, sid).filter(sonucVar), s = br && seriler(D(), cfg()).find(x => x.id === sid), n = bekleyen().filter(x => x.e.kind === tur).length;
+      const { t, seri: sid } = el.dataset, tur = TUR[t], br = tur === "BRANS", L = girilen(listeAl(D(), tur, sid)), s = br && seriler(D(), cfg()).find(x => x.id === sid), n = bekleyen().filter(x => x.e.kind === tur).length;
       menuAc(el, [
         { ad: "Deneme gir", simge: "arti", is: () => disari("denemeGir", { tur, ...(br ? { seri: sid } : {}) }) },
         L.length > 1 && { ad: "Karşılaştır", simge: "denemeler", is: () => karsilastirAc(tur, sid) },
@@ -67,11 +75,11 @@ export default {
         br && s && !s.yok && { ad: "Seriyi düzenle", simge: "kalem", is: () => seriDuzenle({ id: sid }) }, br && { ad: "Seri ekle", simge: "arti", is: () => seriDuzenle() }, geriOgesi()]);
     },
     "deneme-menu"(el) {
-      const e = db.al("exams", el.dataset.id); if (!e) return; const n = kodsuz(e).length;
+      const e = db.al("exams", el.dataset.id); if (!e) return; const n = kodsuz(e).length, gorunen = kodSirasi(D().find(x => x.id === e.id) || e);
       menuAc(el, [{ ad: "Düzenle", simge: "kalem", is: () => disari("denemeGir", { id: e.id, tur: e.kind }) }, { ad: "Paylaş", simge: "paylas", is: () => paylas(tamAd(e), denemeMetni(e)) },
-        n > 0 && !bekleyen(e.id).length && { ad: `Kodla (${n})`, simge: "tik", is: () => kodla({ id: e.id, hepsi: true }) }, geriOgesi(), "-", { ad: "Sil", simge: "sil", kirmizi: true, is: () => denemeSil(e) }]);
+        n > 0 && !gorunen.n && { ad: `Kodla (${n})`, simge: "tik", is: () => kodla({ id: e.id, hepsi: true }) }, geriOgesi(), "-", { ad: "Sil", simge: "sil", kirmizi: true, is: () => denemeSil(e) }]);
     },
-    kodla: el => kodla({ id: el.dataset.id }),
+    kodla: el => kodla({ id: el.dataset.id, hepsi: el.dataset.hepsi === "1" }),
     "konu-gir": el => disari("konuGir", { id: el.dataset.id }),
     kod(el) { const [e, mi, m] = bul(el); if (m) kodYaz(e, mi, m, m.hk === el.dataset.v ? "" : el.dataset.v) },
     durum(el) { const [e, , m] = bul(el); if (m) durumYaz(e, m, konuD(e, m) === el.dataset.v ? "" : el.dataset.v) },
@@ -105,41 +113,48 @@ const kisaAdli = sakla(L => L.map(p => p.name?.length > 24 ? { ...p, name: p.nam
 const buyukNet = (n, metin) => html`<div class="dn-son"><p class="dn-say num"><span class="${ekran.genis ? "dn-orta" : "dev"}">${say2(n)}</span><span class="i2">son net</span></p>${metin ? html`<p class="i2 num">${metin}</p>` : ""}</div>`;
 function genelUst(tur, e) {
   const G = gidisAl(sonuclu(D()), tur, bugun()); if (G.son == null) return "";
-  const s = [G.n >= 3 ? `Son ${Math.min(5, G.n)} ortalama ${say2(G.ort5)}.` : "Eğilim için erken.", farkSozu(G.fark, tur)].filter(Boolean).join(" ");
-  return html`${buyukNet(G.son, s)}${G.n > 1 ? html`<div class="dn-g">${netGrafik(kisaAdli(G.liste), { ad: tur, secili: e?.id || okunan })}</div>` : ""}`;
+  const s = [G.n >= 3 ? `Son ${Math.min(5, G.n)} ortalama ${say2(G.ort5)}.` : "Eğilim için erken.", ekran.genis && e?.id === G.liste.at(-1).id ? "" : farkSozu(G.fark, tur, G.n)].filter(Boolean).join(" "); // iki bölmede aynı cümle bir kez: yandaki ayrıntı yazar
+  return html`${buyukNet(G.son, s)}${G.n > 1 ? html`<div class="dn-g${G.n < 3 ? " az" : ""}">${netGrafik(kisaAdli(G.liste), { ad: tur, secili: e?.id || okunan })}</div>` : ""}`;
 }
-const farkSozu = (f, tur) => f == null ? "" : !f ? "Öncekiyle aynı." : `Öncekinden ${say2(Math.abs(f))} ${f > 0 ? "fazla" : "az"}. ${FARK_SOZU[farkSinifi(tur, f)]}.`;
+/** n: bu denemeyle birlikte o türün kaçıncı denemesi. İlk üçe kadar yalnız sayı (arastirma Kural 8) */
+const farkSozu = (f, tur, n) => f == null ? "" : !f ? "Öncekiyle aynı." : `Öncekinden ${say2(Math.abs(f))} ${f > 0 ? "fazla" : "az"}.${n < 3 ? "" : ` ${FARK_SOZU[farkSinifi(tur, f)]}.`}`;
 function bransUst(L, s, e) {
-  const N = L.filter(sonucVar); if (!N.length) return ""; const soru = s?.soru || Math.max(...N.map(x => x.scores.reduce((a, z) => a + soruSay(z), 0))), ort = N.reduce((a, x) => a + denemeNet(x), 0) / N.length, buNo = Math.max(...L.map(x => +x.no || 0)), eks = s?.yok ? [] : eksikNolar(D(), s.id, buNo);
+  const V = L.filter(sonucVar), N = girilen(V), fulls = V.length - N.length; if (!V.length) return ""; const soru = +s?.soru || Math.max(...V.map(x => x.scores.reduce((a, z) => a + soruSay(z), 0))), ort = N.reduce((a, x) => a + denemeNet(x), 0) / N.length, buNo = Math.max(0, ...L.map(x => +x.no || 0).filter(n => n <= EN_COK)), eks = s?.yok ? [] : eksikNolar(D(), s.id, buNo);
   // Sütun sayısı ekrana ve yazı boyuna göre: her sütun parmakla seçilir
-  const kok = parseFloat(getComputedStyle(document.documentElement).fontSize) || 17, en = ekran.genis ? Math.min(440, Math.max(340, ekran.g * .34)) - 52 : Math.min(ekran.g - (ekran.g < 700 ? 32 : ekran.g < 1180 ? 48 : 64), 960), n = Math.max(3, Math.floor((en - 38) / Math.max(45, kok * 3))), B = N.slice(0, n).reverse();
-  return html`${buyukNet(denemeNet(N[0]), `${N.length} deneme, ortalama ${say2(ort)} / ${soru}.`)}${N.length > 1 ? sutunGrafik(B.map(x => ({ id: x.id, ad: String(x.no ?? "–"), alt: say2(denemeNet(x)), deger: "net", secili: x === e, parca: x.scores.map(z => ({ v: Math.max(0, net(z.d, z.y)), d: z.ders })) })), { iz: [0, soru / 2, soru], birim: v => v.toLocaleString("tr-TR"), is: "sec", etiket: `Son ${B.length} denemenin neti` }) : ""}
+  const kok = parseFloat(getComputedStyle(document.documentElement).fontSize) || 17, en = ekran.genis ? Math.min(440, Math.max(340, ekran.g * .34)) - 52 : Math.min(ekran.g - (ekran.g < 700 ? 32 : ekran.g < 1180 ? 48 : 64), 960), n = Math.max(3, Math.floor((en - 38) / Math.max(45, kok * 3))), B = V.slice(0, n).reverse();
+  return html`${N.length ? buyukNet(denemeNet(N[0]), `${N.length} deneme, ortalama ${say2(ort)} / ${soru}.${fulls ? ` Ayrıca ${fulls} deneme Full sayıldı.` : ""}`) : html`<p class="i2 num dn-son">${fulls} deneme Full sayıldı.</p>`}${V.length > 1 ? sutunGrafik(B.map(x => ({ id: x.id, ad: String(x.no ?? "–"), alt: say2(denemeNet(x)), deger: sayilmis(x) ? "net, Full sayıldı" : "net", secili: x === e, parca: x.scores.map(z => ({ v: Math.max(0, net(z.d, z.y)), d: z.ders, plan: sayilmis(x) })) })), { iz: [0, soru / 2, soru], birim: v => v.toLocaleString("tr-TR"), is: "sec", etiket: `Son ${B.length} denemenin neti` }) : ""}
     ${eks.length ? html`<p class="i2 num dn-eks">Girilmeyen: ${eks.slice(0, 8).join(", ")}${eks.length > 8 ? ` ve ${eks.length - 8} deneme daha` : ""}</p>` : ""}`;
 }
 
 /* ================= deneme ayrıntısı ================= */
+/** Konusu yazılmamış yanlış ve boş sayısı */
+const konusuz = e => denemeYB(e) - e.mistakes.reduce((a, m) => a + (m.grup || m.konu ? tane(m) : 0), 0);
+/** Ekrandaki "Kodla (n)": önce fotoğraflılar; onlar bittiyse ve konular tamamsa kalan bütün kodsuzlar. Fetih başlangıcından eski ve sonucu yazılmamış denemeler "…" içinde kalır. */
+function kodSirasi(e) { if (!sonucVar(e)) return { n: 0 }; const n = bekleyen(e.id).length; return n ? { n, hepsi: false } : { n: e.date && e.date >= (cfg().fetihStart || "") && (konusuz(e) <= 0 || e.ignoreMissCheck) ? kodsuz(e).length : 0, hepsi: true } }
 function ayrinti(e) {
-  const T = denemeToplam(e), var_ = sonucVar(e), n = bekleyen(e.id).length, O = oncekiler(e), once = O.filter(sonucVar).at(-1), f = once && var_ ? T.net - denemeNet(once) : null;
-  const soz = f == null ? "" : e.kind === "BRANS" ? !f ? "Öncekiyle aynı." : `Öncekinden ${say2(Math.abs(f))} ${f > 0 ? "fazla" : "az"}.${Math.abs(f) <= Math.hypot(...e.scores.map(dersOynamasi)) ? " Normal oynama." : ""}` : farkSozu(f, e.kind);
-  const U = uyari(e), eksik = denemeYB(e) - e.mistakes.reduce((a, m) => a + (m.grup || m.konu ? tane(m) : 0), 0), S = satirlar(e, O, T);
-  const kod = n ? html`<button type="button" class="d ana kucuk dn-ko" data-is="kodla" data-id="${e.id}">Kodla (${n})</button>` : "";
-  return { baslik: tamAd(e), alt: altYazi(e), arac: html`${ekran.g >= 700 ? kod : ""}<button type="button" class="yuv dolu" data-is="deneme-menu" data-id="${e.id}" aria-label="Diğer" aria-haspopup="menu">${simge("nokta3")}</button>`,
-    ic: html`${var_ ? html`<div class="dn-net" data-k="net"><p class="dn-say num"><span class="dev">${say2(T.net)}</span><span class="i2">net</span></p><div><p class="lej dn-lej num"><span><i></i>${T.d} doğru</span><span><i class="y"></i>${T.y} yanlış</span><span><i class="b"></i>${T.b} boş</span></p>${soz ? html`<p class="i2 num">${soz}</p>` : ""}</div></div>${ekran.g < 700 ? kod : ""}${dersler(e, O)}` : bos("Sonuç yazılmamış.", "Sonucu yaz", "deneme-gir", { id: e.id, tur: e.kind })}
+  const T = denemeToplam(e), var_ = sonucVar(e), { n, hepsi } = kodSirasi(e), O = oncekiler(e), once = O.filter(sonucVar).at(-1), f = once && var_ ? T.net - denemeNet(once) : null;
+  const soz = f == null ? "" : e.kind === "BRANS" ? !f ? "Öncekiyle aynı." : `Öncekinden ${say2(Math.abs(f))} ${f > 0 ? "fazla" : "az"}.${Math.abs(f) <= Math.hypot(...e.scores.map(dersOynamasi)) ? " Normal oynama." : ""}` : farkSozu(f, e.kind, O.filter(sonucVar).length + 1);
+  const U = uyari(e), eksik = konusuz(e), S = satirlar(e, O, T);
+  const kod = n ? html`<button type="button" class="d ana kucuk dn-ko" data-is="kodla" data-id="${e.id}" data-hepsi="${hepsi ? 1 : 0}">Kodla (${n})</button>` : "";
+  return { baslik: tamAd(e), alt: altYazi(e), arac: html`${ekran.g >= 700 ? kod : ""}<button type="button" class="yuv dolu${tamAd(e).length > 60 ? " uz" : ""}" data-is="deneme-menu" data-id="${e.id}" aria-label="Diğer" aria-haspopup="menu">${simge("nokta3")}</button>`,
+    ic: html`${var_ ? html`<div class="dn-net" data-k="net"><p class="dn-say num"><span class="dev">${say2(T.net)}</span><span class="i2">net</span></p><div><p class="lej dn-lej num"><span><i></i>${T.d} doğru</span><span><i class="y"></i>${T.y} yanlış</span><span><i class="b"></i>${T.b} boş</span></p>${soz ? html`<p class="i2 num">${soz}</p>` : ""}</div></div>${ekran.g < 700 ? kod : ""}${dersler(e, O)}` : bos(e.bozuk ? `Sonuç okunamadı: ${e.bozuk.join(", ")}.` : "Sonuç yazılmamış.", e.bozuk ? "Sonucu düzelt" : "Sonucu yaz", "deneme-gir", { id: e.id, tur: e.kind })}
       ${U ? html`<p class="i2 dn-uy num" data-k="uyari">${U}</p>` : ""}${e.note ? html`<p class="dn-not" data-k="not">${e.note}</p>` : ""}
       ${S.length ? html`<h2 class="gb" data-k="h-one">Bu denemede</h2><ul class="gl" data-k="one">${S}</ul>` : ""}
       ${kacanlar(e, eksik)}` };
 }
+/** 50 sorudan uzun derste çizgiler ekrana sığmaz: aynı şerit 50 çizgiye oranlanır (sayılar yanında yazar) */
+const SERIT = 50, serit = k => { const n = k.soru; if (n <= SERIT) return soruSeridi(k); const d = Math.round(Math.min(n, k.d) / n * SERIT), y = Math.round(Math.min(n, k.d + k.y) / n * SERIT) - d; return soruSeridi({ ders: k.ders, soru: SERIT, d, y, b: SERIT - d - y }) };
 function dersler(e, O) {
   const F = e.kind === "BRANS" ? dersGidisi(O.map(x => ({ ...x, date: "" })), "BRANS", { ...e, date: "" }) : e.date ? dersGidisi(sonuclu(D()), e.kind, e) : [], g = i => F[i]?.gercek ? F[i].fark : null, varF = e.scores.some((_, i) => g(i) != null);
   return html`<div class="dn-kap" data-k="dersler"><ul class="dn-t num${varF ? " f" : ""}"><li class="dn-b" aria-hidden="true"><span></span><span>D</span><span>Y</span><span>B</span><span>Net</span>${varF ? html`<span>Fark</span>` : ""}</li>${e.scores.map((s, i) => { const k = { ...s, soru: soruSay(s), d: +s.d || 0, y: +s.y || 0, b: +s.b || 0 }, d = g(i), n = say2(net(s.d, s.y));
-    return html`<li><span class="gizli">${`${s.ders || "Ders yok"}: ${k.d} doğru, ${k.y} yanlış, ${k.b} boş, ${n} net${d != null ? `, öncekilerin ortalamasından ${say2(Math.abs(d))} ${d > 0 ? "fazla" : "az"}` : ""}`}</span><b aria-hidden="true">${s.ders || "Ders yok"}</b><span class="dn-se" aria-hidden="true">${soruSeridi(k)}</span><span class="a" aria-hidden="true">${k.d}</span><span class="a" aria-hidden="true">${k.y}</span><span class="a" aria-hidden="true">${k.b}</span><span class="n" aria-hidden="true">${n}</span>${varF ? html`<span class="fk" aria-hidden="true">${d != null ? fark(d) : ""}</span>` : ""}</li>` })}</ul>${varF ? html`<p class="fn i2 dn-fa">Fark önceki denemelerin ortalamasına göre. Normal oynama yazılmaz.</p>` : ""}</div>`;
+    return html`<li><span class="gizli">${`${s.ders || "Ders yok"}: ${k.d} doğru, ${k.y} yanlış, ${k.b} boş, ${n} net${d != null ? `, öncekilerin ortalamasından ${say2(Math.abs(d))} ${d > 0 ? "fazla" : "az"}` : ""}`}</span><b aria-hidden="true">${s.ders || "Ders yok"}</b><span class="dn-se" aria-hidden="true">${serit(k)}</span><span class="a" aria-hidden="true">${k.d}</span><span class="a" aria-hidden="true">${k.y}</span><span class="a" aria-hidden="true">${k.b}</span><span class="n" aria-hidden="true">${n}</span>${varF ? html`<span class="fk" aria-hidden="true">${d != null ? fark(d) : ""}</span>` : ""}</li>` })}</ul>${varF ? html`<p class="fn i2 dn-fa">Fark önceki denemelerin ortalamasına göre. Normal oynama yazılmaz.</p>` : ""}</div>`;
 }
 /** En çok 4 satır: yine çıkan konu, işlem ve okuma payı, bilinen konudan boşlar, aynı yayın */
 function satirlar(e, O, T) {
   const S = [], son4 = O.slice(-4), M = new Map();
   for (const m of e.mistakes) if (m.ders && m.grup && konuD(e, m) !== "Çalışmıyorum") { const k = m.ders + "|" + m.grup; M.set(k, { m, n: (M.get(k)?.n || 0) + tane(m) }) }
   const Y = [...M].map(([k, v]) => { const R = son4.map(x => x.mistakes.filter(m => m.ders + "|" + m.grup === k)); return { ...v, k, kac: R.filter(r => r.length).length, top: v.n + R.flat().reduce((a, m) => a + tane(m), 0), test: R.flat().some(m => (m.testler || []).some(z => z.date && (!e.date || z.date < e.date))) } }).filter(x => x.kac >= 2).sort((a, b) => b.kac - a.kac || b.top - a.top || a.k.localeCompare(b.k, "tr")).slice(0, 2);
-  for (const y of Y) S.push(satir({ k: "y" + y.k, git: adres("fetih", "konular", konuK(e, y.m)), ders: y.m.ders, ad: `${y.m.grup} yine çıktı`, alt: y.test ? "Test çözdün, yine kaçtı. Konuya dön." : `Son ${son4.length + 1} denemenin ${y.kac + 1}${eki(y.kac + 1)} var.` }));
+  for (const y of Y) S.push(satir({ k: "y" + y.k, git: adres("fetih", "konular", konuK(e, y.m)), ders: y.m.ders, ad: `${y.m.grup} yine çıktı`, alt: `Son ${son4.length + 1} denemenin ${y.kac + 1}${eki(y.kac + 1)} kaçtı.${y.test ? " Arada test çözüldü." : ""}` }));
   const io = e.mistakes.filter(m => m.hk === "İ" || m.hk === "O").reduce((a, m) => a + tane(m) * (m.durum === "Yanlış" ? 1.25 : 1), 0); if (io && sonucVar(e)) S.push(satir({ k: "io", ad: "İşlem ve okuma hatası olmasa", alt: "Kodlara göre tahmin", son: say2(Math.min(T.net + io, Math.max(T.net, T.d + T.y + T.b))) }));
   const B = e.mistakes.filter(m => m.durum && m.durum !== "Yanlış"), bn = B.reduce((a, m) => a + tane(m), 0), bil = B.filter(m => konuD(e, m) === "Biliyorum").reduce((a, m) => a + tane(m), 0); if (bil >= 3) S.push(satir({ k: "bos", ad: `${bn} boştan ${bil} tanesi bildiğin konudan` }));
   const ay = e.publisher && O.filter(x => sonucVar(x) && kucuk(x.publisher) === kucuk(e.publisher)).at(-1); if (ay && ay !== O.filter(sonucVar).at(-1) && e.kind !== "BRANS" && sonucVar(e)) { const f = T.net - denemeNet(ay); S.push(satir({ k: "yayin", ad: `Aynı yayında ${adi(ay)} denemesine göre`, alt: FARK_SOZU[farkSinifi(e.kind, f)], son: fark(f) })) }
@@ -147,6 +162,7 @@ function satirlar(e, O, T) {
 }
 /** Kayıttaki tutarsızlıklar, tek gri satır */
 function uyari(e) {
+  if (e.bozuk) return "";
   const V = uyarilar([e], cfg()).map(w => w.tur), S = [], N = L => L.map(s => s.ders || "Ders yok").join(", ");
   if (V.includes("dyb")) S.push(`Doğru + yanlış + boş soru sayısını tutmuyor: ${N(e.scores.filter(s => (+s.d || 0) + (+s.y || 0) + (+s.b || 0) !== (+s.soru || 0)))}.`);
   if (V.includes("kayit-net")) S.push(`Eski kayıttaki net farklı: ${e.scores.filter(s => s.kayitNet != null && Math.abs(s.kayitNet - net(s.d, s.y)) > .001).map(s => `${s.ders} ${say2(+s.kayitNet)}`).join(", ")}.`);
@@ -158,7 +174,7 @@ function kacanlar(e, eksik) {
   const G = [...new Set(L.map(x => x.m.ders || ""))], say = k => L.filter(x => (x.m.hk || "") === k).reduce((a, x) => a + tane(x.m), 0), K = HATA_KODU.map(([k, ad]) => [k, ad, say(k)]).filter(x => x[2]), yok = say("");
   return html`<h2 class="gb" data-k="h-kac">Kaçan sorular${top ? html`<span class="num">${top}</span>` : ""}</h2>
     ${eksik > 0 && !e.ignoreMissCheck ? html`<div class="dn-ek" data-k="eksik"><p class="i2 num">${eksik} sorunun konusu yok.</p><button type="button" class="d" data-is="konu-gir" data-id="${e.id}">Konuları gir</button></div>` : ""}
-    ${L.length ? html`<div data-k="kareler"><p class="lej dn-lej"><span><i></i>Yanlış</span><span><i class="y"></i>Boş</span></p>${K.length ? html`<ul class="dn-kl num" aria-label="Nedenler">${K.map(([k, ad, n]) => html`<li><b>${k}</b> ${ad} ${n}</li>`)}${yok ? html`<li>Kodsuz ${yok}</li>` : ""}</ul>` : ""}
+    ${L.length ? html`<div data-k="kareler">${sonucVar(e) ? "" : html`<p class="lej dn-lej"><span><i class="y"></i>Yanlış</span><span><i class="b"></i>Boş</span></p>`}${K.length ? html`<ul class="dn-kl num" aria-label="Nedenler">${K.map(([k, ad, n]) => html`<li><b>${k}</b> ${ad} ${n}</li>`)}${yok ? html`<li>Kodsuz ${yok}</li>` : ""}</ul>` : ""}
     <div class="dn-gr">${G.map(d => { const X = L.filter(x => (x.m.ders || "") === d), yn = X.filter(x => x.m.durum === "Yanlış").reduce((a, x) => a + tane(x.m), 0), bn = X.reduce((a, x) => a + tane(x.m), 0) - yn; return html`<section ${dn(d)} data-k="g-${d || "yok"}"><h3>${d || "Ders yok"}<span class="i2 num">${[yn && yn + " yanlış", bn && bn + " boş"].filter(Boolean).join(", ")}</span></h3><div class="dn-k num">${X.map(({ m, i }) => html`<a href="${satirYol(e, i)}" class="${[m.durum === "Yanlış" ? "" : "b", m.soruNo ? "" : "ad"].filter(Boolean).join(" ")}" aria-label="${kareAdi(m)}"><b>${m.soruNo || konuAdi(m)}</b>${kodKisa(m) ? html`<small>${kodKisa(m)}</small>` : ""}</a>`)}</div></section>` })}</div></div>` : ""}`;
 }
 const kareAdi = m => [m.soruNo && m.soruNo + ". soru", konuAdi(m), kucuk(m.durum || "Yanlış"), tane(m) > 1 && tane(m) + " soru", m.hk ? KOD_AD[m.hk] || m.hk : "kod yok"].filter(Boolean).join(", ");
@@ -169,7 +185,7 @@ const oturumDersi = (e, m) => /^(Matematik|Fizik|Kimya|Biyoloji)$/.test(m.ders) 
 const kodlar = (e, mi, m, is = "kod", acikla = false) => html`<div class="dn-kod${acikla ? " u" : ""}" role="group" aria-label="Neden kaçtı?">${HATA_KODU.map(([k, ad]) => html`<button type="button" data-is="${is}" data-id="${e.id}" data-mi="${mi}" data-v="${k}" aria-pressed="${String(m.hk === k)}"><b aria-hidden="true">${k}</b><span>${ad}${acikla ? html`<small>${HATA_KODU_ACIKLAMA[k]}</small>` : ""}</span></button>`)}</div>`;
 function soru(e, mi, m) {
   const L = sirali(e), sira = L.findIndex(x => x.i === mi), o = L[sira - 1], s = L[sira + 1], ok = (x, ad, si) => x ? html`<a class="yuv dolu" href="${satirYol(e, x.i)}" data-is="git-yerine" aria-label="${ad}">${simge(si)}</a>` : html`<button type="button" class="yuv dolu" disabled aria-label="${ad}">${simge(si)}</button>`;
-  const d = konuD(e, m), adim = SONRAKI_ADIM[m.hk || (d === "Bilmiyorum" ? "K" : "")] || SONRAKI_ADIM[""], sc = kap(e), tamKonu = m.ders && m.grup, fn = fetihAdet(m, e, cfg()), haritada = fn > 0 && e.date && e.date >= (cfg().fetihStart || ""), kart = m.defter ? db.al("defter", m.defter) : null, deftereAdim = adim.is === "defter";
+  const d = konuD(e, m), adim = SONRAKI_ADIM[m.hk || (d === "Bilmiyorum" ? "K" : "")] || SONRAKI_ADIM[""], sc = kap(e), tamKonu = m.ders && m.grup, fn = fetihAdet(m, e, cfg()), haritada = fn > 0 && e.date && e.date >= (cfg().fetihStart || ""), kart = m.defter ? db.al("defter", m.defter) : null, kartGun = kart && sonrakiGun(kart, v2().sinav.TYT), deftereAdim = adim.is === "defter";
   const ds = html`data-id="${e.id}" data-mi="${mi}"`;
   // Sonraki adım: koddan gelir. Oturum sürerken başlatma düğmesi yoktur.
   const dugme = deftereAdim ? kart ? "" : html`<button type="button" class="d ders" data-is="deftere" ${ds}>Deftere taşı</button>` : aktif() || !m.ders ? "" : html`<button type="button" class="d ders" data-is="oturum-ac" data-ders="${oturumDersi(e, m)}" data-sc="${sc}" data-konu="${tamKonu ? konuK(e, m) : ""}" data-tur="${adim.is === "basla-konu" ? "konu" : "soru"}" data-dk="${adim.dk}">${simge("oynat")}${adim.ad}, ${adim.dk} dk</button>`;
@@ -178,10 +194,10 @@ function soru(e, mi, m) {
     tamKonu && satir({ k: "konu", git: adres("fetih", "konular", konuK(e, m)), ad: "Konuya git", alt: m.konu && m.konu !== m.grup ? m.konu : "", on: html`<span class="dn-i"><i class="rk"></i></span>` }),
     !tamKonu && m.ders && satir({ k: "konu-gir", is: "konu-gir", id: e.id, ad: "Konuyu gir", on: html`<span class="dn-i">${simge("kalem")}</span>` }),
     haritada && satir({ k: "fetih", git: adres("fetih", "harita", `${e.id}|${mi}|0`), ad: "Fetihte gör", alt: testSayisi(m) >= fn ? "Fethedildi" : fn > 1 ? `${testSayisi(m)} / ${fn} fethedildi` : "Açık", on: html`<span class="dn-i">${altigenSira([{ on: testSayisi(m) >= fn }])}</span>` }),
-    kart ? satir({ k: "defter", git: adres("defter", m.defter), ad: "Defterde", alt: kart.done ? "Bitti" : kart.next ? `Tekrar: ${gun(kart.next)}` : "", on: html`<span class="dn-i">${simge("defter")}</span>` }) : !deftereAdim && satir({ k: "deftere", is: "deftere", id: e.id, ad: "Deftere taşı", on: html`<span class="dn-i">${simge("defter")}</span>` }),
+    kart ? satir({ k: "defter", git: adres("defter", m.defter), ad: "Defterde", alt: kartGun ? `Tekrar: ${kartGun <= bugun() ? "bugün" : kartGun === gunEkle(bugun(), 1) ? "yarın" : tarihUzun(kartGun)}` : kart.done ? "Bitti" : "", on: html`<span class="dn-i">${simge("defter")}</span>` }) : !deftereAdim && satir({ k: "deftere", is: "deftere", id: e.id, ad: "Deftere taşı", on: html`<span class="dn-i">${simge("defter")}</span>` }),
   ].filter(Boolean);
   return { baslik: konuAdi(m), alt: html`<span class="dn-so" ${dn(m.ders)}><i class="rk"></i>${[m.ders, m.soruNo && m.soruNo + ". soru", m.durum || "Yanlış", tane(m) > 1 && tane(m) + " soru"].filter(Boolean).join(" · ")}</span>`,
-    arac: html`${ekran.genis ? html`<a class="dn-geri" href="${satirYol(e)}" data-is="geri" aria-label="${tamAd(e)}, denemeye dön">${simge("geri")}<span>${tamAd(e)}</span></a>` : ""}<span class="dn-gez">${ok(o, "Önceki soru", "geri")}<span class="num i2" aria-label="${L.length} sorudan ${sira + 1}.">${sira + 1} / ${L.length}</span>${ok(s, "Sonraki soru", "ileri")}</span>`,
+    arac: html`${ekran.genis ? html`<a class="dn-geri" href="${satirYol(e)}" data-is="geri" aria-label="${tamAd(e)}, denemeye dön">${simge("geri")}<span>${tamAd(e)}</span></a>` : ""}<span class="dn-gez${konuAdi(m).length > 60 ? " uz" : ""}">${ok(o, "Önceki soru", "geri")}<span class="num i2" aria-label="${L.length} sorudan ${sira + 1}.">${sira + 1} / ${L.length}</span>${ok(s, "Sonraki soru", "ileri")}</span>`,
     ic: html`<div data-k="s-${e.id}-${mi}" class="dn-s" ${dn(m.ders)}>
       ${m.img ? html`<div class="kagit dn-f"><img data-foto="${m.img}" alt="${[m.soruNo && m.soruNo + ". soru", konuAdi(m)].filter(Boolean).join(", ")}"><p>Fotoğraf açılamadı.</p></div>` : html`<label class="d dn-fe">${simge("foto")}Fotoğraf ekle<input type="file" class="gizli-odak" accept="image/*" data-girdi="foto" ${ds}></label>`}
       <div class="dn-kap"><h2 class="gb">Neden kaçtı?</h2>${kodlar(e, mi, m)}
@@ -265,9 +281,9 @@ export function kodla({ id = "", tur = "", hepsi = false } = {}) {
 
 /* ================= karşılaştırma tablosu ================= */
 function karsilastirAc(tur, sid) {
-  const br = tur === "BRANS", L = listeAl(sonuclu(D()), tur, sid).slice().reverse(), R = karsilastir(L, tur), Y = L.slice().reverse(), n = L.length, sonda = ekran.g < 700, bas = html`<th scope="col">Ortalama</th><th scope="col">Başarı</th>`;
+  const br = tur === "BRANS", L = girilen(listeAl(D(), tur, sid)).reverse(), R = karsilastir(L, tur), Y = L.slice().reverse(), n = L.length, sonda = ekran.g < 700, oran = n >= 3, yuz = r => r.basari == null || r.basari < 0 || r.netler.filter(x => x != null).length < 3 ? "–" : `%${Math.round(r.basari * 100)}`, bas = html`<th scope="col">Ortalama</th>${oran ? html`<th scope="col">Başarı</th>` : ""}`; // 3 denemeden azda yüzde yok
   sayfaAc({ boy: "buyuk", baslik: "Karşılaştır", taslak: false, durum: {}, ciz: () => html`<p class="i2 dn-kt">En yeni solda.</p><div class="dn-tk" tabindex="0" role="region" aria-label="Net tablosu, yana kayar"><table class="tb"><thead><tr><th scope="col">Ders</th>${sonda ? "" : bas}${Y.map(e => html`<th scope="col"><b>${br ? (e.no ?? "–") : adi(e)}</b><br>${gecerliGun(e.date) ? tarihUzun(e.date) : "–"}</th>`)}${sonda ? bas : ""}</tr></thead>
-    <tbody>${R.filter(r => r.netler.some(x => x != null)).map(r => { const o = html`<td class="o">${say2(r.ort)}</td><td class="o">${r.basari == null ? "–" : yuzde(r.basari)}</td>`; return html`<tr class="${r.toplam ? "tp" : ""}"><th scope="row" ${dn(r.toplam ? "yok" : r.ders)}>${r.toplam ? "" : ham('<i class="rk"></i>')}${r.toplam ? "Toplam" : r.ders || "Ders yok"}</th>${sonda ? "" : o}${Y.map((_, i) => { const x = r.netler[n - 1 - i]; return html`<td>${x == null ? "–" : say2(x)}</td>` })}${sonda ? o : ""}</tr>` })}</tbody></table></div>` });
+    <tbody>${R.filter(r => r.netler.some(x => x != null)).map(r => { const o = html`<td class="o">${say2(r.ort)}</td>${oran ? html`<td class="o">${yuz(r)}</td>` : ""}`; return html`<tr class="${r.toplam ? "tp" : ""}"><th scope="row" ${dn(r.toplam ? "yok" : r.ders)}>${r.toplam ? "" : ham('<i class="rk"></i>')}${r.toplam ? "Toplam" : r.ders || "Ders yok"}</th>${sonda ? "" : o}${Y.map((_, i) => { const x = r.netler[n - 1 - i]; return html`<td>${x == null ? "–" : say2(x)}</td>` })}${sonda ? o : ""}</tr>` })}</tbody></table></div>` });
 }
 
 /* ================= branş serisi ================= */

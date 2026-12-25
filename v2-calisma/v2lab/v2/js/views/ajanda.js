@@ -1,9 +1,10 @@
 // Ajanda — "Bu hafta ne yaptım?" Hafta grafiği, seçili gün, haftalar. Yol: #/ajanda/<YYYY-AA-GG>. CSS: css/ajanda.css. Saf satır işleri: ajanda-satir.js.
 // SAHİBİ: ajanda mühendisi. Dışa açılan: gunYaz({gun}).
-import { html, ham, simge, dn, satir, liste, bos, bolmeli, bildir, paylas, sayfaAc, menuAc, geriOgesi, tumuSatiri, planAdi, aralikYaz, azHareket } from "../ui.js";
+import { html, ham, simge, dn, satir, liste, bos, bolmeli, bildir, paylas, sayfaAc, menuAc, geriOgesi, tumuSatiri, aralikYaz, azHareket } from "../ui.js";
 import { db, log, bugun, exams, seans, veri, adres, ekran, git, sakla, yerel } from "../ortak.js";
 import { haftaBasi, gunEkle, gunAdi, haftaOzeti, haftaMetni, haftalar, sure, tarihUzun, binlik, gunSoru, denemeGunleri, denemeNet, sayi2, enerjiVer, ENERJI } from "../core.js";
 import { toplamSureMi } from "../ajanda-metin.js";
+import { ajandaSatiri } from "../oturum.js";
 import * as S from "./ajanda-satir.js";
 
 const GUN = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"], gunUzun = g => GUN[new Date(g + "T12:00:00").getDay()];
@@ -12,10 +13,13 @@ const yilli = g => g.slice(0, 4) === bugun().slice(0, 4) ? tarihUzun(g) : `${tar
 /** 45 → "45 dk", 90 → "1 sa 30 dk"; süre satır sonunda bölünmez */
 const dkYaz = m => sure(m).replace(/^0 sa ?(?=\d)/, "").replace(/ /g, "\u00a0"), sesli = t => t.replace(/\ssa\b/g, " saat").replace(/\sdk\b/g, " dakika");
 const kayitOf = g => db.al("log", g);
-/* Bozuk tarihli, sayısı metin olan kayıtlar da okunur */
-const temiz = sakla(L => L.filter(g => gunMu(g.date)).map(g => ({ ...g, min: g.min == null ? null : +g.min || 0, items: g.items.map(i => ({ ...i, raw: i.raw || "", soru: +i.soru || 0, brans: +i.brans || 0, dk: +i.dk || 0, sure: +i.sure || 0 })) })));
+/* Bozuk tarihli, sayısı metin olan kayıtlar da okunur. Toplam süre yazılmamışsa satırlardaki dakikalar sayılır (satirdan:true); kayda yazılmaz. */
+const suresi = g => { if (g.min != null) return { min: +g.min || 0 }; const dk = S.yaziliMi(g) ? S.satirDk(g) : 0; return dk ? { min: dk, satirdan: true } : { min: null } };
+const temiz = sakla(L => L.filter(g => gunMu(g.date)).map(g => ({ ...g, ...suresi(g), items: g.items.map(i => ({ ...i, raw: i.raw || "", soru: +i.soru || 0, brans: +i.brans || 0, dk: +i.dk || 0, sure: +i.sure || 0 })) })));
 const harita = sakla(L => new Map(L.map(g => [g.date, g]))), haftaListe = sakla(L => haftalar(L).reverse());
 const denemeler = sakla((E, L) => { const M = new Map(); for (const e of E) if (e.kind !== "BRANS" && gunMu(e.date)) M.set(e.date, [...(M.get(e.date) || []), e]); const T = new Map(); for (const g of denemeGunleri(E, L)) { const k = [...new Set([...(M.get(g) || []).map(e => e.kind), ...(M.has(g) ? [] : (harita(L).get(g)?.items || []).filter(i => i.tur === "deneme").map(i => i.s))])]; T.set(g, { E: M.get(g) || [], ad: k.join(" ") || "TYT" }) } return T });
+/** "Süre yazılmadı" · "Derslerde 1 sa 30 dk" · "7 sa" */
+const sureSozu = k => k.off && !k.min ? "Boş gün" : k.min == null ? "Süre yazılmadı" : (k.satirdan ? "Derslerde " : "") + dkYaz(k.min);
 const gunler = () => temiz(log()), denemeAdi = d => d.ad.split(" ").join(" ve ") + " denemesi";
 
 /* ================= hafta grafiği ================= */
@@ -36,7 +40,7 @@ function grafik(ws, gun, tur) {
   return html`<div class="aj-g" data-k="grafik" role="group" aria-label="${aralikYaz(ws, gunEkle(ws, 6))}, günlere göre ${tur === "soru" ? "soru" : "süre"}"><div class="aj-iz" aria-hidden="true">${[ust, yari, 0].map(v => html`<i style="top:${(1 - v / ust) * 100}%"><span class="num">${v ? birim(v) : "0"}</span></i>`)}</div>
     <div class="aj-s">${G.map(g => {
       const k = H.get(g), T = dagit(k), ileri = g > bugun() && !S.yaziliMi(k), d = D.get(g), P = tur === "soru" ? KUME.map(([a, r]) => [a, r, T[a]]).filter(x => x[2] > 0) : [["", "yok", deger(k)]].filter(x => x[2] > 0);
-      const oku = S.yaziliMi(k) ? [`${binlik(+gunSoru(k) || 0)} soru`, k.off && !k.min ? "boş gün" : k.min == null ? "süre yazılmadı" : sesli(dkYaz(k.min))].join(", ") : ileri ? "daha gelmedi" : "yazılmadı";
+      const oku = S.yaziliMi(k) ? [`${binlik(+gunSoru(k) || 0)} soru`, sesli(sureSozu(k)).replace(/^[BSD]/, x => x.toLowerCase())].join(", ") : ileri ? "daha gelmedi" : "yazılmadı";
       return html`<button type="button" data-k="${g}" data-is="gun" data-id="${g}" class="${g === bugun() ? "bugun" : ""}" aria-pressed="${String(g === gun)}" ${ileri ? "disabled" : ""} aria-label="${gunUzun(g)} ${tarihUzun(g)}, ${oku}${d ? ", " + denemeAdi(d) : ""}"><span class="aj-c">${P.map(([a, r, v]) => html`<i data-k="${a || "t"}" ${dn(r)} style="height:${(v / ust * 100).toFixed(2)}%"></i>`)}</span><span class="aj-a"><b>${gunAdi(g)}</b><span class="num">${+g.slice(8)}</span><small>${d ? d.ad : ""}</small></span></button>`;
     })}</div></div>`;
 }
@@ -46,25 +50,26 @@ function aciklama(ws) { const H = harita(gunler()), T = {}; for (let i = 0; i < 
 /* ================= sayılar ================= */
 function cumle(ws) {
   const H = haftaOzeti(gunler(), ws), G = gunler().filter(g => g.date >= ws && g.date <= H.we && g.min && !g.off), O = haftaOzeti(gunler(), gunEkle(ws, -7)), bitti = H.we < bugun();
-  // Bugünün toplamı yazılana kadar ortalamaya girmez
+  // Süresi hiç yazılmamış gün (bugün dahil) ortalamaya girmez
   const ort = G.length > 1 ? `${G.length < 7 ? `Çalışılan ${G.length} günde` : "Günde"} ortalama ${dkYaz(Math.round(G.reduce((a, g) => a + g.min, 0) / G.length))}.` : "", f = H.mi - O.mi;
-  const fark = bitti && O.mi && H.mi && Math.abs(f) >= 10 ? ` Önceki haftadan ${dkYaz(Math.abs(f))} ${f > 0 ? "fazla" : "az"}.` : "";
+  // Eksik yazılmış haftayla kıyas yapılmaz: fark çalışmadan değil, yazılmayan günden gelirdi
+  const yeter = w => S.yaziliGun(gunler(), w).sureli >= S.KIYAS_GUN, fark = bitti && O.mi && H.mi && yeter(ws) && yeter(O.ws) && Math.abs(f) >= 10 ? ` Önceki haftadan ${dkYaz(Math.abs(f))} ${f > 0 ? "fazla" : "az"}.` : "";
   const ana = !H.mi && !H.so ? (gunler().some(g => g.date >= ws && g.date <= H.we && S.yaziliMi(g)) ? "Çalışma yazılmadı." : bitti ? "Bu hafta yazılmadı." : "Bu hafta henüz yazılmadı.") : [H.mi ? dkYaz(H.mi) : "", H.so ? binlik(H.so) + " soru" : ""].filter(Boolean).join(", ") + ".";
   return html`<div class="aj-z" data-k="cumle"><p class="t3 num">${ana}</p>${ort || fark ? html`<p class="i2 sh num">${ort}${fark}</p>` : ""}</div>`;
 }
-const okuma = (gun, k) => { const d = denemeler(exams(), gunler()).get(gun), s = +(k ? gunSoru(k) : 0) || 0; return [gunUzun(gun), !S.yaziliMi(k) ? "" : k.off && !k.min ? "Boş gün" : k.min == null ? "Süre yazılmadı" : dkYaz(k.min), s ? binlik(s) + " soru" : "", d ? denemeAdi(d) : ""].filter(Boolean).map(x => x.replace(/ /g, "\u00a0")).join("\u00a0· ") };
+const okuma = (gun, k) => { const d = denemeler(exams(), gunler()).get(gun), s = +(k ? gunSoru(k) : 0) || 0; return [gunUzun(gun), S.yaziliMi(k) ? sureSozu(k) : "", s ? binlik(s) + " soru" : "", d ? denemeAdi(d) : ""].filter(Boolean).map(x => x.replace(/ /g, "\u00a0")).join("\u00a0· ") };
 
 /* ================= gün ================= */
-const saatYaz = t => { const d = new Date(t ?? NaN); return isNaN(d) ? "" : `${String(d.getHours()).padStart(2, "0")}.${String(d.getMinutes()).padStart(2, "0")}` };
 function gunIci(gun) {
-  const k = harita(gunler()).get(gun), yazili = S.yaziliMi(k), L = yazili ? S.gunSatirlari(k) : [], D = (denemeler(exams(), gunler()).get(gun)?.E || []), O = (seans().find(x => x.date === gun || x.id === gun)?.list || []).filter(x => x && +x.dk > 0).sort((a, b) => (Date.parse(new Date(a.bas ?? 0)) || 0) - (Date.parse(new Date(b.bas ?? 0)) || 0)), en = +k?.enerji || 0, not = String(k?.note || "").split(" · ").filter(x => !(k?.off && /^offday$/i.test(x))).join(" · "); // "Boş gün" başlıkta yazıyor
+  const k = harita(gunler()).get(gun), yazili = S.yaziliMi(k), D = (denemeler(exams(), gunler()).get(gun)?.E || []), { L, artan } = S.oturumEkle(yazili ? S.gunSatirlari(k) : [], seans().find(x => x.date === gun || x.id === gun)?.list || [], o => ajandaSatiri(o, { dk: +o.dk, soru: +o.soru || 0 })), en = +k?.enerji || 0, not = String(k?.note || "").split(" · ").filter(x => !(k?.off && /^offday$/i.test(x))).join(" · "); // "Boş gün" başlıkta yazıyor
   const E = D.map(e => satir({ k: "e" + e.id, git: adres("denemeler", e.kind.toLowerCase(), e.id), ad: `${e.kind} ${e.name || "Adsız"}`, alt: e.publisher || "", ...(e.scores?.length ? { son: sayi2(denemeNet(e)), sonAlt: "net" } : { son: "–", etiket: `${e.kind} ${e.name || "Adsız"}, net girilmedi` }) }));
+  const dersli = x => satir({ k: x.k, ders: x.ders, on: x.ders ? undefined : ham('<i class="rk" data-d="yok"></i>'), ad: x.ad, alt: x.alt, son: x.son || undefined });
   return html`${yazili || D.length ? "" : bos(gun === bugun() ? "Bugün yazılmadı." : "Yazılmadı.", "Günü yaz", "gun-yaz", gun === bugun() ? {} : { gun })}
-    ${E.length || L.length ? liste([...E, ...L.map(x => satir({ k: x.k, ders: x.ders, on: x.ders ? undefined : ham('<i class="rk" data-d="yok"></i>'), ad: x.ad, alt: x.alt, son: x.son || undefined }))], "aj-gun") : yazili && !not && !k.off ? html`<p class="aj-n" data-k="yok">Ders yazılmadı.</p>` : ""}
+    ${E.length || L.length ? liste([...E, ...L.map(dersli)], "aj-gun") : yazili && !not && !k.off ? html`<p class="aj-n" data-k="yok">Ders yazılmadı.</p>` : ""}
     ${not ? html`<p class="aj-n" data-k="not">${not}</p>` : ""}
     ${!yazili && D.length ? html`<button type="button" class="d aj-yz" data-k="yz" data-is="gun-yaz" data-gun="${gun}">Günü yaz</button>` : ""}
-    ${O.length ? html`<h3 class="gb" data-k="ot-b">Oturumlar</h3><ul class="gl" data-k="ot">${O.map((s, i) => { const t = (s.konu || "").split("|")[2], ad = t || planAdi(s.ders)[0] || "Oturum"; return satir({ k: s.id || "o" + i, ders: s.ders, on: s.ders ? undefined : ham('<i class="rk" data-d="yok"></i>'), ad, alt: [saatYaz(s.bas), t ? s.ders : ""].filter(Boolean).join(" · "), son: dkYaz(+s.dk), sonAlt: s.soru ? s.soru + " soru" : "" }) })}</ul>` : ""}
-    ${yazili || en || gun <= bugun() ? html`<ul class="gl aj-en" data-k="en"><li><button type="button" class="st" data-is="enerji" data-id="${gun}" aria-haspopup="menu" aria-label="Enerji: ${ENERJI[en] || "seçilmedi"}"><span class="st-o"><b>Enerji</b></span><span class="st-s i2">${ENERJI[en] || "Seç"}</span>${simge("asagi", "ok")}</button></li></ul>` : ""}
+    ${artan.length ? html`<h3 class="gb" data-k="ot-b">Oturumlar</h3><ul class="gl" data-k="ot">${artan.map(dersli)}</ul>` : ""}
+    ${yazili || en || gun <= bugun() ? html`<h3 class="gb" data-k="en-b">Enerji<span>${en ? ENERJI[en] : "1 düşük, 5 iyi"}</span></h3><div class="enerji" data-k="en" role="group" aria-label="Enerji">${[1, 2, 3, 4, 5].map(i => html`<button type="button" class="num" data-is="enerji" data-id="${gun}" data-v="${i}" aria-pressed="${String(en === i)}" aria-label="${i}, ${ENERJI[i]}">${i}</button>`)}</div>` : ""}
     ${yazili ? html`<button type="button" class="d sil tam aj-sil" data-k="sil" data-is="gun-sil" data-id="${gun}">Günü sil</button>` : ""}`;
 }
 const duzenle = (gun, k) => S.yaziliMi(k) ? html`<button type="button" class="d" data-is="gun-yaz" data-gun="${gun}">Düzenle</button>` : "";
@@ -97,11 +102,11 @@ export default {
     tur(el) { yerel.koy("ajanda-grafik", el.dataset.v) },
     hepsi() { hepsi = !hepsi },
     menu(el) {
-      const ws = el.dataset.id;
-      menuAc(el, [{ ad: "Haftalık özet", simge: "paylas", is: () => paylas("Haftalık özet", haftaMetni(haftaOzeti(gunler(), ws))) }, { ad: "Koç raporu", simge: "paylas", is: () => paylas("Koç raporu", S.kocRaporu({ ...veri(), log: gunler() }, ws, bugun())) },
+      const ws = el.dataset.id, n = S.yaziliGun(gunler(), ws).sureli; // özetin ortalaması hep 7'ye bölünür; eksik haftada kaç gün olduğu görünsün
+      menuAc(el, [{ ad: "Haftalık özet" + (n && n < 7 ? `, ${n} gün yazılı` : ""), simge: "paylas", is: () => paylas("Haftalık özet", haftaMetni(haftaOzeti(gunler(), ws))) }, { ad: "Koç raporu", simge: "paylas", is: () => paylas("Koç raporu", S.kocRaporu({ ...veri(), log: gunler() }, ws, bugun())) },
         geriOgesi()]);
     },
-    enerji(el) { const gun = el.dataset.id, k = kayitOf(gun), v = +k?.enerji || 0; menuAc(el, [5, 4, 3, 2, 1].map(i => ({ ad: ENERJI[i], secili: i === v, is: () => enerjiYaz(gun, i === v ? undefined : i) }))) },
+    enerji(el) { const gun = el.dataset.id, v = +el.dataset.v; enerjiYaz(gun, +kayitOf(gun)?.enerji === v ? null : v) },
     "gun-sil"(el) { const gun = el.dataset.id, g = db.sil("log", gun, { etiket: `${tarihUzun(gun)} silindi` }); if (g) bildir(`${tarihUzun(gun)} silindi`, { geri: g }) },
   },
   sonra(ana) {
@@ -119,7 +124,11 @@ function kaydir(n) {
   const ws = gunEkle(haftaBasi(simdiki), n); if (ws < ilkHafta() || ws > sonHafta()) return; const g = gunEkle(simdiki, n);
   git(ws === haftaBasi(bugun()) && g >= bugun() ? "#/ajanda" : adres("ajanda", g), { yerine: true });
 }
-function enerjiYaz(gun, v) { const k = kayitOf(gun); if (v == null && !S.yaziliMi(k)) return db.sil("log", gun, { etiket: "Enerji" }); db.yaz("log", gun, enerjiVer(k, gun, v), { etiket: "Enerji" }) }
+/** v null ise yalnız enerji kalkar; belge ancak içinde başka hiçbir veri yoksa silinir */
+function enerjiYaz(gun, v) {
+  const etiket = "Enerji"; if (v != null) return db.yaz("log", gun, enerjiVer(kayitOf(gun), gun, v), { etiket });
+  if (S.yalnizEnerji(kayitOf(gun))) return db.sil("log", gun, { etiket }); db.guncelle("log", gun, k => { const { enerji, ...y } = k; return y }, { etiket });
+}
 
 /* ================= günü yaz =================
    d = {gun, mod:"dersler"|"metin", R:[{k, t, a|null, yeni?}], top:{sa,dk,ek,ham,yeni?}, metin, ilk:{gun: açılırkenki kayıt|null}, diger:{gun:[satır]}, no, adim}
@@ -132,19 +141,41 @@ const metneCevir = d => derslerdenSatir(d).join("\n");
 const satirlarOf = d => d.mod === "metin" ? S.satirlaraBol(d.metin) : derslerdenSatir(d);
 const asil = (d, gun) => S.kayitSatirlari(d.ilk[gun]);
 function ilkAl(d, gun) { if (!(gun in d.ilk)) d.ilk[gun] = kayitOf(gun) || null; return d.ilk[gun] }
-const oku = d => S.metniOku(d.metin, d.gun, bugun(), g => g in d.ilk ? d.ilk[g] : kayitOf(g));
+// Bir çizimde birkaç kez sorulur; metin değişmedikçe bir kez okunur
+const okuS = sakla((metin, gun, b, ilk) => S.metniOku(metin, gun, b, g => g in ilk ? ilk[g] : kayitOf(g))), oku = d => okuS(d.metin, d.gun, bugun(), d.ilk, log());
 /** Metinden derslere: kayıtta olmayan satırlar "yeni" sayılır, tarih değişirse onlar taşınır */
 function derslereGec(d) { const L = S.satirlaraBol(d.metin), E = [...asil(d, d.gun)]; const R = L.filter(s => !toplamSureMi(s)).map(t => { const i = E.indexOf(t); if (i >= 0) E.splice(i, 1); return sira(d, [t], i < 0)[0] }); d.R = R; const t = L.filter(toplamSureMi).at(-1); if (t !== S.toplamYaz(d.top)) d.top = { ...S.toplamCoz(t), yeni: true }; d.mod = "dersler" }
-/** Başka güne geçer: bu sayfada eklenen satırlar gelir, o günün kendi satırları orada kalır */
-function gunDegis(d, gun) {
-  if (gun === d.gun || !gunMu(gun)) return; if (d.mod === "metin" && oku(d).cok) { d.gun = gun; ilkAl(d, gun); return }
+/** Başka güne geçer: bu sayfada eklenen satırlar gelir, o günün kendi satırları orada kalır. T: o günün yarım kalmış taslağı, varsa üstüne eklenir. */
+function gunDegis(d, gun, T = null) {
+  if (d.mod === "metin" && oku(d).cok) { d.gun = gun; ilkAl(d, gun); return }
   const metinde = d.mod === "metin"; if (metinde) derslereGec(d);
   const tasi = d.R.filter(r => r.yeni && dolu(r)), kalan = d.R.filter(r => !r.yeni).map(r => r.t.trim()).filter(Boolean), top = d.top, eskiTop = asil(d, d.gun).filter(toplamSureMi).at(-1) || "", E = asil(d, d.gun).filter(s => !toplamSureMi(s));
   if (S.ayniMi(kalan, E)) delete d.diger[d.gun]; else d.diger[d.gun] = [...kalan, ...(eskiTop ? [eskiTop] : [])];
-  d.gun = gun; ilkAl(d, gun); kur(d, d.diger[gun] || asil(d, gun), tasi); delete d.diger[gun]; if (top.yeni && S.toplamDk(top) != null && S.toplamDk(d.top) == null) d.top = top;
+  if (T) { if (T.mod === "metin") derslereGec(T); d.ilk = { ...T.ilk, ...d.ilk, [gun]: T.ilk[gun] ?? null }; d.diger = { ...T.diger, ...d.diger }; d.gun = gun; d.R = [...T.R.map(r => ({ ...r, k: "r" + d.no++ })), ...tasi]; d.top = T.top }
+  else { d.gun = gun; ilkAl(d, gun); kur(d, d.diger[gun] || asil(d, gun), tasi) }
+  delete d.diger[gun]; if (top.yeni && S.toplamDk(top) != null && S.toplamDk(d.top) == null) d.top = top;
   d.metin = metneCevir(d); if (metinde) d.mod = "metin";
 }
 const degisti = d => !!Object.keys(d.diger).length || !S.ayniMi(satirlarOf(d), asil(d, d.gun));
+
+/* Taslak hep yazıldığı günün anahtarında durur (gun-yaz-<gün>); gün değişince anahtar da değişir. */
+const ON = "gun-yaz-", KAYIT = "corpus2-", yeniDurum = gun => { const d = { gun, mod: "dersler", R: [], top: S.toplamCoz(""), metin: "", ilk: {}, diger: {}, no: 1, adim: 1 }; ilkAl(d, gun); kur(d, asil(d, gun)); if (yerel.al("ajanda-yaz") === "metin") d.mod = "metin"; return d };
+/** Bu cihazda yarım kalmış günler, yeniden eskiye: [{ad, T}]. Sonradan aynen yazılmış olan sayılmaz. */
+function taslaklar() {
+  const L = []; let A = []; try { A = Object.keys(localStorage).filter(k => k.startsWith(KAYIT + "taslak-" + ON)) } catch { }
+  for (const a of A) try { const ad = a.slice((KAYIT + "taslak-").length), T = yerel.al("taslak-" + ad); if (gunMu(T.gun) && degisti(T) && (Object.keys(T.diger).length || !S.ayniMi(satirlarOf(T), S.kayitSatirlari(kayitOf(T.gun))))) L.push({ ad, T }) } catch { }
+  return L.sort((a, b) => b.T.gun.localeCompare(a.T.gun));
+}
+const cokMu = d => d.mod === "metin" && oku(d).cok;
+/** Yarım kalan taslağı bu sayfada açar; açık olanın taslağı yerinde kalır */
+function taslakAc(s, B) { s.def.ad = B.ad; s.d = B.T; s.d.adim = 1; s.def.durum = yeniDurum(B.T.gun); bildir("Taslak geri geldi", { eylem: ["Baştan başla", () => { s.d = structuredClone(s.def.durum); s.ciz() }] }) }
+/** Gün seçilince: o günün yarım kalan taslağı varsa o gelir */
+function gunSec(s, gun) {
+  const d = s.d; if (gun === d.gun || !gunMu(gun)) return; const B = taslaklar().find(x => x.T.gun === gun && x.ad !== s.def.ad);
+  if (B && !degisti(d)) return taslakAc(s, B);
+  if (cokMu(d) || (B && cokMu(B.T))) return gunDegis(d, gun); // çok günlü metin birleşmez; öteki taslak kendi yerinde durur
+  gunDegis(d, gun, B?.T); for (const ad of [s.def.ad, B?.ad]) if (ad) yerel.koy("taslak-" + ad, null); s.def.ad = ON + gun; s.def.durum = yeniDurum(gun);
+}
 
 /** Kaydedilecek günler: [{gun, veri, ilk}] */
 function kayitlar(d) {
@@ -166,7 +197,7 @@ const silD = r => html`<button type="button" class="yuv" data-is="satir-sil" dat
 function satirCiz(r) {
   if (!r.a) return html`<li class="aj-r" data-k="${r.k}"><input class="aj-ham" type="text" autocomplete="off" enterkeyhint="done" data-girdi="ham" data-id="${r.k}" value="${r.t}" aria-label="Satır">${silD(r)}</li>`;
   const a = r.a, br = a.tip === "brans", ek = S.sozle(a.par) || (a.tip === "soru" && a.yer === "arti" && +a.soru ? "video süresi" : "");
-  return html`<li class="aj-r" data-k="${r.k}" ${dn(S.KAYNAK[a.ders] || a.ders || "yok")}><i class="rk"></i><div class="aj-o"><span class="aj-ad"><b>${a.ad}${br ? " branş" : ""}</b>${ek ? html`<small>${ek}</small>` : ""}</span><span class="aj-fs">${a.tip === "soru" || (br && a.soru) ? alan(r, "soru", "soru") : ""}${br ? alan(r, "brans", "deneme") : ""}${br && a.yanlis != null ? alan(r, "yanlis", "yanlış") : ""}${br ? "" : alan(r, "dk", "dk", "dakika")}</span></div>${silD(r)}</li>`;
+  return html`<li class="aj-r" data-k="${r.k}" ${dn(S.KAYNAK[a.ders] || a.ders || "yok")}><i class="rk"></i><div class="aj-o"><span class="aj-ad"><b>${a.ad}${br ? " branş" : ""}</b>${ek ? html`<small>${ek}</small>` : ""}</span><span class="aj-fs">${a.tip === "soru" || (br && a.soru) ? alan(r, "soru", "soru") : ""}${br ? alan(r, "brans", a.soru ? "branş" : "soru", "branş sorusu") : ""}${br && a.yanlis != null ? alan(r, "yanlis", "yanlış") : ""}${br ? "" : alan(r, "dk", "dk", "dakika")}</span></div>${silD(r)}</li>`;
 }
 function derslerCiz(d) {
   const C = S.cipListesi(gunler(), bugun()), ilk = Math.max(6, Math.min(8, C.filter(c => c.n).length)), G = S.gunYap(d.gun, derslerdenSatir(d), null), so = +gunSoru(G) || 0, dkT = d.R.reduce((a, r) => a + (r.a ? +r.a.dk || 0 : 0), 0), bosTop = d.top.sa === "" && d.top.dk === "";
@@ -176,29 +207,32 @@ function derslerCiz(d) {
 }
 function metinCiz(d) {
   const o = oku(d), n = o.gunler.length, g = o.gunler[0]?.gun, L = S.satirlaraBol(d.metin), say = Math.max(9, L.length + 2);
-  const ozet = !L.length ? "Her satır bir iş. Birden çok gün için üstüne gününü yaz: 20 Aralık" : o.cok ? (n ? `${n} gün okundu.` : "") : g ? [`${g.items.length} iş`, `${binlik(+gunSoru(g) || 0)} soru`, g.off && !g.min ? "boş gün" : g.min == null ? "toplam süre yok" : dkYaz(g.min)].join(", ") : "";
+  const ozet = !L.length ? "Her satır bir iş. Birden çok gün için üstüne gününü yaz: 20 Aralık" : o.cok ? (n ? `${n} gün okundu.` : "") : g ? [`${g.items.length} iş`, `${binlik(+gunSoru(g) || 0)} soru`, g.off && !g.min ? "boş gün" : g.min != null ? dkYaz(g.min) : S.satirDk(g) ? `derslerde ${dkYaz(S.satirDk(g))}` : "toplam süre yok"].join(", ") : "";
   return html`<div data-k="metin"><p class="aj-ozet num">${ozet}</p><textarea class="alan uzun" data-girdi="metin" rows="${Math.min(say, 60)}" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-label="Günün satırları" placeholder="${"45 Ayt Fizik\n25 Paragraf (17dk 2Y)\nTyt Kim + 7 (1Y)\nKoçluk + 30dk\n7 Saat 30 Dakika"}">${d.metin}</textarea></div>`;
 }
+const sureYaz = g => { const { min } = suresi(g); return min == null ? "" : dkYaz(min) };
 function onizleme(d) {
   const o = oku(d), Y = o.gunler.filter(x => !x.ayni), ay = o.gunler.length - Y.length, tek = o.uyarilar.filter(u => u.neden === "tekrar-gun"), sat = g => [g.off && !g.min ? "Boş gün" : "", g.items.length ? `${g.items.length} iş` : "", +gunSoru(g) ? `${binlik(+gunSoru(g))} soru` : "", g.note].filter(Boolean).join(", ");
-  return html`<div data-k="onizleme"><ul class="gl">${Y.map(({ gun: g, eski }) => satir({ k: g.date, ad: `${yilli(g.date)} ${gunUzun(g.date)}`, alt: sat(g), ek: eski ? html`<small class="aj-us">Üstüne yazılır. Eski kayıt: ${eski.min == null ? "süre yok" : dkYaz(+eski.min || 0)}, ${binlik(+gunSoru(eski) || 0)} soru</small>` : "", son: g.min == null ? "–" : dkYaz(g.min) }))}</ul>${ay ? html`<p class="bos-s">${ay} gün zaten aynı.</p>` : ""}${tek.length ? html`<p class="bos-s">${tek.map(u => u.satir.replace(/\s*:$/, "")).join(", ")} birden çok kez geçiyor. Satırlar birleşti.</p>` : ""}</div>`;
+  return html`<div data-k="onizleme"><ul class="gl">${Y.map(({ gun: g, eski }) => satir({ k: g.date, ad: `${yilli(g.date)} ${gunUzun(g.date)}`, alt: sat(g), ek: eski ? html`<small class="aj-us">Üstüne yazılır. Eski kayıt: ${sureYaz(eski) || "süre yok"}, ${binlik(+gunSoru(eski) || 0)} soru</small>` : "", son: sureYaz(g) || "–" }))}</ul>${ay ? html`<p class="bos-s">${ay} gün zaten aynı.</p>` : ""}${tek.length ? html`<p class="bos-s">${tek.map(u => u.satir.replace(/\s*:$/, "")).join(", ")} birden çok kez geçiyor. Satırlar birleşti.</p>` : ""}</div>`;
 }
-const iki = d => d.mod === "metin" && oku(d).cok;
+const iki = cokMu;
 
 /** Günü yaz ya da düzenle. gun verilmezse bugün; gece 00.00–04.00 arası dün. */
 export function gunYaz({ gun = "" } = {}) {
   const gece = new Date().getHours() < 4, secili = gunMu(gun) ? gun : gece ? gunEkle(bugun(), -1) : bugun(), duzen = gunMu(gun) && S.yaziliMi(kayitOf(gun));
-  const durum = { gun: secili, mod: "dersler", R: [], top: S.toplamCoz(""), metin: "", ilk: {}, diger: {}, no: 1, adim: 1 }; ilkAl(durum, secili); kur(durum, asil(durum, secili)); if (yerel.al("ajanda-yaz") === "metin") durum.mod = "metin";
+  const durum = yeniDurum(secili); let yarim = duzen ? [] : taslaklar();
+  const yarimCiz = s => { const L = yarim.filter(x => x.ad !== s.def.ad && x.T.gun !== s.d.gun).slice(0, 3); return L.map(({ ad, T }) => html`<div class="aj-yr" data-k="y${ad}"><span>${T.gun === bugun() ? "Bugünden yarım kalan var" : T.gun === gunEkle(bugun(), -1) ? "Dünden yarım kalan var" : `${yilli(T.gun)} yarım kaldı`}</span><button type="button" class="d kucuk" data-is="yarim" data-id="${ad}">Devam et</button></div>`) };
   cipHepsi = false; odakla = "";
   const bul = (d, el) => d.R.find(r => r.k === el.dataset.id), rakam = (el, v) => { const t = v.replace(/\D/g, ""); if (t !== v) el.value = t; return t };
   return sayfaAc({
-    ad: "gun-yaz-" + secili, durum, dolu: degisti, gecerli,
+    ad: ON + secili, durum, dolu: degisti, gecerli,
     baslik: d => d.adim === 2 ? `${oku(d).gunler.length} gün okundu` : duzen ? yilli(d.gun) : "Günü yaz",
     kaydetAdi: d => d.adim === 1 && iki(d) ? "İleri" : "Kaydet", geri: d => d.adim === 2, geriGit: d => { d.adim = 1 },
-    ciz: d => d.adim === 2 ? onizleme(d) : html`<div class="aj-y">${bolmeli({ is: "mod", secili: d.mod, etiket: "Yazma biçimi", secenekler: [["dersler", "Dersler"], ["metin", "Metin"]], sinif: "tam" })}${duzen ? "" : html`<div class="aj-t2" data-k="tarih"><div class="seg" role="group" aria-label="Gün">${[[gunEkle(bugun(), -1), "Dün"], [bugun(), "Bugün"]].map(([v, ad]) => html`<button type="button" data-is="gun-sec" data-v="${v}" aria-pressed="${String(d.gun === v)}">${ad}</button>`)}</div><input class="alan aj-d" type="date" data-girdi="tarih" value="${d.gun}" max="${bugun()}" aria-label="Tarih"></div>`}${d.mod === "metin" ? metinCiz(d) : derslerCiz(d)}</div>`,
+    ciz: (d, s) => d.adim === 2 ? onizleme(d) : html`<div class="aj-y">${bolmeli({ is: "mod", secili: d.mod, etiket: "Yazma biçimi", secenekler: [["dersler", "Dersler"], ["metin", "Metin"]], sinif: "tam" })}${duzen ? "" : html`<div class="aj-t2" data-k="tarih"><div class="seg" role="group" aria-label="Gün">${[[gunEkle(bugun(), -1), "Dün"], [bugun(), "Bugün"]].map(([v, ad]) => html`<button type="button" data-is="gun-sec" data-v="${v}" aria-pressed="${String(d.gun === v)}">${ad}</button>`)}</div><input class="alan aj-d" type="date" data-girdi="tarih" value="${d.gun}" max="${bugun()}" aria-label="Tarih"></div>${yarimCiz(s)}`}${d.mod === "metin" ? metinCiz(d) : derslerCiz(d)}</div>`,
     isler: {
       mod(el, e, s) { const d = s.d, v = el.dataset.v; if (v === d.mod) return; if (v === "metin") { d.metin = metneCevir(d); d.mod = v } else { if (oku(d).cok) return bildir("Metinde birden çok gün var. Dersler tek gün içindir."); derslereGec(d) } yerel.koy("ajanda-yaz", v) },
-      "gun-sec"(el, e, s) { gunDegis(s.d, el.dataset.v) },
+      "gun-sec"(el, e, s) { gunSec(s, el.dataset.v); yarim = taslaklar() },
+      yarim(el, e, s) { yarim = taslaklar(); const B = yarim.find(x => x.ad === el.dataset.id); if (B) taslakAc(s, B) },
       cip(el, e, s) { const d = s.d, c = S.cipListesi(gunler(), bugun()).find(x => x.k === el.dataset.id), v = d.R.find(r => r.a && r.yeni && S.alanBos(r.a) && r.a.ad === c.ad && r.a.tip === c.tip); let r = v; if (!r) { const a = S.yeniAlan(c); r = { k: "r" + d.no++, t: S.satirYaz(a), a, yeni: true }; d.R.push(r) } odakla = r.k },
       "bos-gun"(el, e, s) { const d = s.d; if (!d.R.some(r => /offday/i.test(r.t))) d.R.push({ k: "r" + d.no++, t: "Offday", a: null, yeni: true }) },
       "cip-hepsi"() { cipHepsi = !cipHepsi },
@@ -209,7 +243,7 @@ export function gunYaz({ gun = "" } = {}) {
       alan(v, el, e, s) { const r = bul(s.d, el); if (!r?.a) return; r.a = S.alanYaz(r.a, el.dataset.ad, rakam(el, v)); r.t = S.satirYaz(r.a) },
       ham(v, el, e, s) { const r = bul(s.d, el); if (r) r.t = v },
       toplam(v, el, e, s) { s.d.top = { ...s.d.top, [el.dataset.ad]: rakam(el, v), ham: "", yeni: true } },
-      metin(v, el, e, s) { s.d.metin = v }, tarih(v, el, e, s) { gunDegis(s.d, v) },
+      tarih(v, el, e, s) { gunSec(s, v); yarim = taslaklar() }, // metin alanı: sonra() içinde
     },
     kaydet(d) {
       if (d.adim === 1 && iki(d)) { d.adim = 2; return false }
@@ -222,6 +256,8 @@ export function gunYaz({ gun = "" } = {}) {
         el._aj = true;
         el.addEventListener("keydown", e => { if (e.key !== "Enter" || e.target.nodeName !== "INPUT" || e.isComposing) return; e.preventDefault(); const A = [...el.querySelectorAll(".aj-r input,.aj-top input")], y = A[A.indexOf(e.target) + 1]; if (e.metaKey || e.ctrlKey) return; if (y) { y.focus(); y.select?.() } else e.target.blur() });
         el.addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); el.querySelector('[data-is="_kaydet"]')?.click() } });
+        // Uzun yapıştırmada tarayıcı satır satır "input" yollayabilir: metin hemen alınır, sayfa hepsi bitince bir kez çizilir
+        let bekle = 0; el.addEventListener("input", e => { if (e.target.dataset?.girdi !== "metin") return; s.d.metin = e.target.value; bekle ||= setTimeout(() => { bekle = 0; s.ciz() }, 0) });
         // Çok satırlı metin nereye yapıştırılırsa Metin yüzüne geçer
         el.addEventListener("paste", e => { const t = e.clipboardData?.getData("text") || "", d = s.d; if (d.mod !== "dersler" || d.adim !== 1 || S.satirlaraBol(t).length < 2) return; e.preventDefault(); const once = metneCevir(d); d.metin = (once ? once + "\n" : "") + t; d.mod = "metin"; document.activeElement?.blur(); s.ciz() });
       }

@@ -25,6 +25,8 @@ const parca = (x, G, s, a, b) => { x.globalCompositeOperation = s.e ? "destinati
 const cizgiCiz = (x, G, s) => { const p = s.p || []; if (p.length === 1) parca(x, G, s, p[0], p[0]); for (let i = 1; i < p.length; i++) parca(x, G, s, p[i - 1], p[i]) };
 const hepsiniCiz = (x, G, L) => { L.forEach(s => cizgiCiz(x, G, s)); x.globalCompositeOperation = "source-over" };
 const enAlt = L => L.reduce((m, s) => s.e ? m : Math.max(m, ...(s.p || []).map(p => p[1])), 0);
+/** Cihazdaki acil yedek: {L, foto, img}; ilk sürümde yalnız çizgi dizisiydi */
+const yedekOku = v => Array.isArray(v) ? { L: gecerliCizgi(v), foto: "" } : v?.L ? { ...v, L: gecerliCizgi(v.L) } : null;
 const gecerliCizgi = L => Array.isArray(L) ? L.filter(s => Array.isArray(s?.p) && s.p.length) : [];
 
 /* ---------- kayıtlı çözümler ---------- */
@@ -61,19 +63,22 @@ export function kalemKur(kok, { defterId = "", img = "", t = "", surdur = false,
     kagit.classList.remove("yok"); try { const u = await db.foto.url(img); if (!u) throw 0; im.src = u; await im.decode(); fotoOran = im.naturalHeight / im.naturalWidth || 0; return true } catch { return false }
   };
   const kur = (async () => {
-    const f = fotoAl(); if (!ilk && !salt && defterId) { let S = yerel.al(yedek); if (!S && surdur) { await kapanan; try { S = await db.foto.json(kendi) } catch { } } if (S) { const ek = L; L = gecerliCizgi(S).concat(ek); islem = L.map(s => ({ s })) } if (yerel.al(yedek)) kirli = 2 }
+    const f = fotoAl(); if (!ilk && !salt && defterId) { const Y = yedekOku(yerel.al(yedek)); let S = Y?.L; if (!S && surdur) { await kapanan; try { S = await db.foto.json(kendi) } catch { } } if (S) { const ek = L; L = gecerliCizgi(S).concat(ek); islem = L.map(s => ({ s })) } if (Y) kirli = 1 }
     const tamam = await f; if (kapali) return; if (!tamam) return fotoYok(); hazir = true; kagit.classList.add("hazir"); boyutla(); if (kirli) planla(); degisti(L);
   });
   function fotoYok() { kagit.classList.add("yok"); yama(kagit.firstElementChild, html`<div class="km-y"><p>${navigator.onLine === false || !db.durum().cevrimici ? "Fotoğraf bu cihazda yok. Bağlantı gelince iner." : "Fotoğraf bulunamadı."}</p><button type="button" class="km-s">Tekrar dene</button></div>`); const b = kagit.querySelector(".km-s"); b.onclick = () => { yama(kagit.firstElementChild, html``); kagit.firstElementChild.append(im); fotoAl().then(o => { if (kapali) return; if (!o) return fotoYok(); hazir = true; kagit.classList.add("hazir"); boyutla(); degisti(L) }) } }
 
   /* ---------- kayıt ---------- */
-  let kirli = 0 /* 1: çizgi yazılmadı, 2: hiç */, pngKirli = false, zaman = 0, sira = Promise.resolve();
+  // Üç kopya ayrı ayrı izlenir: kirli = czs-…-t, pngKirli = cz-…-t, aynaKirli = eski uygulamanın okuduğu czs-<defterId>
+  let kirli = 0, pngKirli = false, aynaKirli = false, zaman = 0, sira = Promise.resolve();
   const planla = () => { if (!defterId || salt) return; clearTimeout(zaman); zaman = setTimeout(() => sirala(cizgiYaz), 500) };
   const sirala = f => sira = sira.then(f).catch(e => console.error("kalem", e));
   const defterAl = () => db.al("defter", defterId);
+  const yedekle = () => yerel.koy(yedek, { L, foto, img });
+  /** Fotoğrafın oranı bilinmeden resim çizilemez; o zaman mürekkep cihazdaki yedekte bekler */
   async function cizgiYaz() {
-    if (!kirli || !defterId) return; kirli = 0; pngKirli = true; await db.foto.koy(kendi, "application/json", L); if (!kirli) yerel.koy(yedek, null);
-    const q = defterAl(); if (q && L.length && !bagliMi(q)) { await pngYaz(); bagla() }
+    if (!kirli || !defterId || fotoOran == null) return; kirli = 0; pngKirli = aynaKirli = true; try { await db.foto.koy(kendi, "application/json", L) } catch (e) { kirli = 1; yedekle(); throw e }
+    const q = defterAl(); if (q && L.length && !bagliMi(q)) { await pngYaz(); bagla() } if (!kirli) yerel.koy(yedek, null);
   }
   const bagliMi = q => q.cozum === png || (q.eskiCozum || []).some(c => c.img === png);
   async function pngYaz() {
@@ -83,16 +88,16 @@ export function kalemKur(kok, { defterId = "", img = "", t = "", surdur = false,
   /** İlk çizgide soruya bağlanır; önceki çözüm eskiCozum'a geçer, hiçbir şey silinmez */
   function bagla() {
     const at = new Date().toISOString(); db.guncelle("defter", defterId, q => {
-      if (foto) q.eskiCozum = [...(q.eskiCozum || []), { img: png, cizgi: kendi, at, foto }];
+      if (bagliMi(q)) return q; if (foto) q.eskiCozum = [...(q.eskiCozum || []), { img: png, cizgi: kendi, at, foto }];
       else { if (q.cozum) q.eskiCozum = [...(q.eskiCozum || []), { img: q.cozum, cizgi: `czs-${defterId}-${sonek(q.cozum)}`, at: q.cozumAt || "" }]; q.cozum = png; q.cozumAt = at }
       return q;
     }, { etiket: "Çözüm" });
   }
   /** Eski uygulamanın kopyası. Önceki çizgiler kendi kimliğiyle saklanmadan üstüne yazılmaz. */
   async function aynala() {
-    const q = defterAl(); if (foto || !q || q.cozum !== png) return; const once = (q.eskiCozum || []).filter(c => !c.foto).at(-1);
-    if (once) try { if (!await db.foto.json(once.cizgi)) { const S = await db.foto.json("czs-" + defterId); if (S) await db.foto.koy(once.cizgi, "application/json", S) } } catch { return } // çevrimdışı ve önceki inmemiş: sonraki kayıtta
-    await db.foto.koy("czs-" + defterId, "application/json", L);
+    if (!aynaKirli) return; const q = defterAl(); if (foto || !q || q.cozum !== png) { aynaKirli = false; return } const once = (q.eskiCozum || []).filter(c => !c.foto).at(-1);
+    if (once) try { if (!await db.foto.json(once.cizgi)) { const S = await db.foto.json("czs-" + defterId); if (S) await db.foto.koy(once.cizgi, "application/json", S) } } catch { return } // çevrimdışı ve önceki inmemiş: yedek kalır, sonraki açılışta
+    aynaKirli = false; await db.foto.koy("czs-" + defterId, "application/json", L);
   }
   /** Hepsi silindiyse bağ geri çekilir, bir önceki çözüm yeniden son çözüm olur */
   async function cozumuCek() {
@@ -102,11 +107,11 @@ export function kalemKur(kok, { defterId = "", img = "", t = "", surdur = false,
   }
   async function kaydet() {
     if (!defterId || salt) return {}; clearTimeout(zaman);
-    await sirala(async () => { const vardi = kirli || pngKirli; await cizgiYaz(); if (!vardi) return; if (L.length) { await pngYaz(); await aynala() } else await cozumuCek() });
+    await sirala(async () => { if (!(kirli || pngKirli || aynaKirli) || fotoOran == null) return; await cizgiYaz(); if (L.length) { await pngYaz(); await aynala() } else { await cozumuCek(); pngKirli = aynaKirli = false } if (!kirli) aynaKirli ? yedekle() : yerel.koy(yedek, null) });
     const q = defterAl(); return q?.cozum ? { cozum: q.cozum, cozumAt: q.cozumAt } : {};
   }
   /** Sayfa gizlenirken: eşzamanlı yedek, sonra asıl kayıt */
-  const _yedekle = () => { bitirCizgi(); if (kirli) yerel.koy(yedek, L); kaydet() };
+  const _yedekle = () => { bitirCizgi(); if (kirli || pngKirli || aynaKirli) yedekle(); kaydet() };
 
   /* ---------- kalem ---------- */
   let cur = null, sonKalem = 0, kutu = null; const parmaklar = new Map(); let kaydirY = null;
@@ -149,11 +154,23 @@ export function kalemKur(kok, { defterId = "", img = "", t = "", surdur = false,
     sayfaEkle() { if (!hazir || sayfa >= EN_COK_SAYFA) return; const y = G * (fotoOran + BOS_ORAN * sayfa); sayfa++; boyutla(); kok.scrollTo({ top: y - kok.clientHeight * .25, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }) },
     /** Başka bir çözümü yalnız gösterir: {cizgiler} | {png:"blobId"} | null (kendi çizimine döner) */
     onizle(c) { onda = c ? c.cizgiler || [] : null; eskiIm.hidden = !c?.png; if (c?.png) db.foto.url(c.png).then(u => { if (u) eskiIm.src = u }, () => { }); boyutla() },
-    hazirMi: () => hazir, bosMu: () => !L.length, cizgiler: () => L, kimlik: t, kaydet, _yedekle,
+    hazirMi: () => hazir, bosMu: () => !L.length, cizgiler: () => L, kimlik: t, kaydet, _yedekle, hazirOl: () => acilis,
     kapat() { if (kapali) return sira; bitirCizgi(); const s = kapanan = kaydet().catch(() => { }); kapali = true; acik.delete(api); olcer.disconnect(); return s },
   };
-  acik.add(api); kur(); return api;
+  acik.add(api); const acilis = kur(); return api;
 }
+
+let kurtariliyor = null;
+/** Uygulama çizimin ortasında kapandıysa mürekkep yalnız cihazdaki yedektedir. Hepsi kendi sorusuna çözüm olarak yazılır; fotoğrafı inmeyen sonraki açılışa kalır. */
+export const yedekleriKurtar = () => kurtariliyor ||= (async () => {
+  await kapanan;
+  const on = "corpus2-cizgi-czs-", acikMi = t => [...acik].some(k => k.kimlik === t);
+  for (const a of Object.keys(localStorage).filter(a => a.startsWith(on))) {
+    const ad = a.slice(on.length), i = ad.lastIndexOf("-"), id = ad.slice(0, i), t = ad.slice(i + 1), q = db.al("defter", id), Y = yedekOku(yerel.al(a.slice(8))); if (!q || !Y || acikMi(t)) continue;
+    const img = Y.img ?? q.img ?? "", k = kalemKur(document.createElement("div"), { defterId: id, img, t, foto: Y.foto || (img !== (q.img || "") ? img || "-" : "") });
+    await k.hazirOl(); await k.kapat();
+  }
+})().catch(e => console.error("kalem", e));
 
 /* ---------- araç çubuğu ---------- */
 /** Kâğıdın üstünde durur. dar: iPhone (renkler menüde, "Çiz" düğmesi önde) */

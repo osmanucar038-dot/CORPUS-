@@ -7,9 +7,10 @@
 .simdi.sade{background:var(--s1)}.simdi.sade h2{font-size:min(1.647rem,58px);line-height:1.214}.simdi.sade .d:not(.ana){background:var(--s2)}.simdi.sade .d:not(.ana):active{background:var(--s3)}.simdi.sade .d.ana{background:#fff}.simdi.sade .d.ana:active{background:#d1d1d6}.simdi.sade .bilgi{margin-top:-12px}
 @media (hover:hover) and (pointer:fine){.simdi .d:not(.ders):hover{background:rgb(0 0 0/.6)}}
 
-/* ---------- gün: yükseklik süreyle artar. Koyu + çerçeve = yapılacak, dolu = bitti, beyaz halka = kartta duran ---------- */
+/* ---------- gün: bütün satırlar aynı boyda, süre sağda yazar. Koyu + çerçeve = yapılacak, dolu = bitti, beyaz halka = kartta duran ---------- */
+body[data-sekme=bugun] .gb:has(.dgr){flex-wrap:wrap}.gb .dgr{gap:4px;flex-wrap:nowrap;align-items:center}.simdi .dgr>.yuv{color:var(--tx2);align-self:center}
 .gun-s{display:flex;flex-direction:column;gap:6px}
-.bl{position:relative;display:flex;align-items:stretch;border-radius:18px;background:var(--dolguk);min-height:clamp(56px,calc(var(--dk)*.72px),120px);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bl{position:relative;display:flex;align-items:stretch;border-radius:18px;background:var(--dolguk);min-height:56px;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .bl::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px var(--ck);pointer-events:none}.bl.bitti::after{box-shadow:none}.bl.secili::after{box-shadow:inset 0 0 0 3px #fff}
 .bl .kut{width:56px;min-height:56px;display:grid;place-items:center;flex:none}.bl .kut i{width:26px;height:26px;border-radius:50%;border:2.2px solid #fff;display:grid;place-items:center}.bl .kut .si{width:18px;height:18px;stroke-width:3.2}
 .bl .gov{flex:1;min-width:0;display:flex;align-items:center;gap:4px 12px;padding:10px 18px 10px 0;font-weight:600;transition:background .1s}
@@ -29,7 +30,7 @@ body[data-sekme=bugun] .gb>.yuv{margin-block:-8px;margin-right:-10px;color:var(-
 :is(.on-l,.be-l,.ay) .st{gap:14px}.ik{width:22px;flex:none;color:var(--txg)}.ik .si{width:22px;height:22px}
 .be-l .dr{width:22px;height:22px;border-radius:50%;border:2.2px solid var(--tx2);flex:none}.be-l .st:active .dr{background:var(--tx2)}
 .enerji{display:grid;grid-template-columns:repeat(5,1fr);background:var(--s1);border-radius:26px}.enerji button{min-height:52px;text-align:center;font-weight:600;border-radius:26px;position:relative;z-index:0;color:var(--txg)}.enerji button::before{content:"";position:absolute;inset:4px;border-radius:22px;z-index:-1}.enerji [aria-pressed=true]{color:#000}.enerji [aria-pressed=true]::before{background:#fff}.enerji button:active::before{background:var(--s3)}.enerji [aria-pressed=true]:active::before{background:#d1d1d6}
-.gl.ay{margin-top:32px}
+.enerji+.d{margin-top:8px;white-space:normal;padding-inline:8px}.gl.ay{margin-top:32px}
 body[data-sekme=bugun][data-genis="1"] #yan{padding-top:calc(var(--ustbos) + 12px)}body[data-sekme=bugun][data-genis="1"] #yan>.gb:first-child{margin-top:0}
 
 /* ---------- plan düzenleme ---------- */
@@ -43,7 +44,7 @@ body[data-sekme=bugun][data-genis="1"] #yan{padding-top:calc(var(--ustbos) + 12p
 /* satır açılınca sayfa zıplamasın */
 @media (min-width:700px) and (min-height:500px){.sayfa:has(.pd-seg){height:min(86dvh,820px)}}
 /* ---------- hatırlatma ---------- */
-.ht-c{margin:-10px 0 16px!important}.ht-i{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}.sayfa h3.gb{margin-top:16px}.sayfa .st .d.sil{margin-right:-12px}
+.ht-c{margin:-10px 0 16px!important}.ht-i{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9.5rem,100%),1fr));gap:0 12px;align-items:end}.sayfa h3.gb{margin-top:16px}.sayfa .st .d.sil{margin-right:-12px}
 
 /* ---------- boylar ---------- */
 @media (max-height:499px){.simdi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:center;padding:20px 24px}.simdi h2{font-size:2rem}.simdi .dgr{grid-column:2;grid-row:1/4;flex-direction:column}.simdi.sade .dgr{grid-row:1}}

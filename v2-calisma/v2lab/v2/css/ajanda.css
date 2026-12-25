@@ -17,11 +17,11 @@
 /* gün */
 .aj-gb{display:flex;align-items:center;gap:8px 16px;margin:32px 0 14px}.aj-gb>div{flex:1 1 0;min-width:0}.aj-gb .i2{margin-top:2px}.aj-alt .bos{padding:4px 0 0}
 #yan>.bos{padding:12px 0 0}body[data-sekme=ajanda] #yan .bas-y{flex:1 1 12rem}
-.aj-gun .st{min-height:52px}.aj-gun .st-s>b{font-size:1rem}
+.aj-gun .st{min-height:52px}.aj-gun .st-o>:is(b,small){-webkit-line-clamp:5}.aj-gun .st-s>b{font-size:1rem}
 .aj-n{color:var(--tx2);margin:14px 18px 0;line-height:1.4;overflow-wrap:anywhere;max-width:65ch}.aj-n:first-child,.bas+.aj-n,.aj-gb+.aj-n{margin:0}
-.aj-en{margin-top:20px}.aj-en .st-s{font-size:1rem}.aj-en .ok{margin-right:-2px}.bos+.aj-en{margin-top:28px}
-.aj-yz{margin-top:14px}.aj-sil{margin-top:12px}
+.bos+.aj-n{margin-inline:0}.aj-yz{margin-top:14px}.aj-sil{margin-top:20px}
 /* günü yaz */
+.aj-yr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:6px 8px 6px 18px;min-height:56px;background:var(--s2);border-radius:var(--r-g)}.aj-yr span{flex:1 1 10rem;min-width:0}.aj-yr .d{margin-left:auto}
 .aj-y{display:flex;flex-direction:column;gap:14px}.aj-t2{display:flex;flex-wrap:wrap;gap:12px}.aj-t2 .seg{flex:1 1 11rem}.aj-d{flex:1 1 9.5rem;width:auto;min-width:0;min-height:44px;border-radius:22px;text-align:center;font-weight:500}.sayfa .alan.aj-d{padding:0 14px;min-height:44px}
 .aj-cip .cip .rk{height:14px}.aj-cip .si{width:14px;height:14px;color:var(--tx2)}
 .aj-rl{margin-top:16px}.aj-r{display:flex;align-items:center;gap:12px;padding:8px 4px 8px 18px;min-height:60px}@media (max-width:699px){.aj-r{gap:10px;padding:8px 2px 8px 16px}.aj-r .yuv{margin-left:-6px}}.aj-r>.rk{height:30px;width:5px}.aj-r .yuv{color:var(--tx2)}.aj-r .yuv .si{width:16px;height:16px}
