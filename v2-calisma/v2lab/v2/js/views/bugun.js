@@ -6,6 +6,7 @@ import { planGetir, tarihUzun, kodListesi, enerjiVer, denemeYB, etiket, gunEkle,
 import * as O from "../oturum.js";
 import { konuPuanlari, konuOnerileri, neden, acikAltigen } from "../motor.js";
 import { bekleyenler, GUNLUK_SINIR } from "../tekrar.js";
+import { metinBirlestir } from "../birles.js";
 
 /* ================= küçük yardımcılar ================= */
 const GUN = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"], iki = n => String(n).padStart(2, "0");
@@ -109,9 +110,10 @@ const puan = sakla((e, c, d, l, s, v, g) => konuPuanlari({ exams: e, cfg: c, def
 const enerji = () => +log().find(g => g.date === gunu())?.enerji || 0;
 // Bozuk tarih ("24.12.2026") hesaba "tarihsiz" girer
 const gecerliGun = d => /^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(d || ""), temiz = sakla(L => L.map(e => !e.date || gecerliGun(e.date) ? e : { ...e, date: "" }));
-/** En çok üç iş: {k, ad, alt, sure, tur, git, ders?, bas?} */
+/** En çok üç iş: {k, ad, alt, sure, tur, git, ders?, bas?}. Sınav günlerinde ve son sınavdan sonra iş önerilmez; TYT bitince yalnız AYT konusu önerilir. */
 function oneriler(L) {
-  const v = v2Sabit(db.al("meta", "v2")), g = bugun(), o = konuOnerileri(puan(temiz(exams()), cfg(), defter(), log(), db.hepsi("seans"), v, g), gunu(), { ertele: v.ertele }); // enerji verilmez: liste kendiliğinden kısalmaz
+  const v = v2Sabit(db.al("meta", "v2")), g = bugun(), { TYT, AYT } = v.sinav; if ([g, gunu()].some(x => x === TYT || x === AYT) || (g > TYT && g > AYT)) return [];
+  const P = puan(temiz(exams()), cfg(), defter(), log(), db.hepsi("seans"), v, g), o = konuOnerileri(g > TYT ? P.filter(t => t.sc !== "TYT") : P, gunu(), { ertele: v.ertele }); // enerji verilmez: liste kendiliğinden kısalmaz
   // Test önerisi konu sayfasındaki "20 dk test çöz" ile aynı işi yapar: açık altıgen varsa onu fetheder
   const ref = o.test ? acikAltigen(temiz(exams()), cfg(), o.test) : "";
   const R = [[o.test, 20, "test", ref ? "fetih" : "soru"], [o.konu, 40, "konu", "konu"]].filter(x => x[0]).map(([t, dk, tur, ot]) => ({ k: t.k, ad: t.grup, alt: `${t.sc} ${t.ders} · ${neden(t)}`, dk, sure: dk + " dk", tur, ders: t.ders, git: adres("fetih", "konular", t.k), bas: { ders: `${t.sc} ${t.ders}`, sc: t.sc, konu: t.k, tur: ot, hedefDk: dk, ...(ot === "fetih" ? { ref } : {}) } }));
@@ -240,12 +242,13 @@ const satirlar = p => ({ L: bloklar(p).map(({ b, k, dk }) => ({ k, ders: b.ders 
 /** A'nın sırası korunur, B'de olup A'da olmayanlar B'deki komşusunun yanına girer */
 const sirala = (A, B) => { const S = [...A]; B.forEach((k, i) => { if (!S.includes(k)) S.splice(B.slice(i + 1).some(x => S.includes(x)) ? S.indexOf(B[i - 1]) + 1 : S.length, 0, k) }); return S };
 /** Tek birleşme kuralı: `ilk`ten beri burada değişen (`benim`) son plana (`son`) işlenir. Taslak açılırken ve kaydederken aynı kural geçerlidir;
-    öteki cihazda eklenen ders, atılan tik ve yazılan niyet kalır, orada silinen ders geri gelmez. */
-function planBirlestir(ilk, benim, son) {
+    öteki cihazda eklenen ders, atılan tik ve yazılan niyet kalır, orada silinen ders geri gelmez.
+    Niyet iki yanda da değiştiyse ikisi de kalır. `kayitli` false: o günün kendi kaydı yoktur, `son` önceki günden taşınmıştır ve asıl metin orada durur; burada yazılan yeter. */
+function planBirlestir(ilk, benim, son, kayitli = true) {
   const [E, M, S] = [ilk, benim, son].map(p => new Map(p.L.map(x => [x.k, x]))), degisen = (x, k) => ["dk", "tek"].filter(a => !E.has(k) || x[a] !== E.get(k)[a]);
   const mk = [...M.keys()].filter(k => !E.has(k) || S.has(k) || degisen(M.get(k), k).length), sk = [...S.keys()].filter(k => M.has(k) || !E.has(k));
   const tasindi = [...E.keys()].filter(k => M.has(k)).join() !== [...M.keys()].filter(k => E.has(k)).join();
-  return { L: (tasindi ? sirala(mk, sk) : sirala(sk, mk)).map(k => { const m = M.get(k), x = { ...(S.get(k) || m) }; if (m) for (const a of degisen(m, k)) x[a] = m[a]; return x }), niyet: benim.niyet !== ilk.niyet ? benim.niyet : son.niyet };
+  return { L: (tasindi ? sirala(mk, sk) : sirala(sk, mk)).map(k => { const m = M.get(k), x = { ...(S.get(k) || m) }; if (m) for (const a of degisen(m, k)) x[a] = m[a]; return x }), niyet: kayitli || benim.niyet === ilk.niyet ? metinBirlestir(ilk.niyet, benim.niyet, son.niyet, "ifthen") : benim.niyet };
 }
 /** Taslağın başlangıç hali. Eski taslakta yoktur: planda duran satırlardan kurulur. */
 const taslakIlk = (t, g) => t.ilk?.[g] || { L: t.p[g].L.filter(x => x.b).map(x => ({ ...x, dk: blokDk(x.b) || null, tek: !!x.b.tek })), niyet: t.p[g].niyet };
@@ -255,13 +258,17 @@ export function planDuzenle({ gun: g0 } = {}) {
   const B = gunu(), Y = gunEkle(B, 1), AD = B === bugun() ? ["Bugün", "Yarın"] : ["Dün", "Bugün"], ilk = { [B]: gunTaslagi(B), [Y]: gunTaslagi(Y) }, metni = p => JSON.stringify([B, Y].map(g => p[g])); let kapandi = false;
   // Yarım kalan taslak bugünkü planın üstüne birleşir; plan bu arada öteki cihazda değişmiş olabilir
   const ad = "plan-" + B, eski = yerel.al("taslak-" + ad);
-  if (eski) { const p = {}; for (const g of [B, Y]) p[g] = eski.p?.[g]?.L ? planBirlestir(taslakIlk(eski, g), eski.p[g], ilk[g]) : ilk[g]; yerel.koy("taslak-" + ad, metni(p) === metni(ilk) ? null : { ...eski, ilk, p }) }
+  if (eski) { const p = {}; for (const g of [B, Y]) p[g] = eski.p?.[g]?.L ? planBirlestir(taslakIlk(eski, g), eski.p[g], ilk[g], planlar().some(x => x.date === g)) : ilk[g]; yerel.koy("taslak-" + ad, metni(p) === metni(ilk) ? null : { ...eski, ilk, p }) }
   // Dün yazılıp kaydedilmemiş plan: bugünün bölümü, yoksa bugüne taşınacak dünkü bölüm geri alınabilir
   const D = gunEkle(B, -1), dunAd = "plan-" + D, dunT = yerel.al("taslak-" + dunAd), dunG = [B, D].find(g => dunT?.p?.[g]?.L && JSON.stringify(taslakIlk(dunT, g)) !== JSON.stringify(dunT.p[g]));
   const dunEkle = son => planBirlestir(taslakIlk(dunT, dunG), dunT.p[dunG], son); let yarim = !!dunG && JSON.stringify(dunEkle(ilk[B])) !== JSON.stringify(ilk[B]); if (dunT && !yarim) yerel.koy("taslak-" + dunAd, null);
   const bas_ = g0 === Y ? Y : B, G = d => d.p[d.gun], tut = (s, k, yon) => { const L = G(s.d).L, i = L.findIndex(x => x.k === k); if (tasi(L, i, i + yon)) duyur(`${L[i + yon].ders}, ${i + yon + 1} / ${L.length}`) };
-  return sayfaAc({
-    ad, baslik: "Planı düzenle", durum: { gun: bas_, ilk, p: structuredClone(ilk), acik: null, ekle: !ilk[bas_].L.length },
+  const durum = { gun: bas_, ilk, p: structuredClone(ilk), acik: null, ekle: !ilk[bas_].L.length };
+  // Öteki cihazda yazılan niyet, burada dokunulmadıysa sayfa açıkken de alana gelir
+  const dinleme = db.dinle("plan", () => { if (!s.acik || s.el.querySelector(".suruk")) return; let deg = false; for (const g of [B, Y]) { const y = planOku(g)?.ifthen || ""; if (y !== ilk[g].niyet && s.d.p[g].niyet === ilk[g].niyet) { for (const o of [ilk, durum.p, s.d.ilk, s.d.p]) if (o?.[g]) o[g].niyet = y; deg = true } }
+    if (!deg) return; s.ciz(); const t = s.el.querySelector('[data-girdi="niyet"]'); if (t && t.value !== G(s.d).niyet) t.value = G(s.d).niyet /* odaktaki alana çizim dokunmaz */ });
+  const s = sayfaAc({
+    ad, baslik: "Planı düzenle", durum,
     dolu: d => metni(d.p) !== metni(ilk),
     ciz: d => { const { L, niyet } = G(d), top = L.reduce((a, x) => a + (x.dk || 0), 0), gAd = AD[d.gun === B ? 0 : 1].toLocaleLowerCase("tr");
       // Son plan sonraki günlere taşınır; sonraki bir günün kendi planı varsa taşınmaz
@@ -280,9 +287,10 @@ export function planDuzenle({ gun: g0 } = {}) {
     },
     girdi: { niyet: (v, el, e, s) => { G(s.d).niyet = v }, sure: (v, el, e, s) => { const x = G(s.d).L.find(z => z.k === el.dataset.id), n = +String(v).replace(/\D/g, ""); x.dk = n ? Math.min(n, 600) : null } },
     sonra: (el, s) => { if (!el._suruk) { el._suruk = true; surukle(el, s, G) } if (odakla) { const o = el.querySelector(odakla); odakla = null; o?.focus({ preventScroll: true }); (o?.closest("li,.pd-e") || o)?.scrollIntoView({ block: "nearest", behavior: azHareket() ? "auto" : "smooth" }) } },
-    kaydet: d => { if (metni(d.p) === metni(ilk)) return; const geri = planKaydet(ilk, d.p); kapandi = true; bildir("Plan kaydedildi", { geri }) },
-    kapandi: () => { if (!kapandi) bildirimKapat() },
+    kaydet: d => { if (metni(d.p) === metni(ilk)) return; const { geri, iki } = planKaydet(ilk, d.p); kapandi = true; bildir("Plan kaydedildi" + (iki ? ". Yazı iki cihazda değişmiş. İkisi de duruyor." : ""), { geri }) },
+    kapandi: () => { dinleme(); if (!kapandi) bildirimKapat() },
   });
+  return s;
 }
 function duzenSatiri(x, i, n, acik, gAd) {
   const [ad, ek] = planAdi(x.ders), H = x.ders === "Deneme" ? Object.entries(DENEME_DK) : SURELER.map(v => ["", v]), ozel = x.dk && !H.some(h => h[1] === x.dk), tek = "Yalnız " + gAd;
@@ -301,16 +309,18 @@ function surukle(el, s, G) {
   el.addEventListener("pointerup", e => { if (z?.id === e.pointerId) bitir(true) }); el.addEventListener("pointercancel", e => { if (z?.id === e.pointerId) bitir(false) });
   el.addEventListener("keydown", e => { const t = e.target.closest?.(".pd-tut"); if (!t || !/^Arrow(Up|Down)$/.test(e.key)) return; e.preventDefault(); const L = G(s.d).L, i = L.findIndex(x => x.k === t.dataset.id), j = i + (e.key === "ArrowUp" ? -1 : 1); if (tasi(L, i, j)) { duyur(`${L[j].ders}, ${j + 1} / ${L.length}`); odakla = `.pd li[data-k="${t.dataset.id}"] .pd-tut`; s.ciz() } });
 }
-/** Son belgeye yalnız burada değişen işlenir. Kimlik ve süre yazısı yalnız değişen bloğa yazılır. */
+/** Son belgeye yalnız burada değişen işlenir. Kimlik ve süre yazısı yalnız değişen bloğa yazılır. → {geri, iki: niyet öteki cihazda da değişmiş, ikisi birlikte yazıldı} */
 function planKaydet(ilk, yeni) {
-  return db.toplu("Plan kaydedildi", tx => { for (const g of Object.keys(yeni)) {
+  let iki_ = false; const geri = db.toplu("Plan kaydedildi", tx => { for (const g of Object.keys(yeni)) {
     if (JSON.stringify(ilk[g]) === JSON.stringify(yeni[g])) continue;
+    const n = yeni[g].niyet, benim = { ...yeni[g], niyet: n === ilk[g].niyet ? n : n.replace(/\s+/g, " ").trim() }, kayitli = tx.al("plan", g) !== undefined;
     tx.guncelle("plan", g, p => {
-      const son = planBirlestir(ilk[g], yeni[g], satirlar(p));
+      const son = planBirlestir(ilk[g], benim, satirlar(p), kayitli); if (n !== ilk[g].niyet && son.niyet !== benim.niyet) iki_ = true;
       const blocks = son.L.map(x => { const b = { ...(x.b || { id: x.k, ders: x.ders, is: "", done: false }) }; if (x.dk !== (blokDk(b) || null)) { b.is = sureYaz(b.is, x.dk); b.id = x.k } if (x.tek !== !!b.tek) { if (x.tek) b.tek = true; else delete b.tek; b.id = x.k } return b });
-      return { ...p, blocks, ifthen: yeni[g].niyet !== ilk[g].niyet ? yeni[g].niyet.replace(/\s+/g, " ").trim() : p.ifthen || "" };
+      return { ...p, blocks, ifthen: son.niyet };
     }, { taslak: planTaslagi(g) });
   } });
+  return { geri, iki: iki_ };
 }
 
 /* ================= hatırlatma ================= */

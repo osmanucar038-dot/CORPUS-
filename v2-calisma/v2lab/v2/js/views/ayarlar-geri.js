@@ -5,6 +5,7 @@
 import { html, liste, bolmeli, simge, bildir, secSor, sayfaAc } from "../ui.js";
 import { db, cfg, bugun } from "../ortak.js";
 import { esit, esitVeri, klon } from "../birles.js";
+import { gunOku } from "../store.js";
 import { tarihUzun, sayi2, sure, denemeNet, gunSoru, seri } from "../core.js";
 
 /* ================= okuma ================= */
@@ -31,6 +32,12 @@ export function yedekOku(metin) {
 const TUR = [["exams", "Deneme"], ["log", "Ajanda günü"], ["defter", "Defter sorusu"], ["plan", "Plan"], ["seans", "Oturum günü"], ["konu", "Konu durumu"], ["ayar", "Seri ve ayar"]], HEP = new Set(["exams", "log", "defter"]);
 /** Depodaki okuma tamamlamalarıyla aynı hal: boş liste ile olmayan liste fark sayılmaz */
 const sade = (c, id, d) => { const y = {}; for (const k in d) { const v = d[k]; if (v != null && !(typeof v === "object" && !Object.keys(v).length)) y[k] = v } return c === "log" || c === "plan" ? { ...y, date: id } : c === "exams" || c === "defter" ? { ...y, id } : y };
+/** Denemenin günü; gün olarak okunamıyorsa yazıldığı hali ("Aralık sonu"), hiç yoksa "" */
+const denemeGunu = d => gunOku(d.date) || String(d.date ?? "").trim();
+/** Eldeki deneme, yazıyla girilmiş tarihiyle: görünümde o tarih boştur */
+const eldeki = (c, id) => { const e = db.al(c, id), t = e && c === "exams" && db.hamTarih(id); return t ? { ...e, date: t } : e };
+/** Eski yedekler yazılı tarihi boş taşır. Depo onu zaten korur, bu yüzden boş hali fark sayılmaz. */
+const ayniMi = (c, id, y, e) => { if (c !== "exams") return esitVeri(sade(c, id, y), sade(c, id, e)); const b = denemeGunu(e), a = denemeGunu(y) || (gunOku(b) ? "" : b); return esitVeri(sade(c, id, { ...y, date: a }), sade(c, id, { ...e, date: b })) };
 const bosMu = v => v == null || v === "" || (typeof v === "object" && !Object.keys(v).length);
 const PARCA = {
   topics: (v, e) => nesne(v) ? Object.keys(v).map(k => ({ tur: "konu", oz: k, ad: k.split("|").filter(Boolean).join(" · "), y: nesne(v[k]) ? v[k] : null, e: e?.[k] })) : [],
@@ -44,8 +51,8 @@ const AYAR_ADI = { fetihStart: "Fetih başlangıcı", odak: "Öne alınan konula
 export function karsilastir({ D, atla }) {
   const B = new Map(), ek = { uzay: "", harita: null }, koy = (k, u) => { if (u.y == null) return void atla++; B.set(k, { k, ...u, hal: bosMu(u.e) ? "yeni" : u.ayni ?? esit(u.y, u.e) ? "ayni" : "farkli" }) };
   for (const { coll, id, data } of D) {
-    const e = db.al(coll, id);
-    if (coll !== "meta") { koy(coll + "/" + id, { tur: coll, coll, id, y: data, e, ayni: !!e && esitVeri(sade(coll, id, data), sade(coll, id, e)) }); continue }
+    const e = eldeki(coll, id);
+    if (coll !== "meta") { koy(coll + "/" + id, { tur: coll, coll, id, y: data, e, ayni: !!e && ayniMi(coll, id, data, e) }); continue }
     if (id === "space") { if (e) ek.uzay = esitVeri(sade("meta", id, data), sade("meta", id, e)) ? "" : "farkli"; else koy("meta/space", { tur: "ayar", coll, id, ad: "Uzay düzeni", y: data }); continue }
     if (id !== "config" && id !== "v2") { koy("meta/" + id, { tur: "ayar", coll, id, ad: `Ayar: ${id}`, y: data, e, ayni: !!e && esitVeri(data, e) }); continue }
     if (id === "v2" && nesne(data.harita) && bosMu(e?.harita)) ek.harita = data.harita;
@@ -55,7 +62,7 @@ export function karsilastir({ D, atla }) {
       else koy(`${id}/${a}`, { tur: "ayar", id, alan: a, ad: AYAR_ADI[a] || `Diğer ayar: ${a}`, y: v, e: e?.[a] });
     }
   }
-  const sira = u => TUR.findIndex(x => x[0] === u.tur), gun = u => u.y.date || u.y.created || (gunMu(u.id) ? u.id : ""), L = [...B.values()].sort((a, b) => sira(a) - sira(b) || (gun(b) > gun(a) ? 1 : gun(b) < gun(a) ? -1 : 0));
+  const sira = u => TUR.findIndex(x => x[0] === u.tur), gun = u => (u.tur === "exams" ? gunOku(u.y.date) : u.y.date) || u.y.created || (gunMu(u.id) ? u.id : ""), L = [...B.values()].sort((a, b) => sira(a) - sira(b) || (gun(b) > gun(a) ? 1 : gun(b) < gun(a) ? -1 : 0));
   return { L, yeni: L.filter(u => u.hal === "yeni"), farkli: L.filter(u => u.hal === "farkli"), atla, ...ek };
 }
 
@@ -93,7 +100,7 @@ const dkYaz = m => m < 60 ? `${m} dk` : sure(m);
 const birimAdi = (u, c) => u.ad || AD[u.tur](u, c);
 /** Kaydı anlatan kısa sözler, en önemlisi önde. Farklı kayıtta yalnız ayrılanlar gösterilir. */
 const OZET = {
-  exams: e => [gunYaz(e.date) || "Tarih yok", (e.scores || []).length ? sayi2(denemeNet({ scores: e.scores })) + " net" : "Net yok", varsa((e.mistakes || []).length, "yanlış ve boş"), varsa(say(e.mistakes, m => m.hk), "kodlu"), varsa(say(e.mistakes, m => (m.testler || []).length), "test"), varsa(say(e.mistakes, m => m.defter), "defterde"), e.name || "Adsız", e.note ? "Notlu" : "Not yok"],
+  exams: e => [gunYaz(gunOku(e.date)) || denemeGunu(e) || "Tarih yok", (e.scores || []).length ? sayi2(denemeNet({ scores: e.scores })) + " net" : "Net yok", varsa((e.mistakes || []).length, "yanlış ve boş"), varsa(say(e.mistakes, m => m.hk), "kodlu"), varsa(say(e.mistakes, m => (m.testler || []).length), "test"), varsa(say(e.mistakes, m => m.defter), "defterde"), e.name || "Adsız", e.note ? "Notlu" : "Not yok"],
   log: g => [varsa(gunSoru(g), "soru"), g.min ? dkYaz(g.min) : "Süre yok", varsa((g.lines || []).length, "satır"), g.enerji ? `Enerji ${g.enerji}` : "Enerji yok", g.note ? "Notlu" : "Not yok"],
   defter: q => [varsa((q.reviews || []).length, "tekrar"), q.done ? "Bitti" : q.next ? `Sıradaki ${gunYaz(q.next)}` : "Sırası yok", q.konu || q.grup || "Konusu yok", q.hk ? "Kodlu" : "Kod yok", q.cozum ? "Çözümlü" : "Çözüm yok", q.not ? "Notlu" : "Not yok"],
   plan: p => [varsa((p.blocks || []).length, "ders"), varsa(say(p.blocks, b => b.done), "bitti"), (p.blocks || []).map(b => b.ders).filter(Boolean).join(", "), p.ifthen || "Niyet yok"],
@@ -135,7 +142,7 @@ function ozetAc(Y, dosya) {
         const S = secilen(d), N = karsilastir(Y), H = new Map(N.L.map(u => [u.k, u]));
         if (S.some(u => { const n = H.get(u.k); return !n || n.hal !== u.hal || (n.hal === "farkli" && !esit(n.e, u.e)) })) { A = N; const V = new Set(A.L.map(u => u.k + u.hal)); for (const k in d.al) if (!V.has(k + "farkli")) delete d.al[k]; for (const k in d.cik) if (!V.has(k + "yeni")) delete d.cik[k]; s.ciz(); bildir("Kayıtlar değişti. Özete yeniden bak."); return false }
         let g; try { g = yedekYaz(S, A.harita) } catch (e) { console.error(e); bildir("Geri yüklenemedi. Eldeki kayıtlar aynı."); return false }
-        if (g) bildir(`Yedekten ${S.length} kayıt yüklendi`, { geri: g });
+        if (g) bildir(`Yedekten ${S.length} kayıt yüklendi`, { geri: g }); else bildir("Hiçbir kayıt değişmedi");
       },
     } : {}),
   });

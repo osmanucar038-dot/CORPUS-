@@ -70,8 +70,10 @@ async function esitle() {
 const ESIT_SIMGE = doner => `<svg class="si${doner ? " ay-don" : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 9A8 8 0 0 0 5.200 7.800M4.500 4.500v4h4M4.500 15a8 8 0 0 0 14.300 1.200M19.500 19.500v-4h-4"/></svg>`;
 
 /* ================= yedek ================= */
+/** Bütün kayıtlar. Döküm okunamayan deneme tarihini boş verir ("Aralık sonu"); yedeğe yazıldığı haliyle girer. */
+const yedekKayitlari = () => db.dokum().map(x => { const t = x.coll === "exams" && db.hamTarih(x.id); return t ? { ...x, data: { ...x.data, date: t } } : x });
 async function yedekle() {
-  const D = db.dokum(); if (!D.length) return bildir("Yedeklenecek kayıt yok"); const ad = `corpus-yedek-${bugun()}.json`, tarih = new Date().toISOString();
+  const D = yedekKayitlari(); if (!D.length) return bildir("Yedeklenecek kayıt yok"); const ad = `corpus-yedek-${bugun()}.json`, tarih = new Date().toISOString();
   const dosya = new File([`{"uygulama":"CORPUS","surum":1,"tarih":${JSON.stringify(tarih)},"fotograflar":"hariç","kayitSayisi":${D.length},"docs":[\n${D.map(x => JSON.stringify(x)).join(",\n")}\n]}\n`], ad, { type: "application/json" });
   const oldu = () => { yerel.koy("yedek", bugun()); yenile() };
   // Ana ekrandan açılan uygulamada indirme bağlantısı güvenilmez: paylaşım sayfasındaki "Dosyalar'a Kaydet" kullanılır

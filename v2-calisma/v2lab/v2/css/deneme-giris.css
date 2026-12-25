@@ -6,17 +6,18 @@
 
 /* ---------- 1. yerleşim ---------- */
 .dg{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
-.dg-k{min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:4px 16px 20px;scroll-padding:8px 0 16px}
-.dg-u:not(:empty){margin-bottom:12px}.dg-t{margin-top:24px}
+/* Üst boşluk kaydırma alanında değil içindedir: yapışkan başlığın üstünde satır görünmez */
+.dg-k{min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:0 16px 20px;scroll-padding:8px 0 16px}
+.dg-u{padding-top:4px}.dg-u:not(:empty){margin-bottom:12px}.dg-t{margin-top:24px}
 .dg-p{padding:8px 16px 4px;border-top:.5px solid var(--sep)}.dg[data-tus="0"] .dg-tus{display:none}
 @container dg (min-width:40em){
   .dg{grid-template:"s u" auto "s t" minmax(0,1fr) "s p" auto/minmax(0,1.28fr) minmax(0,1fr);column-gap:28px;padding:4px 24px 0}
-  .dg-k{display:contents}.dg-s{grid-area:s;overflow:hidden auto;overscroll-behavior:contain;min-height:0;margin:0 -6px;padding:0 6px 8px;scroll-padding:8px 0}.dg-u{grid-area:u}.dg-t{grid-area:t;margin:0;min-height:0;overflow:hidden auto;margin:0 -4px;padding:4px 4px 8px}.dg-p{grid-area:p;padding:8px 0 4px;border:0}
+  .dg-k{display:contents}.dg-s{grid-area:s;overflow:hidden auto;overscroll-behavior:contain;min-height:0;margin:0 -6px;padding:0 6px 8px;scroll-padding:8px 0}.dg-u{grid-area:u;padding:0}.dg-t{grid-area:t;margin:0;min-height:0;overflow:hidden auto;margin:0 -4px;padding:4px 4px 8px}.dg-p{grid-area:p;padding:8px 0 4px;border:0}
   .dg[data-tus="0"]:not([data-duz]) .dg-tus{display:grid}
 }
 /* alçak ekran (yatık iPhone): sağda yalnız toplam ve tuşlar, künye solda satırların altında. Eşik px: büyük yazıda da yan yana kalır, yoksa tuşlar satırları örter */
 @media (max-height:499px){
-  @container dg (min-width:540px){.dg{grid-template:minmax(0,1fr)/minmax(0,1.28fr) minmax(0,1fr);column-gap:28px;padding:0 calc(20px + var(--sr)) 0 calc(20px + var(--sl))}.dg-k{display:block;padding:0 6px 12px;margin:0 -6px}.dg-s{overflow:visible;padding:0;margin:0}.dg-t{margin:20px 0 0;padding:0;overflow:visible}.dg-p{grid-area:auto;padding:0;border:0}.dg[data-tus="0"]:not([data-duz]) .dg-tus{display:grid}}
+  @container dg (min-width:540px){.dg{grid-template:minmax(0,1fr)/minmax(0,1.28fr) minmax(0,1fr);column-gap:28px;padding:0 calc(20px + var(--sr)) 0 calc(20px + var(--sl))}.dg-k{display:block;padding:0 6px 12px;margin:0 -6px}.dg-u{padding:0}.dg-s{overflow:visible;padding:0;margin:0}.dg-t{margin:20px 0 0;padding:0;overflow:visible}.dg-p{grid-area:auto;padding:0;border:0}.dg[data-tus="0"]:not([data-duz]) .dg-tus{display:grid}}
   @container dg (min-width:540px) and (max-width:46em){.dg .dg-iki{grid-template-columns:minmax(0,1fr)}}
   /* düzenleme: tuşlar kapalıyken künye sağda, netin altında; hücre seçilince tuşlara yer açar ve satırların altına iner */
   @container dg (min-width:540px){.dg[data-duz][data-tus="0"]{grid-template:"s p" auto "s t" minmax(0,1fr)/minmax(0,1.28fr) minmax(0,1fr)}.dg[data-duz][data-tus="0"] .dg-k{display:contents}.dg[data-duz][data-tus="0"] .dg-u{display:none}.dg[data-duz][data-tus="0"] .dg-s{grid-area:s;overflow:hidden auto;margin:0 -6px;padding:0 6px 12px}.dg[data-duz][data-tus="0"] .dg-t{grid-area:t;overflow:hidden auto;margin:0 -4px;padding:4px 4px 12px}.dg[data-duz][data-tus="0"] .dg-p{grid-area:p}.dg[data-duz][data-tus="0"] .dg-iki{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}}
@@ -30,7 +31,7 @@
    Ölçü satırların kendi sütunudur (dgs): yan yana düzende sütun sayfadan dardır. */
 .dg-s{container:dgs/inline-size}
 .dg-bas,.dg-r{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,var(--hg,max(46px,2.7rem))) 3.5rem;align-items:center;column-gap:5px}
-.dg-bas{font-size:max(.706rem,11px);color:var(--tx2);text-align:center;padding-bottom:4px;min-height:20px;position:sticky;top:0;z-index:1;background:var(--s1)}.dg-bas span:last-child{text-align:right}
+.dg-bas{font-size:max(.706rem,11px);color:var(--tx2);text-align:center;padding-bottom:4px;min-height:20px;position:sticky;top:0;z-index:1;background:var(--s1);box-shadow:0 -1px var(--s1)}.dg-bas span:last-child{text-align:right}
 .dg-r{padding:2px 0;min-height:48px;scroll-margin:8px}.dg-d{display:flex;align-items:center;gap:10px;min-width:0}.dg-d .rk{width:5px;height:28px}.dg-d>span{min-width:0;display:flex;flex-direction:column}.dg-d b{line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.dg-d small{font-size:max(.765rem,12px);line-height:1.25;color:var(--tx3)}.dg-d small.not{color:var(--tx)}
 .dg-h{width:100%;min-width:44px;height:44px;border:0;border-radius:var(--r-f);background:var(--s2);text-align:center;font-size:1.176rem;font-weight:600;padding:0;caret-color:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}.dg-h::placeholder{color:var(--tx3);font-weight:400}.dg-h:active{background:var(--s3)}.dg-h::selection{background:none}
 .dg-h.hes{background:none;color:var(--tx2);font-weight:500}.dg-h[data-sec]{outline:3px solid #fff;outline-offset:-1px;background:var(--s3);color:#fff}.dg-h:focus-visible:not([data-sec]){outline-width:2px}

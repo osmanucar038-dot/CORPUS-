@@ -4,7 +4,7 @@
 import { html, ham, simge, dn, satir, bos, cipler, bolmeli, sayac, sayfaAc, menuAc, bildir, bildirimKapat, geriOgesi, tumuSatiri, konuAdi, altigen, katla } from "../ui.js";
 import { db, defter, exams, cfg, planlar, bugun, v2, adres, git, yenile, yerel, ekran, sakla } from "../ortak.js";
 import { bekleyenler, oturumSirasi, sonrakiGun, tekrarla, adimIzi, benzerZamani, GUNLUK_SINIR } from "../tekrar.js";
-import { tarihUzun, gunEkle, HATA_KODU, SABLON, konuHaritasi, defterYeni, planGetir, kisaAdi, yanlisYeri } from "../core.js"; import { SONRAKI_ADIM } from "../motor.js";
+import { metinBirlestir } from "../birles.js"; import { tarihUzun, gunEkle, HATA_KODU, SABLON, konuHaritasi, defterYeni, planGetir, kisaAdi, yanlisYeri } from "../core.js"; import { SONRAKI_ADIM } from "../motor.js";
 import * as O from "../oturum.js"; import { kalemKur, kalemCubugu, kalemIsleri, cozumler, cozumCizgileri, yedekleriKurtar, araclar, aracYap } from "./kalem.js";
 
 /* ================= ortak ================= */
@@ -45,8 +45,8 @@ let suzgec = yerel.al("defter-ders", ""), hepsiAcik = false, detay = { id: "", c
 const LISTE_ILK = 40;
 const bol = sakla((D, g, s) => { const B = bekleyenler(D, g, s), V = new Set(B), k = q => sonrakiGun(q, s) || "9999"; const K = D.filter(q => !V.has(q)); return { B, S: K.filter(q => sonrakiGun(q, s) || !q.done).sort((a, b) => k(a).localeCompare(k(b))), T: K.filter(q => q.done && !sonrakiGun(q, s)).sort((a, b) => ((b.reviews || []).at(-1)?.date || "").localeCompare((a.reviews || []).at(-1)?.date || "")) } });
 function sorusatiri(q, tur, secili) {
-  const g = sonrakiGun(q, sinav()), gizli = tur === "bugun" || tur === "kalan", ad = gizli ? dersYaz(q) : konuAdi(q), alt = gizli ? yerYaz(q) : [dersYaz(q), yerYaz(q)].filter(Boolean).join(" · "), son = tur === "sirada" ? gunYaz(g) : tur === "kalan" ? "Yarın" : "";
-  return satir({ k: q.id, git: adres("defter", q.id), ders: q.ders, on: html`<i class="rk"></i>${kresim(q)}`, ad, alt: alt || undefined, ek: tur === "biten" ? html`<small>${saglamMi(q)}</small>` : html`<span class="df-al">${iz(q)}${son ? html`<small class="num">${son}</small>` : ""}</span>`, secili, etiket: [ad, alt, tur === "biten" ? saglamMi(q) : `7 adımdan ${adim(q)}`, son].filter(Boolean).join(", ") });
+  const g = sonrakiGun(q, sinav()), gizli = tur === "bugun" || tur === "kalan", ad = gizli ? dersYaz(q) : konuAdi(q), tam = [dersYaz(q), yerYaz(q)].filter(Boolean).join(" · "), alt = gizli ? yerYaz(q) : tur === "sirada" && q.img && (ekran.g < 700 || ekran.genis) ? dersYaz(q) /* dar listede kaynak ayrıntıda durur */ : tam, son = tur === "sirada" ? gunYaz(g) : tur === "kalan" ? "Yarın" : "";
+  return satir({ k: q.id, git: adres("defter", q.id), ders: q.ders || "yok", on: html`<i class="rk"></i>${kresim(q)}`, ad, alt: alt || undefined, ek: tur === "biten" ? html`<small>${saglamMi(q)}</small>` : iz(q), sonAlt: son, secili, etiket: [ad, gizli ? alt : tam, tur === "biten" ? saglamMi(q) : `7 adımdan ${adim(q)}`, son].filter(Boolean).join(", ") });
 }
 function listeCiz(id) {
   const D = defter(); if (!D.length) return { baslik: "Defter", ana: bos("Soru yok.", "Soru ekle", "soru-ekle") };
@@ -155,8 +155,9 @@ function cozumBagla(kok) {
   const q = al(detay.id), c = q && cozumler(q)[detay.coz]; if (!c) return; const b = bakilan = { el, k: null }, foto = c.foto && c.foto !== "-" ? c.foto : c.foto ? "" : q.img;
   cozumCizgileri(q, c).then(L => { if (bakilan !== b) return; b.k = kalemKur(el, { img: foto, bosMetin: foto ? "" : yerYaz(q) || "Fotoğraf yok.", salt: true, cizgiler: L || [] }); if (!L) b.k.onizle({ png: c.img }) });
 }
-/** Neden satırı, ait olduğu tekrarın tarihiyle deftere yazılır */
-function nedenYaz(R) { const id = R.ids[R.i], m = R.neden[id]; if (m == null || !al(id)) return; const t = m.trim(), g = R.sonuc[id]?.gun || bugun(); delete R.neden[id]; if ((al(id).neden?.[g] || "") === t) return; db.guncelle("defter", id, d => { d.neden = { ...d.neden }; if (t) d.neden[g] = t; else delete d.neden[g]; return d }, { etiket: "Neden kaçtı" }) }
+const IKI_YAZI = "Yazı iki cihazda değişmiş. İkisi de duruyor."; // app.js eşitlemede aynısını söyler
+/** Neden satırı, ait olduğu tekrarın tarihiyle deftere yazılır. Öteki cihaz aynı satıra yazdıysa ikisi de kalır (nedenIlk = yazmaya başladığı andaki hal) */
+function nedenYaz(R) { const id = R.ids[R.i], m = R.neden[id]; if (m == null || !al(id)) return; const t = m.trim(), g = R.sonuc[id]?.gun || bugun(), ilk = R.nedenIlk?.[id] ?? ""; delete R.neden[id]; if (R.nedenIlk) delete R.nedenIlk[id]; if (t === ilk) return; let son = t; db.guncelle("defter", id, d => { son = metinBirlestir(ilk, t, d.neden?.[g], "text"); d.neden = { ...d.neden }; if (son) d.neden[g] = son; else delete d.neden[g]; return d }, { etiket: "Neden kaçtı" }); if (son !== t) setTimeout(() => bildir(IKI_YAZI, { sure: 5000 }), 60) }
 
 function turBitir(R) {
   R.bitti = true; R.cevap = false; const L = Object.values(R.sonuc), s = benimSayac(R); if (!s) return turKoy(); const dk = O.sayilar(s).gecen;
@@ -171,7 +172,7 @@ function sonCiz(R) {
   const L = R.ids.filter(id => R.sonuc[id]).map(id => [al(id), R.sonuc[id]]), d = L.filter(x => x[1].ok).length, g = bugun(), kalan = bekleyenler(defter(), g, sinav()).length, hak = hakAl(g), dusuk = L.length > 2 && d / L.length <= .7;
   return { baslik: "Tekrar bitti", tam: true, geri: "#/defter", ana: html`<div class="dt-bitti" data-k="bitti"><div class="dt-bk"><h1>${L.length} soru bitti. ${d} doğru.</h1>${dusuk ? html`<p class="i2">Karışık set daha zor gelir. Düşük skor normal.</p>` : ""}${kalan && !hak ? html`<p class="i2">Bugünlük tamam. ${kalan} soru yarına kaldı.</p>` : ""}
     ${R.sor ? html`<div class="kart dt-sor"><p><b>${R.duzelt ? "" : "Sayaç açık kalmış. "}Kaç dakika çalıştın?</b></p>${sayac({ ad: "dk", etiket: "Dakika", deger: R.dk, oneri: O.aktif()?.hedefDk })}</div>` : R.yazi ? html`<p class="i2 num">${R.geri && !db.gecmis().some(g => g.id === R.geri) ? "Süre geri alındı." : R.yazi}</p>` : ""}
-    <ul class="gl">${L.map(([q, s]) => satir({ k: q.id, git: adres("defter", q.id), ders: q.ders, ad: konuAdi(q), alt: dersYaz(q), son: s.ok ? "Doğru" : "Yanlış", sonAlt: sonrakiGun(q, sinav()) ? gunYaz(sonrakiGun(q, sinav())) : s.ok ? saglamMi(q) : "" }))}</ul></div>
+    <ul class="gl dt-l">${L.map(([q, s]) => satir({ k: q.id, git: adres("defter", q.id), ders: q.ders || "yok", ad: konuAdi(q), alt: dersYaz(q), son: s.ok ? "Doğru" : "Yanlış", sonAlt: sonrakiGun(q, sinav()) ? gunYaz(sonrakiGun(q, sinav())) : s.ok ? saglamMi(q) : "" }))}</ul></div>
     <div class="dt-dg">${R.sor ? html`<button type="button" class="d" data-is="sureAtla">Süreyi yazma</button><button type="button" class="d ana" data-is="sureKaydet" ${R.dk ? "" : ham('aria-disabled="true"')}>Süreyi kaydet</button>` : html`${kalan ? html`<button type="button" class="d" data-is="turBasla">${Math.min(kalan, hak || GUNLUK_SINIR)} soru daha</button>` : ""}<button type="button" class="d ana" data-is="turTamam">Bitir</button>`}</div></div>` };
 }
 /** Kâğıdı kurar; aynı soruda dokunmaz */
@@ -200,7 +201,7 @@ export default {
   ciz([id, tekId]) { ekranda &&= id === "tekrar"; return id === "tekrar" ? turCiz(tekId) : listeCiz(id) },
   sonra(ana, [id], yan) {
     if (!bagli) { bagli = true; document.addEventListener("paste", yapistir); document.addEventListener("dragover", uzerinde); document.addEventListener("drop", birak) }
-    ekranda = id === "tekrar"; kagitBagla(ana); if (ekranda) { const R = acikTur(); if (Kel && R) { ekranKilidi(true); sureBaslat(R) } } else { if (TEK || TUR?.cevap) nedenBirak(); tekSil(); yedekleriKurtar(); ekranKilidi(false); resimleriBagla(ana); resimleriBagla(yan) } cozumBagla(id === "tekrar" ? null : yan)
+    ekranda = id === "tekrar"; kagitBagla(ana); if (ekranda) { const R = acikTur(); if (Kel && R) { ekranKilidi(true); sureBaslat(R); const n = ana.querySelector(".dt-ned"), id = R.ids[R.i]; if (n) alanEsle(n, R.neden[id] ?? al(id)?.neden?.[R.sonuc[id]?.gun] ?? "") } } else { if (TEK || TUR?.cevap) nedenBirak(); tekSil(); yedekleriKurtar(); ekranKilidi(false); resimleriBagla(ana); resimleriBagla(yan) } cozumBagla(id === "tekrar" ? null : yan)
   },
   kapat() { nedenBirak(); ekranda = false; K?.kapat(); K = Kel = null; tekSil(); cozumBagla(null); ekranKilidi(false); bagli = false; document.removeEventListener("paste", yapistir); document.removeEventListener("dragover", uzerinde); document.removeEventListener("drop", birak) },
   geriAl() { const T = ekranda && !TEK && TUR; if (T?.bitti && T.geri && db.gecmis()[0]?.id === T.geri) { bildir(sureGeri(T) ? "Geri alındı: Tekrar" : "Geri alınamadı. Kayıt sonradan değişmiş."); return true } if (!Kel || !K || acikTur()?.cevap) return false; if (!K.geriVar()) return false; K.geriAl(); return true },
@@ -216,7 +217,7 @@ export default {
       const R = acikTur(), id = R.ids[R.i], ok = el.dataset.v === "1", bz = R.benzer[id], b = !!bz && !bz.kapali, g = turGunu(R); if (R.sonuc[id] || Date.now() - cevapAn < 450) return; K?.kaydet(); cevapAn = Date.now();
       const geri = db.guncelle("defter", id, q => { const c = tekrarla(q, ok, g, sinav()); if (b) c.reviews.at(-1).benzer = true; return c }, { etiket: ok ? "Doğru çözdüm" : "Yine yanlış" }); R.sonuc[id] = { ok, geri, gun: g, ...(b ? { benzer: true } : {}) }; R.cevap = true; koy(R);
     },
-    cevapGeri() { const R = acikTur(), id = R.ids[R.i], s = R.sonuc[id]; if (Date.now() - cevapAn < 450 || !s) return; cevapAn = Date.now(); if (!db.geriAl(s.geri)) return bildir("Geri alınamadı. Kayıt sonradan değişmiş."); delete R.sonuc[id]; delete R.neden[id]; R.cevap = false; if (eskiGoster) { eskiGoster = false; K?.onizle(null) } koy(R) },
+    cevapGeri() { const R = acikTur(), id = R.ids[R.i], s = R.sonuc[id]; if (Date.now() - cevapAn < 450 || !s) return; cevapAn = Date.now(); if (!db.geriAl(s.geri)) return bildir("Geri alınamadı. Kayıt sonradan değişmiş."); delete R.sonuc[id]; delete R.neden[id]; if (R.nedenIlk) delete R.nedenIlk[id]; R.cevap = false; if (eskiGoster) { eskiGoster = false; K?.onizle(null) } koy(R) },
     siradaki() { const R = acikTur(); if (Date.now() - cevapAn < 450) return; cevapAn = Date.now(); nedenYaz(R); if (R.tek) return turKapat(); do R.i++; while (R.sonuc[R.ids[R.i]]); R.cevap = false; if (R.i >= R.ids.length) turBitir(R); turKoy() },
     async eskiCozum() { eskiGoster = !eskiGoster; const R = acikTur(), q = al(R.ids[R.i]), k = K; if (!eskiGoster) return k?.onizle(null); const c = cozumler(q).filter(x => !x.foto && x.t !== R.t[q.id])[0], L = await cozumCizgileri(q, c); if (k === K && eskiGoster) k.onizle(L ? { cizgiler: L } : { png: c.img }) },
     benzerAc() { const R = acikTur(), q = al(R.ids[R.i]); R.benzer[q.id] = R.benzer[q.id] ? { ...R.benzer[q.id], kapali: false } : benzerBul(q); koy(R) }, benzerKapat() { const R = acikTur(), id = R.ids[R.i]; R.benzer[id] = { ...R.benzer[id], kapali: true }; koy(R) },
@@ -228,7 +229,7 @@ export default {
     sureKaydet() { const R = TUR; if (R.dk) sureYaz(R, R.dk) }, sureAtla() { const R = TUR; if (benimSayac(R)) O.vazgec(); R.sor = false; R.yazi = "Süre yazılmadı."; turKoy() },
     eksi() { TUR.dk = Math.max(0, (TUR.dk || 0) - 5) || null }, artir() { TUR.dk = Math.min(720, (TUR.dk || 0) + 5) }, oneri(el) { TUR.dk = +el.dataset.v },
   },
-  girdi: { neden(v) { const R = acikTur(); R.neden[R.ids[R.i]] = v; koy(R) }, sayi(v) { TUR.dk = Math.min(720, +v.replace(/\D/g, "") || 0) || null } },
+  girdi: { neden(v) { const R = acikTur(), id = R.ids[R.i]; if (R.neden[id] == null) (R.nedenIlk ||= {})[id] = al(id)?.neden?.[R.sonuc[id]?.gun] || ""; R.neden[id] = v; koy(R) }, sayi(v) { TUR.dk = Math.min(720, +v.replace(/\D/g, "") || 0) || null } },
 };
 
 /* ================= soru ekle, düzenle ================= */
@@ -240,8 +241,9 @@ const sonKaynaklar = () => [...new Set([...defter()].filter(q => q.kaynak && !q.
 const ALANLAR = [["img"], ["soruNo"], ["cevap"], ["not"], ["sinav", "ders", "konu"]]; // birlikte anlamlı alanlar bölünmez
 const formaAl = q => ({ img: q.img || "", soruNo: String(q.soruNo || ""), cevap: q.cevap || "", not: q.not || "", sinav: q.sinav || "", ders: q.ders || "", konu: q.grup || q.konu || "" });
 const duzenFormu = q => ({ i: 0, ara: "", kaynak: q.kaynak || "", L: [formaAl(q)], ilk: { kaynak: q.kaynak || "", ...formaAl(q) } });
-/** Düzenleme formunda dokunulmamış alanlar kaydın son halini alır: taslak açılırken, öteki cihaz yazınca ve kaydederken. ilk = formun gördüğü son kayıt */
-function formBirlestir(d, y) { const x = d.L[0], o = d.ilk || {}; for (const G of ALANLAR) if (G.every(k => x[k] === o[k])) G.forEach(k => { x[k] = y[k] }); if (d.kaynak === o.kaynak) d.kaynak = y.kaynak; d.ilk = { ...y } }
+/** Düzenleme formunda dokunulmamış alanlar kaydın son halini alır: taslak açılırken, öteki cihaz yazınca ve kaydederken. ilk = formun gördüğü son kayıt.
+ * Not: o da öteki cihaz da yazdıysa ilk.not açılıştaki halde kalır, duzenle() iki yazıyı birleştirir. */
+function formBirlestir(d, y) { const x = d.L[0], o = d.ilk || {}; for (const G of ALANLAR) if (G.every(k => x[k] === o[k])) G.forEach(k => { x[k] = y[k] }); if (d.kaynak === o.kaynak) d.kaynak = y.kaynak; d.ilk = { ...y, ...(x.not !== y.not && { not: o.not ?? "" }) } }
 const formDegisti = d => d.kaynak !== d.ilk.kaynak || ALANLAR.flat().some(k => d.L[0][k] !== d.ilk[k]);
 /** soruEkle() yeni sorular · soruEkle({dosyalar}) hazır fotoğraflarla · soruEkle({id}) düzenleme. Her fotoğraf ayrı bir sorudur. */
 export function soruEkle({ id = "", dosyalar = [] } = {}) {
@@ -295,7 +297,7 @@ export function soruEkle({ id = "", dosyalar = [] } = {}) {
     girdi: { foto(v, el) { const F = [...el.files]; el.value = ""; fotoEkle(F) }, ara(v, el, e, s) { s.d.ara = v }, kaynak(v, el, e, s) { s.d.kaynak = v }, no(v, el, e, s) { sec(s.d).soruNo = v }, not(v, el, e, s) { sec(s.d).not = v } },
     gecerli: d => { if (hazirlanan > 0) return "Fotoğraf hazırlanıyor"; if (tek(d) && !d.L[0].img && !d.kaynak.trim() && !(Q && !d.ilk.img && !d.ilk.kaynak.trim())) return "Fotoğraf ekle ya da kaynağı yaz."; const i = d.L.findIndex(x => !x.ders); return i < 0 || (Q && !d.ilk.ders) ? true : tek(d) ? "Ders seç." : `${i + 1}. fotoğrafın dersini seç.` },
     async kaydet(d) { if (Q && !al(id)) { silinmis(); return false } const o = Q ? await duzenle(Q, d) : yeniKaydet(d); if (o === "yok") { silinmis(); return false } if (o !== false) kayitli = true; return o },
-    sonra(el) { resimleriBagla(el) },
+    sonra(el, s) { resimleriBagla(el); const o = document.activeElement, g = el.contains(o) && o.dataset.girdi; if (g) alanEsle(o, { not: sec(s.d).not, no: sec(s.d).soruNo, kaynak: s.d.kaynak }[g]) },
     kapandi() { birak?.(); if (silindi && !kayitli) bildirimKapat(); document.removeEventListener("paste", yapistirS); document.removeEventListener("dragover", surukle); document.removeEventListener("drop", birakS); if (!kayitli && !yerel.al("taslak-" + ad)) eklenen.forEach(i => db.foto.vazgec(i)); else if (kayitli) { const K = new Set(s.d.L.map(x => x.img)); eklenen.forEach(i => K.has(i) || db.foto.vazgec(i)) } },
   });
   // Düzenlenen soru başka cihazda değişirse form onu alır; silinirse sayfa kapanmaz, yazılanlar durur
@@ -311,6 +313,8 @@ function yeniKaydet(d) {
 }
 /** Sorunun denemedeki yeri ve beklenen yanlış: silinip yeniden kaydedilen soru aynı yanlışa bağlanır */
 const bagAl = id => { const b = baglar(exams()).get(id); return b && { eid: b.e.id, mi: b.mi, m: b.e.mistakes[b.mi] } };
+/** yama odaktaki alana dokunmaz. Öğrencinin değiştirmediği alana öteki cihazın yazısı buradan gelir; yoksa eski yazının üstüne yazıp ötekini silerdi. */
+function alanEsle(el, v) { if (v == null) return; const y = String(v).replace(/\r\n?/g, "\n"); if (el.value !== y) el.value = y }
 /**
  * Yalnız formda değişen alanlar, kaydın o anki halinin üstüne yazılır. Fotoğraf değişirse eski çözüm eski fotoğrafıyla saklanır.
  * → "yok": soru bu arada silinmiş, hiçbir şey yazılmadı. yeniden: {bag} verilirse silinmiş soru son bilinen haliyle geri yazılır.
@@ -319,8 +323,9 @@ async function duzenle(son, d, yeniden = null) {
   const x = d.L[0], once = al(son.id) || son, C = x.img !== d.ilk.img && once.cozum ? cozumler(once).find(c => c.son) : null;
   if (C) try { if (!await db.foto.json(C.cizgi)) { const S = await db.foto.json("czs-" + son.id); if (S) await db.foto.koy(C.cizgi, "application/json", S) } } catch { bildir("Eski çözüm daha inmedi. Bağlantı gelince değiştir."); return false }
   const Q = al(son.id); if (!Q && !yeniden) return "yok"; formBirlestir(d, duzenFormu(Q || son).ilk);
-  const uygula = q => {
-    const o = duzenFormu(q).ilk; for (const [k, v] of [...["soruNo", "cevap", "not", "sinav", "ders"].map(k => [k, x[k]]), ["kaynak", d.kaynak]]) if (v !== o[k]) q[k] = v.trim();
+  let ikiNot = ""; const uygula = q => {
+    const o = duzenFormu(q).ilk; for (const [k, v] of [...["soruNo", "cevap", "sinav", "ders"].map(k => [k, x[k]]), ["kaynak", d.kaynak]]) if (v !== o[k]) q[k] = v.trim();
+    if (x.not !== d.ilk.not) { const n = x.not.trim(); ikiNot = metinBirlestir(d.ilk.not, n, q.not, "not"); if (ikiNot === n) ikiNot = ""; q.not = ikiNot || n }
     if (x.konu !== o.konu) q.unite = q.konu = q.grup = x.konu;
     if (x.img !== o.img) { q.img = x.img; if (C && q.cozum === C.img) { q.eskiCozum = [...(q.eskiCozum || []), { img: C.img, cizgi: C.cizgi, at: C.at, foto: o.img || "-" }]; delete q.cozum; delete q.cozumAt } }
     return q;
@@ -329,5 +334,5 @@ async function duzenle(son, d, yeniden = null) {
     tx.yaz("defter", son.id, uygula(structuredClone(son))); const b = yeniden.bag;
     if (b) tx.guncelle("exams", b.eid, e => { const m = e.mistakes[yanlisYeri(e, b.mi, b.m)]; if (m && !m.defter) m.defter = son.id; return e });
   });
-  if (geri) setTimeout(() => bildir("Kaydedildi", { geri }), 0);
+  if (geri) setTimeout(() => ikiNot ? bildir(IKI_YAZI, { eylem: ["Geri al", () => bildir(db.geriAl(geri) ? "Geri alındı: Soru" : "Geri alınamadı. Kayıt sonradan değişmiş.")] }) : bildir("Kaydedildi", { geri }), 0);
 }

@@ -43,9 +43,12 @@ addEventListener("pagehide", hepsiniYedekle); document.addEventListener("visibil
 
 export function kalemKur(kok, { defterId = "", img = "", t = "", surdur = false, foto = "", bosMetin = "", salt = false, cizgiler: ilk = null, degisti = () => { } } = {}) {
   let L = gecerliCizgi(ilk), islem = L.map(s => ({ s })), ileri = [], sayfa = 1, fotoOran = null /* fotoğraf yüksekliği / genişlik */, G = 0, hazir = false, kapali = false, onda = null /* önizlenen çizgiler */;
-  t ||= Date.now().toString(36); const kendi = `czs-${defterId}-${t}`, png = `cz-${defterId}-${t}`, yedek = "cizgi-" + kendi;
+  t ||= Date.now().toString(36); if (!salt && kok.isConnected) kalemeDon(); const kendi = `czs-${defterId}-${t}`, png = `cz-${defterId}-${t}`, yedek = "cizgi-" + kendi;
   yama(kok, html`<div class="km-k"><div class="km-f">${img ? html`<img alt="Soru fotoğrafı" draggable="false">` : bosMetin ? html`<p class="km-b">${bosMetin}</p>` : ""}</div><canvas role="img" aria-label="Çizim alanı"></canvas><img class="km-e" alt="" hidden></div>${salt ? "" : html`<button type="button" class="km-s">${simge("arti")}Sayfa ekle</button>`}`);
   const kagit = kok.firstElementChild, im = kok.querySelector(".km-f img"), cv = kok.querySelector("canvas"), eskiIm = kok.querySelector(".km-e"), ctx = cv.getContext("2d");
+
+  /** Yeni kâğıt ve yeni sayfa hep kalemle başlar: ilk darbe çizer */
+  function kalemeDon() { if (araclar.silgi) { aracYap({ silgi: false }); queueMicrotask(() => kapali || degisti(L)) } }
 
   /* ---------- ölçü ---------- */
   let D = 1;
@@ -152,7 +155,7 @@ export function kalemKur(kok, { defterId = "", img = "", t = "", surdur = false,
     geriVar: () => islem.length > 0, yineleVar: () => ileri.length > 0,
     temizle() { if (!L.length) return; islem.push({ temiz: L }); L = []; degis(); ciz() },
     arac(ad) { aracYap({ silgi: ad === "silgi" }) }, renk(c) { aracYap({ renk: c, silgi: false }) }, parmak(v) { aracYap({ parmak: v }); dokunusKur() },
-    sayfaEkle() { if (!hazir || sayfa >= EN_COK_SAYFA) return; const y = G * (fotoOran + BOS_ORAN * sayfa); sayfa++; boyutla(); kok.scrollTo({ top: y - kok.clientHeight * .25, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }) },
+    sayfaEkle() { if (!hazir || sayfa >= EN_COK_SAYFA) return; kalemeDon(); const y = G * (fotoOran + BOS_ORAN * sayfa); sayfa++; boyutla(); kok.scrollTo({ top: y - kok.clientHeight * .25, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }) },
     /** Başka bir çözümü yalnız gösterir: {cizgiler} | {png:"blobId"} | null (kendi çizimine döner) */
     onizle(c) { onda = c ? c.cizgiler || [] : null; eskiIm.hidden = !c?.png; if (c?.png) db.foto.url(c.png).then(u => { if (u) eskiIm.src = u }, () => { }); boyutla() },
     hazirMi: () => hazir, bosMu: () => !L.length, cizgiler: () => L, kimlik: t, kaydet, _yedekle, hazirOl: () => acilis,
