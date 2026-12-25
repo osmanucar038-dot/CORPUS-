@@ -45,18 +45,19 @@ export function konuPuanlari({ exams, cfg = {}, defter = [], log = [], seans = [
   for (const e of exams) {
     if ((e.date && e.date > bugun) || (e.full && !e.date)) continue; // girilmeden Full sayılan deneme sonuç değildir, paydaya girmez
     const sc = e.kind === "AYT" ? "AYT" : "TYT", w = 2 ** (-(e.date ? gunFarki(e.date, bugun) : SABIT.tarihsizYas) / SABIT.yariOmur);
-    const eks = e.mistakes.reduce((a, m) => a + eksik(m), 0), yb = e.scores.reduce((a, s) => a + (+s.y || 0) + (+s.b || 0), 0);
-    if (yb && eks < yb / 2) continue; // konu listesi girilmemiş deneme "kayıp yok" sayılmaz
-    for (const d of new Set([...e.scores.map(s => s.ders), ...e.mistakes.map(m => m.ders), ...(seri(e.series)?.mistakeDers || [])])) (W[sc + "|" + d] ??= { w: 0 }).w += w * (+e.scores.find(s => s.ders === d)?.soru || STD[sc][d] || 0);
+    const eks = e.mistakes.reduce((a, m) => a + eksik(m), 0), yb = e.scores.reduce((a, s) => a + (+s.y || 0) + (+s.b || 0), 0), hepsi = !yb || eks >= yb / 2;
+    // Konusu girilmemiş ders "kayıp yok" sayılmaz: ağırlığa ve paydaya girmez. Ders ders bakılır (konu sayfasıyla aynı); sonuçta ayrı satırı olmayan derste denemenin bütününe bakılır
+    const say = d => e.scores.some(s => s.ders === d) ? konuGirili(e, d) : hepsi, D = new Set([...e.scores.map(s => s.ders), ...e.mistakes.map(m => m.ders), ...(seri(e.series)?.mistakeDers || [])].filter(say));
+    for (const d of D) (W[sc + "|" + d] ??= { w: 0 }).w += w * (+e.scores.find(s => s.ders === d)?.soru || STD[sc][d] || 0);
     for (const m of e.mistakes) {
       if (!m.ders || !(m.grup || m.konu)) continue;
       const t = al(sc, m.ders, m.grup || m.konu), a = eksik(m), c = a * (m.durum === "Yanlış" ? 1.25 : 1), x = m.testler || [];
-      t.L += w * c; t.adet += a; t.deneme.add(e.id); t.acik += Math.max(0, a - x.length); if (m.tip === "BİLİNMEYEN KONU") t.bilinmeyen += a;
-      let kalan = 1;
+      t.adet += a; t.deneme.add(e.id); x.forEach(z => { if (z.date > t.sonTest) t.sonTest = z.date }); t.acik += Math.max(0, a - x.length); if (m.tip === "BİLİNMEYEN KONU") t.bilinmeyen += a;
+      if (!D.has(m.ders)) continue;
+      t.L += w * c; let kalan = 1;
       if (x.length) { const v = x.filter(z => z.d != null && z.y != null), s = v.length ? v.reduce((p, z) => p + Math.max(0, ((+z.d || 0) - (+z.y || 0) / 4) / ((+z.d || 0) + (+z.y || 0) + (+z.b || 0) || 1)), 0) / v.length : .6; kalan = 1 - Math.min(1, x.length / a) * .8 * s }
       else if (m.calisma && m.calisma !== "Tekrar / Çalışma Bekliyor") kalan = .5;
       t.H += w * c * kalan * (m.hk ? SABIT.kod[m.hk] ?? 1 : m.tip === "DİKKAT HATASI" ? .5 : 1);
-      x.forEach(z => { if (z.date > t.sonTest) t.sonTest = z.date });
     }
   }
   // Konunun süreli test oturumu, soru sayısı yazılmasa da testtir; karışık set değildir

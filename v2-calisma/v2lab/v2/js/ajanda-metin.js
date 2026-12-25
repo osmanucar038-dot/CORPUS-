@@ -1,5 +1,6 @@
 // CORPUS 2 — ajanda metni ayrıştırıcı. Saf modül: DOM yok, ağ yok, saat dışarıdan verilir.
-// Satır kuralları eski uygulamayla birebir aynıdır (test/ajanda.test.js eski kodla karşılaştırır).
+// Satır kuralları eski uygulamayla aynıdır (test/ajanda.test.js eski kodla karşılaştırır). Üç ek: "1 sa 30 dk" okunur, denemenin süresi
+// "sure" alanına girer (video dakikasına değil), "3 kim branş" 3 soru sayılmaz.
 
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 const kucuk = s => s.toLocaleLowerCase("tr");
@@ -23,24 +24,21 @@ const gunNo = s => { const [y, a, g] = s.split("-").map(Number); return Date.UTC
 export const toplamSureMi = satir => { const l = kucuk(satir.trim()); return TOPLAM_SURE.test(l) || /^saat dakika/.test(l) };
 
 /**
- * Yılı yazılmamış gün için yıl seçer. Ajanda yapılmış işin kaydıdır; bu yüzden bugüne en yakın yıl
- * seçilirken gelecek iki kat uzak sayılır: 1 Ocak'ta "31 Aralık" geçen yıldır, 30 Aralık'ta "2 Ocak" gelecek yıl.
+ * Yılı yazılmamış gün için yıl seçer. Ajanda yapılmış işin kaydıdır: en yakın geçmiş gün seçilir, 24 Aralık'ta "15 Şubat" bu yılın şubatıdır.
+ * Yalnız önümüzdeki 3 gün gelecek sayılır: 30 Aralık'ta "2 Ocak" sessizce geçen yıla yazılmaz, "daha gelmedi" denir.
  * Hiçbir yılda olmayan gün (31 Kasım) için null döner.
  */
 export function yilSec(ay, gun, bugun) {
   const b = gunNo(bugun), y0 = +bugun.slice(0, 4);
-  let en = null, enUzak = Infinity;
-  // 29 Şubat için en yakın artık yıl 4 yıl uzakta olabilir
-  for (let y = y0 - 4; y <= y0 + 4; y++) {
-    if (!gecerli(y, ay, gun)) continue;
-    const f = gunNo(`${y}-${iki(ay)}-${iki(gun)}`) - b, uzak = f > 0 ? f * 2 : -f;
-    if (uzak < enUzak) { enUzak = uzak; en = y }
-  }
-  return en;
+  // 29 Şubat için en yakın artık yıl 8 yıl geride olabilir (2100)
+  for (let y = y0 + 1; y >= y0 - 8; y--) if (gecerli(y, ay, gun) && gunNo(`${y}-${iki(ay)}-${iki(gun)}`) - b <= 3) return y;
+  return null;
 }
 
+// "sa" yalnız sayıdan sonra ve tek başınaysa saattir ("5 sayfa" değil)
+const SAATLI = /saat|\d\s*sa(?!\p{L})/u, SURELER = /\d+(?:[.,]\d+)?\s*(?:saat|sa(?!\p{L})|dk|dakika)/gu;
 const dakika = t => {
-  let m = 0; const sa = t.match(/(\d+(?:[.,]\d+)?)\s*saat/);
+  let m = 0; const sa = t.match(/(\d+(?:[.,]\d+)?)\s*(?:saat|sa(?!\p{L}))/u);
   // "2.15 saat" = 2 sa 15 dk; "2.5" ve "2.50" = iki buçuk saat
   if (sa) { const v = sa[1].replace(",", "."); if (/\.\d\d$/.test(v) && !/\.5$/.test(v)) { const [h, mm] = v.split("."); m += +h * 60 + +mm } else m += parseFloat(v) * 60 }
   const dk = t.match(/(\d+)\s*(dk|dakika)/); if (dk) m += +dk[1];
@@ -59,8 +57,9 @@ export function ogeOku(satir) {
   if (/\bfull\b/.test(govde)) { par.push("full"); govde = govde.replace(/\bfull\b/g, " ") }
 
   if (/deneme/.test(l) && !/analiz/.test(l)) {
-    o.tur = "deneme"; const q = l.match(/(\d+)\s*soru/) || l.match(/^(\d+)/); o.soru = q ? +q[1] : 0;
-    o.s = /ayt/.test(l) ? "AYT" : "TYT"; o.sonuc = par.join(" "); const ad = L.match(/\(([^)]*)\)/); o.ad = ad ? ad[1] : ""; return o;
+    const suresiz = t => t.replace(new RegExp(SURELER, "giu"), " ").replace(/\s+/g, " ").trim(), sureli = SAATLI.test(l) || /\d\s*(dk|dakika)/.test(l);
+    o.tur = "deneme"; const q = l.match(/(\d+)\s*soru/) || (sureli ? suresiz(l) : l).match(/^(\d+)/); o.soru = q ? +q[1] : 0; o.sure = dakika(l);
+    o.s = /ayt/.test(l) ? "AYT" : "TYT"; o.sonuc = sureli ? suresiz(par.join(" ")) : par.join(" "); const ad = L.match(/\(([^)]*)\)/); o.ad = !ad ? "" : sureli ? suresiz(ad[1]) : ad[1]; return o;
   }
   if (/koçluk/.test(l)) { o.tur = "koçluk"; o.dk = dakika(l); o.sonuc = par.join(" "); return o }
   if (/analiz/.test(l)) { o.tur = "analiz"; o.dk = dakika(l); return o }
@@ -73,19 +72,19 @@ export function ogeOku(satir) {
 
   // "+" sonrası: süre ya da branş denemesi sayısı
   const arti = govde.indexOf("+"), ana = arti < 0 ? govde : govde.slice(0, arti), ek = arti < 0 ? "" : govde.slice(arti + 1);
-  if (ek) { if (/dk|saat|dakika/.test(ek)) o.dk += dakika(ek); else { const n = ek.match(/(\d+)/); if (n) { o.brans = +n[1]; o.sonuc = par.join(" ").trim() } } }
+  if (ek) { if (/dk|dakika/.test(ek) || SAATLI.test(ek)) o.dk += dakika(ek); else { const n = ek.match(/(\d+)/); if (n) { o.brans = +n[1]; o.sonuc = par.join(" ").trim() } } }
   const dkSoru = ana.match(/(\d+)\s*(dk|dakika)\s*(\d+)\s*soru/);
   if (dkSoru) { o.dk += +dkSoru[1]; o.soru = +dkSoru[3] }
   else {
     let kalan = ana;
-    if (/saat/.test(ana) || /\d+\s*(dk|dakika)/.test(ana)) { o.dk += dakika(ana); kalan = ana.replace(/\d+(?:[.,]\d+)?\s*(saat|dk|dakika)/g, "") }
-    const n = kalan.match(/(\d+)/); if (n) o.soru = +n[1];
+    if (SAATLI.test(ana) || /\d+\s*(dk|dakika)/.test(ana)) { o.dk += dakika(ana); kalan = ana.replace(SURELER, "") }
+    const n = kalan.match(/(\d+)/); if (n && !/^\D*\d\s+(?!soru)\p{L}+\s+branş/u.test(kalan)) o.soru = +n[1]; // "3 kim branş": üç deneme, üç soru değil
   }
   for (const p of par) {
-    const sureli = /dk|saat/.test(p);
+    const sureli = /dk/.test(p) || SAATLI.test(p);
     if (o.brans && !sureli) continue;
     let not = p;
-    if (sureli) { o.sure += dakika(p); not = p.replace(/\d+(?:[.,]\d+)?\s*(saat|dk|dakika)/g, "").trim() }
+    if (sureli) { o.sure += dakika(p); not = p.replace(SURELER, "").trim() }
     if (not || !sureli) o.sonuc = (o.sonuc + " " + not).trim();
   }
   if (/tarama/.test(l)) { o.brans = 0; o.sonuc = par.join(" "); o.soru = 40 }

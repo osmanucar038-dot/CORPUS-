@@ -101,6 +101,51 @@ test("39 · sayı yazılmayan test oturumu testtir; girilmeden Full sayılan den
   assert.equal(P(E, { tur: "soru", soru: null }).sonTest, "2026-12-23"); assert.equal(P(E, { tur: "konu", soru: null }).sonTest || "", ""); const f = { id: "f", kind: "TYT", full: true, date: "", scores: [{ ders: "Fizik", soru: 7, d: 7, y: 0, b: 0 }], mistakes: [] }; assert.deepEqual(P([...E, f]), P(E));
 });
 test("40 · iki yazı: biri ötekini içeriyorsa yinelenmez, geri almada karışmaz", () => {
-  const b = (a, m, t, o) => birlestir("exams", "e", { note: a }, { note: m }, { note: t }, o).note; assert.equal(b("a", "a b", "a b c", { kayip: [] }), "a b c"); assert.equal(b("a", "x", "y", { kayip: [], benimYeni: true }), "y\nx"); assert.equal(b("a", "x", "y", { benimYeni: false }), "y"); assert.equal(b("a", "", "y", { kayip: [], benimYeni: true }), "");
+  const b = (a, m, t, o) => birlestir("exams", "e", { note: a }, { note: m }, { note: t }, o).note; assert.equal(b("a", "a b", "a b c", { kayip: [] }), "a b c"); assert.equal(b("a", "x", "y", { kayip: [], benimYeni: true }), "y\nx"); assert.equal(b("a", "x", "y", { benimYeni: false }), "y"); assert.equal(b("a", "", "y", { kayip: [], benimYeni: true }), "y") /* sildi × yazdı → yazı kalır */; assert.equal(b("a\nb", "a", "a\nb\nc", { kayip: [] }), "a\nc"); assert.equal(b("a", "", "a", { kayip: [] }), "");
 });
 test("41 · konusu yazılmamış yanlış raporda 'undefined' olmaz", () => { assert.doesNotMatch(C.fetihRaporu([{ id: "x", kind: "TYT", date: "2026-12-20", scores: [], mistakes: [{ durum: "Yanlış" }, { ders: "Fizik", durum: "Yanlış" }] }], { fetihStart: "2026-12-01" }, "2026-12-24"), /undefined|null/) });
+/* ---------- 25 Aralık turu ---------- */
+test("42 · depo açılamazken yazılan, uygulama yeniden açılınca aynı satıra işlenir", async () => {
+  yerelDepo(); const S = sunucu(); S.remote("log", "2026-12-22", { lines: ["39 Tyt Mat", "20 Geo", "5 Saat 0 Dakika"], items: [], min: 300 }); S.remote("exams", "e3", { kind: "TYT", name: "C", date: "2026-12-20", scores: [], mistakes: [{ ders: "Fizik", grup: "Optik", konu: "Ayna", durum: "Yanlış" }, { ders: "Fizik", grup: "İtme", konu: "İtme", durum: "Boş" }] });
+  const a = await ac(S, { depo: null }); a.sb.offline = true; a.guncelle("exams", "e3", e => { e.mistakes[1].not = "depo notu"; return e }); a.guncelle("log", "2026-12-22", g => ({ ...g, lines: ["88 Tyt Mat", "20 Geo", "5 Saat 0 Dakika"] })); await ms(15); await a.kapat();
+  const sb = S.istemci(); sb.offline = true; const b = storeOlustur({ sb, gecikme: 1, zamanAsimi: 500 }); b.sb = sb; b.olay = []; b.dinle("olay", x => b.olay.push(x)); acik.add(b); localStorage.setItem(sb.auth.storageKey || "x", ""); const p = b.baslat(); await ms(30); sb.offline = false; await p; await bekleKi(async () => b.durum().hal === "hazir" && (await b.esitle(), temiz(b)), 8000);
+  assert.deepEqual(S.get("exams", "e3").mistakes.map(m => m.not || ""), ["", "depo notu"]); assert.deepEqual(S.get("log", "2026-12-22").lines, ["88 Tyt Mat", "20 Geo", "5 Saat 0 Dakika"]); assert.ok(!b.olay.some(o => o.tur === "geri-geldi"));
+});
+test("43 · önbellekte satırı olmayan bekleyen değişiklik tabanını korur; belge silinmişse yine geri gelir", async () => {
+  const S = sunucu(), s = S.satir("exams", "e1"), d = () => { const x = bellekDepo(), veri = { ...s.data, note: "benim" }; x.ic.kuyruk.set("eski|exams/e1", { k: "exams/e1", coll: "exams", id: "e1", taban: s.data, tv: s.version, tt: s.updated_at, ilk: null, giden: null, sira: 1, n: 1, zaman: Date.now(), hata: null, veri }); return x };
+  const a = await ac(S, { depo: d() }); await bekleKi(() => temiz(a)); assert.deepEqual([S.get("exams", "e1").note, S.get("exams", "e1").mistakes.length], ["benim", 1]); await a.kapat();
+  S.sil("exams", "e1"); const b = await ac(S, { depo: d() }); await bekleKi(() => temiz(b)); assert.equal(S.get("exams", "e1").note, "benim");
+});
+test("44 · yanlış yazılmış yıl grafiği dondurmaz; eksende en çok 24 ad", async () => {
+  const { netGrafik } = await import("../v2/js/grafik.js"), g = (...D) => String(netGrafik(D.map((date, i) => ({ id: "x" + i, date, name: "", net: 50 + i, ort: null })), { ad: "TYT" })), n = h => (h.match(/class="o"/g) || []).length;
+  for (const y of ["0026", "0202", "1000", "1500", "1900"]) { const t = Date.now(), h = g(y + "-12-24", "2026-12-20"); assert.ok(Date.now() - t < 200, y); assert.ok(n(h) <= 12, y + " " + n(h)) }
+  assert.deepEqual(g("2026-10-05", "2027-02-10").match(/class="o" style="[^"]*">([^<]+)/g).map(x => x.split(">")[1]), ["Kasım", "Aralık", "Ocak", "Şubat"]); assert.equal(n(g("2026-12-01", "2026-12-20")), 0);
+});
+test("45 · iç listelerdeki boş ögeler ve eksik ders hiçbir ekranı düşürmez", async () => {
+  const S = sunucu(); S.remote("exams", "e9", { kind: "TYT", name: "B", date: "2026-12-20", scores: [{ ders: "Fizik", soru: 7, d: 6, y: 1, b: 0 }], mistakes: [{ ders: "Fizik", grup: "Optik", konu: "Ayna", durum: "Yanlış", testler: [null], saglam: [null] }, { ders: null, grup: "X", durum: "Yanlış" }, { durum: "Boş", testler: "yok" }] }); S.remote("meta", "config", { series: [null, { id: "s", label: "S", parts: [null, { ders: "Fizik", soru: 7 }] }], topics: {}, fetihStart: "2026-12-01" });
+  const a = await ac(S), e = a.al("exams", "e9"), c = a.al("meta", "config"); assert.deepEqual([e.mistakes[0].testler, e.mistakes[0].saglam, e.mistakes[2].testler, c.series.length, c.series[0].parts.length], [[], [], [], 1, 1]);
+  for (const sc of ["TYT", "AYT"]) { C.konuOzeti([e], c, sc); C.konuHaritasi([e], c, sc) } M.konuPuanlari({ exams: [e], cfg: c }, "2026-12-24"); C.fetihOzeti([e], c, "2026-12-24"); C.denemeTaslak("BRANS", { cfg: c, seriId: "s", bugun: "2026-12-24" });
+});
+test("46 · adında | olan konu haritada bir kez çıkar", () => {
+  const E = [{ id: "a", kind: "TYT", date: "2026-12-20", scores: [], mistakes: [{ ders: "Matematik", grup: "Türev | İntegral", durum: "Yanlış", adet: 1 }] }], L = C.konuHaritasi(E, { topics: { "TYT|Matematik|Türev | İntegral": { s: "Çalışıyorum" }, "TYT|Fizik|Optik | Mercekler": { s: "Biliyorum" } } }, "TYT").flatMap(x => x[1]); assert.deepEqual(L.map(g => g.grup).sort(), ["Optik | Mercekler", "Türev | İntegral"]);
+});
+test("47 · öneri, konu sayfasıyla aynı kaybı sayar: konusu girilmiş ders, denemenin geri kalanı boş diye atlanmaz", () => {
+  const s = (f, t) => [{ ders: "Fizik", soru: 7, d: 7 - f, y: f, b: 0 }, { ders: "Türkçe", soru: 40, d: 40 - t, y: t, b: 0 }], o = n => [{ ders: "Fizik", grup: "Optik", konu: "Optik", durum: "Yanlış", adet: n }];
+  const E = [{ id: "a", kind: "TYT", date: "2026-12-10", scores: s(3, 7), mistakes: o(3) }, { id: "b", kind: "TYT", date: "2026-12-20", scores: s(2, 0), mistakes: o(2) }], P = M.konuPuanlari({ exams: E, cfg: {} }, "2026-12-24"), t = P.find(x => x.grup === "Optik"), g = C.konuOzeti(E, {}, "TYT").find(x => x.grup === "Optik");
+  assert.equal(t.adet, g.tot); assert.deepEqual(t.cikan, [2, 2]); assert.equal(M.neden(t), "Son 2 denemenin 2'sinde kaçtı"); assert.ok(t.kayip > 2 && t.kayip < 3.2, String(t.kayip));
+});
+test("48 · sınav öne alınınca tekrar sınavdan önceye çekilir, tarih az kayınca yerinde kalır", async () => {
+  const { bekleyenler, sonrakiGun: s } = await import("../v2/js/tekrar.js"), q = { id: "q", done: true, box: 4, gec: { adim: 1, next: "2027-01-20" }, reviews: [{ date: "2026-12-21", ok: true }] }, a = { id: "a", done: false, box: 3, next: "2027-01-12", reviews: [{ date: "2026-12-22", ok: true }] };
+  assert.equal(s(q, "2027-01-10"), "2026-12-31"); assert.equal(s(a, "2027-01-10"), "2026-12-31"); assert.equal(s(q, "2027-01-25"), "2027-01-20"); assert.equal(s(q, "2027-06-19"), "2027-01-20"); assert.equal(q.gec.next, "2027-01-20");
+  assert.deepEqual(bekleyenler([q, a], "2027-01-15", "2027-01-10"), []); assert.equal(s({ ...a, reviews: [{ date: "2027-01-05", ok: true }] }, "2027-01-10"), null);
+});
+test("49 · iki cihaz aynı soruyu çevrimdışı deftere taşıyınca tek kart olur, tekrar edilmiş kart başa dönmez", async () => {
+  const S = sunucu(), a = await ac(S), b = await ac(S), tasi = s => s.toplu("deftere", tx => { const r = C.deftereTasi(tx.al("exams", "e1"), 0, "2026-12-24"); if (!tx.al("defter", r.q.id)) tx.yaz("defter", r.q.id, r.q); tx.guncelle("exams", "e1", () => r.e) });
+  a.sb.offline = b.sb.offline = true; tasi(a); const id = a.hepsi("defter")[0].id; a.guncelle("defter", id, q => tekrarla(q, true, "2026-12-25", "2027-06-19")); tasi(b); a.sb.offline = false; await a.esitle(); await bekleKi(() => temiz(a)); b.sb.offline = false; await bekleKi(async () => (await b.esitle(), temiz(b)));
+  assert.equal(S.docs.filter(d => d.coll === "defter").length, 1); const k = S.get("defter", id); assert.deepEqual([k.box, k.next, k.reviews.length], [1, "2026-12-28", 1]); assert.equal(S.get("exams", "e1").mistakes[0].defter, id);
+  const M2 = [{ ders: "Fizik", grup: "Optik", konu: "Ayna", durum: "Yanlış" }, { ders: "Fizik", grup: "Optik", konu: "Ayna", durum: "Yanlış" }], e = { id: "z", kind: "TYT", mistakes: M2, scores: [] }; assert.notEqual(C.kartKimligi(e, 0), C.kartKimligi(e, 1));
+});
+test("50 · aynı günün iki 'Neden kaçtı?' satırı da kalır; okunamayan tarih geri yüklenir ve geri alınır", async () => {
+  const k = x => ({ id: "q", box: 0, neden: x }), y = birlestir("defter", "q", k({}), k({ "2026-12-24": "işaret" }), k({ "2026-12-24": "birim" }), { kayip: [] }); assert.equal(y.neden["2026-12-24"], "birim · işaret");
+  const S = sunucu(); S.remote("exams", "e9", { kind: "TYT", name: "Eski", date: "", scores: [], mistakes: [] }); const a = await ac(S), g = a.guncelle("exams", "e9", e => ({ ...e, date: "Aralık sonu" })); assert.ok(g); assert.equal(a.hamTarih("e9"), "Aralık sonu"); assert.ok(a.geriAl(g)); assert.equal(a.hamTarih("e9"), "");
+});

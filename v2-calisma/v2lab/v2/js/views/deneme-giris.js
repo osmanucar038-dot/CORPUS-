@@ -60,7 +60,7 @@ function formTazele(d, e) {
 /** "Limit TYT 21 Aralık" → {tur, tarih, yayin}. Bulunamayan alan boş kalır. */
 function bekleyenOku(p) {
   let t = " " + (p.text || "") + " ", tarih = ""; const AYLAR = ["ocak", "subat", "mart", "nisan", "mayis", "haziran", "temmuz", "agustos", "eylul", "ekim", "kasim", "aralik"], iki = n => String(n).padStart(2, "0");
-  const koy = (g, ay, y) => { const yil = y ? +y < 100 ? 2000 + +y : +y : yilSec(ay, g, bugun()); if (!yil || ay < 1 || ay > 12) return; const v = `${yil}-${iki(ay)}-${iki(g)}`; if (!isNaN(Date.parse(v)) && v <= bugun()) tarih = v };
+  const koy = (g, ay, y) => { const yil = y ? +y < 100 ? 2000 + +y : +y : yilSec(ay, g, bugun()); if (!yil || ay < 1 || ay > 12) return; const v = `${yil}-${iki(ay)}-${iki(g)}`; if (!isNaN(Date.parse(v)) && v <= bugun() && v >= ILK_GUN) tarih = v };
   t = t.replace(/(\d{1,2})\s+(\p{L}+)(?:\s+(\d{4}))?/u, (m, g, a, y) => { const i = AYLAR.indexOf(katla(a)); if (i < 0) return m; koy(+g, i + 1, y); return " " });
   if (!tarih) t = t.replace(/(\d{1,2})[./](\d{1,2})(?:[./](\d{4}|\d{2}))?/, (m, g, a, y) => { koy(+g, +a, y); return " " });
   const s = (cfg().series || []).find(s => s.label && katla(t).includes(katla(s.label))), tur = /\bAYT\b/i.test(t) ? "AYT" : /bran[sş]/i.test(t) || (s && !/\bTYT\b/i.test(t)) ? "BRANS" : "TYT";
@@ -93,6 +93,8 @@ const sayiIzi = e => { let h = 2166136261; for (const c of (e.scores || []).map(
 const bosKimlik = (tx, k) => { let y = k; while (tx.al("exams", y)) y = k + "-" + kimlik(5); return y };
 const kayit = d => ({ id: "", kind: d.tur, series: d.seri, publisher: d.tur === "BRANS" ? seri(cfg(), d.seri)?.publisher || "" : d.yayin.trim(), name: d.tur === "BRANS" ? d.no + ". Deneme" : d.ad.trim(), ...(d.tur === "BRANS" ? { no: d.no } : {}), date: d.tarih, note: d.not.trim(), scores: d.S.map(({ ders, soru, d, y, b }) => ({ ders, soru, d, y, b })), mistakes: [] });
 
+/** Bundan eski deneme olamaz: klavyeyle "26" yazılan yıl alanda 0026 olur */
+const ILK_GUN = "2015-01-01";
 function gecerli(d) {
   if (d.tur === "BRANS" && !d.id && !d.seri) return "Önce seri ekle.";
   if (!d.id && !d.S.length) return "Bu seride ders yok. Ayarlar'da ekle.";
@@ -100,7 +102,7 @@ function gecerli(d) {
   const E = d.S.filter(r => (r.t || !d.id) && eksik(r)); if (E.length) { if (!d.id && d.S.every(bosSatir)) return "Yanlış ve boş sayılarını yaz."; return E.length < 4 ? `${ve(E.map(r => r.ders))} eksik.` : `${E.length} ders eksik.` }
   if (d.tur === "BRANS") { if (!d.no && !(d.id && !d.taban.no)) return "Deneme numarasını yaz."; const a = ayniNo(d); if (a && (d.id ? d.no !== d.taban.no : !yerTutar(a))) return `${d.no}. deneme zaten var.` }
   else if (!d.ad.trim() && !(d.id && !d.taban.ad)) return "Kısa ad yaz.";
-  if (!d.tarih && !(d.id && !d.taban.tarih)) return "Tarih seç."; if (d.tarih > bugun() && d.tarih !== d.taban?.tarih) return "Tarih bugünden sonra olamaz.";
+  if (!d.tarih && !(d.id && !d.taban.tarih)) return "Tarih seç."; if (d.tarih > bugun() && d.tarih !== d.taban?.tarih) return "Tarih bugünden sonra olamaz."; if (d.tarih && d.tarih < ILK_GUN && d.tarih !== d.taban?.tarih) return `Yılı dört haneyle yaz: ${bugun().slice(0, 4)}.`;
   if (!d.id && d.tur !== "BRANS" && ayniAd(d)) return "Bu ad ve tarihte bir deneme var."; return true;
 }
 

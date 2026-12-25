@@ -94,7 +94,7 @@ export default {
     deftere(el) {
       notYaz(); const [e, mi, m] = bul(el); if (!m) return; if (m.defter && db.al("defter", m.defter)) return; // kartı silinmiş eski bağ yeniden kurulabilir
       const r = deftereTasi({ ...e, name: adi(e), date: gecerliGun(e.date) ? e.date : "", mistakes: e.mistakes.map((x, i) => i === mi ? { ...x, defter: "" } : x) }, mi, bugun()); if (!e.date) r.q.kaynak = r.q.kaynak.replace(" ()", ""); if (m.not) r.q.not = m.not;
-      const g = db.toplu("Deftere taşındı", tx => { tx.yaz("defter", r.q.id, r.q); tx.guncelle("exams", e.id, x => { const y = yanlisYeri(x, mi, m); if (y >= 0) x.mistakes[y].defter = r.q.id }) }); bildir("Deftere taşındı", { geri: g });
+      const g = db.toplu("Deftere taşındı", tx => { if (!tx.al("defter", r.q.id)) tx.yaz("defter", r.q.id, r.q); tx.guncelle("exams", e.id, x => { const y = yanlisYeri(x, mi, m); if (y >= 0) x.mistakes[y].defter = r.q.id }) }); bildir("Deftere taşındı", { geri: g });
     },
   },
   girdi: {

@@ -14,6 +14,12 @@
 @media (hover:hover) and (pointer:fine){.aj-s button:hover:not([aria-pressed=true],:disabled) .aj-a{background:var(--s2)}}
 /* renklerin adı */
 .aj-l{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:max(.824rem,12px);line-height:1.35;color:var(--tx2)}.aj-l li{display:flex;align-items:center;gap:7px}.aj-l b{color:var(--tx)}.aj-l .rk{width:8px;height:14px}
+/* haftalar: büyük yazıda toplam adın altına iner, hafta aralığı tam okunur */
+.aj-ha{container-type:inline-size}
+@container (max-width:14rem){
+  .aj-ha .st{flex-wrap:wrap;row-gap:4px}.aj-ha .st-o{flex:1 1 calc(100% - 60px)}.aj-ha .st-s{margin-left:auto}
+  .aj-ha .st-o>b{display:block;-webkit-line-clamp:none;overflow-wrap:break-word}
+}
 /* gün */
 .aj-gb{display:flex;align-items:center;gap:8px 16px;margin:32px 0 14px}.aj-gb>div{flex:1 1 0;min-width:0}.aj-gb .i2{margin-top:2px}.aj-alt .bos{padding:4px 0 0}
 #yan>.bos{padding:12px 0 0}body[data-sekme=ajanda] #yan .bas-y{flex:1 1 12rem}

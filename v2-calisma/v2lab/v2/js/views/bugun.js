@@ -107,7 +107,7 @@ const gun = (L, p) => { if (!L.length) return ""; const s = O.aktif(), x = s ? L
 
 /* ================= öneriler ================= */
 const puan = sakla((e, c, d, l, s, v, g) => konuPuanlari({ exams: e, cfg: c, defter: d, log: l, seans: s, v2: v }, g)), v2Sabit = sakla(d => v2());
-const enerji = () => +log().find(g => g.date === gunu())?.enerji || 0;
+let enAn = -1e9; const enerji = () => +log().find(g => g.date === gunu())?.enerji || 0;
 // Bozuk tarih ("24.12.2026") hesaba "tarihsiz" girer
 const gecerliGun = d => /^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(d || ""), temiz = sakla(L => L.map(e => !e.date || gecerliGun(e.date) ? e : { ...e, date: "" }));
 /** En çok üç iş: {k, ad, alt, sure, tur, git, ders?, bas?}. Sınav günlerinde ve son sınavdan sonra iş önerilmez; TYT bitince yalnız AYT konusu önerilir. */
@@ -229,7 +229,8 @@ export default {
     kodla(el) { const e = exams().find(x => x.id === el.dataset.id); import("./denemeler.js").then(m => m.kodla ? m.kodla({}) : e && git(denemeYolu(e)), () => bildir("Açılamadı. Tekrar dene.")) },
     yarim(el) { yarimYaz(el.dataset.id) },
     bekleyen(el) { denemeAc({ pending: +el.dataset.id }) }, konusuz(el) { import("./deneme-giris.js").then(m => m.konuGir({ id: el.dataset.id }), () => bildir("Açılamadı. Tekrar dene.")) },
-    enerji(el) { const v = +el.dataset.v, y = enerji() === v ? undefined : v; db.yaz("log", gunu(), enerjiVer(db.al("log", gunu()), gunu(), y), { etiket: "Enerji" }) },
+    enerji(el, ev) { const v = +el.dataset.v, y = enerji() === v ? undefined : v; if (y == null && ev.timeStamp - enAn < 400) return; enAn = ev.timeStamp; // çift dokunuş seçileni silmez
+      db.yaz("log", gunu(), enerjiVer(db.al("log", gunu()), gunu(), y), { etiket: "Enerji" }) },
     "oneri-menu"(el) { const S = oneriler(bloklar(plan())), var_ = Object.values(v2().ertele || {}).some(g => g > gunu()); menuAc(el, [...S.map(o => ({ ad: `${o.ad}: ${ertesiAd()[1].toLocaleLowerCase("tr")} bırak`, simge: "saat", is: () => ertele(o) })), var_ && "-", var_ && { ad: "Bırakılanları geri getir", simge: "gerial", is: () => bildir("Öneriler geri geldi", { geri: v2Yaz({ ertele: {} }, "Öneriler geri geldi") }) }, geriOgesi()]) },
     "bekleyen-menu"(el) { menuAc(el, [{ ad: "Hatırlatma ekle", simge: "saat", is: () => hatirlatmaEkle() }, geriOgesi(), "-", ...(cfg().pending || []).map((p, i) => p?.text && { ad: `${p.text}: listeden sil`, simge: "sil", kirmizi: true, is: () => penSil(p, i) }).filter(Boolean).slice(0, 4)]) },
   },

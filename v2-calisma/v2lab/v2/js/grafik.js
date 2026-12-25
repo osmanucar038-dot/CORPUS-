@@ -7,6 +7,12 @@ import { dn } from "./ders.js";
 const gunNo = d => Date.parse(d + "T12:00:00Z") / 864e5;
 /** Eksen adımı: yuvarlanmış uçlarla birlikte en çok 3 çizgi (dokunulan grafik, hig 4.7) */
 const adim = (a, b) => { for (let k = 1; ; k *= 10) for (const s of [5, 10, 20, 25]) if (Math.ceil(b / (s * k)) - Math.floor(a / (s * k)) <= 2) return s * k };
+/** Uçlar arasındaki ay başları [gün, ad]. İki yılı geçerse yıl başları; yıllar 12 adı geçmeyecek aralıkla: yanlış yazılmış yıl (0026) binlerce ad üretmez */
+function eksenAdlari(a, b) {
+  const [y0, m0] = a.split("-").map(Number), [y1, m1] = b.split("-").map(Number), n = (y1 - y0) * 12 + m1 - m0, iki = (x, k = 2) => String(x).padStart(k, "0");
+  if (n <= 24) return Array.from({ length: Math.max(0, n) }, (_, i) => { const m = m0 + i, t = `${iki(y0 + Math.floor(m / 12), 4)}-${iki(m % 12 + 1)}-01`; return [t, tarihUzun(t).split(" ")[1]] }).filter(x => x[0] < b);
+  const s = Math.ceil((y1 - y0) / 12); return Array.from({ length: Math.floor((y1 - y0) / s) }, (_, i) => y1 - i * s).filter(y => y > y0).reverse().map(y => [`${iki(y, 4)}-01-01`, String(y)]).filter(x => x[0] < b);
+}
 /**
  * Net gidişi. Noktalar tek denemeler, kalın çizgi son 5'in ortalaması (3 denemeden azsa çizilmez). Gerçek zaman ölçeği.
  * @param L motor.gidis(...).liste  @param o {ad:"TYT", secili:id, renk?:"mat", hedef?:sayı, birim:"net"}
@@ -19,14 +25,14 @@ export function netGrafik(L, { ad = "", secili = "", renk = "", hedef = null } =
   const O = L.filter(p => p.ort != null), iz = []; for (let v = a; v <= b + .01; v += s) iz.push(v);
   const son = L.at(-1), sec = L.find(p => p.id === secili) || son, oku = p => `${p.name || ad} · ${tarihUzun(p.date)} · ${sayi2(p.net)} net`;
   // Eksen tarihleri: ilk, son ve ay başları. Sığmayanı eksenSig() ölçüp gizler
-  const ay = []; const d = new Date(L[0].date + "T12:00:00Z"); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1); while (gunNo(d.toISOString().slice(0, 10)) < g1) { const t = d.toISOString().slice(0, 10), x = X(t); ay.push([t, x]); d.setUTCMonth(d.getUTCMonth() + 1) }
+  const ay = eksenAdlari(L[0].date, son.date).map(([t, ad]) => [ad, X(t)]);
   return html`<figure class="gr" data-grafik="${JSON.stringify(L.map(p => [+X(p.date).toFixed(2), +Y(p.net).toFixed(2), oku(p)]))}" ${renk ? ham(`data-d="${kac(renk)}"`) : ""}>
     <figcaption class="gr-oku num" aria-live="polite">${oku(sec)}</figcaption>
     <div class="gr-alan" role="img" aria-label="${`${ad} net grafiği, ${tarihKisa(L[0].date)} ile ${tarihKisa(son.date)} arası, ${a} ile ${b} net. Son net ${sayi2(son.net)}.`}">
       <div class="gr-iz" aria-hidden="true">${iz.map(v => html`<i style="top:${Y(v)}%"><span class="num">${v}</span></i>`)}${hedef ? html`<i class="hedef" style="top:${Y(hedef)}%"></i>` : ""}</div>
       <div class="gr-ic"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ince" d="${yol(L.map(p => [X(p.date), Y(p.net)]))}"/>${O.length > 1 ? html`<path class="kalin" d="${yol(O.map(p => [X(p.date), Y(p.ort)]))}"/>` : ""}</svg>
         ${L.map(p => html`<b class="nk${p.id === sec.id ? " sec" : ""}" style="left:${X(p.date)}%;top:${Y(p.net)}%"></b>`)}<u class="gr-im" style="left:${X(sec.date)}%"></u></div></div>
-    <div class="gr-ek num" aria-hidden="true"><span style="left:0">${tarihUzun(L[0].date)}</span>${ay.map(([t, x]) => html`<span class="o" style="left:${x}%">${tarihUzun(t).split(" ")[1]}</span>`)}${g1 > g0 ? html`<span class="s">${tarihUzun(son.date)}</span>` : ""}</div>
+    <div class="gr-ek num" aria-hidden="true"><span style="left:0">${tarihUzun(L[0].date)}</span>${ay.map(([t, x]) => html`<span class="o" style="left:${x}%">${t}</span>`)}${g1 > g0 ? html`<span class="s">${tarihUzun(son.date)}</span>` : ""}</div>
     <input class="gizli-odak" type="range" min="0" max="${L.length - 1}" value="${L.indexOf(sec)}" aria-label="${ad} denemeleri arasında gez" aria-valuetext="${oku(sec)}">
   </figure>`;
 }

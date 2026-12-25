@@ -1,21 +1,21 @@
 // Ajanda — "Bu hafta ne yaptım?" Hafta grafiği, seçili gün, haftalar. Yol: #/ajanda/<YYYY-AA-GG>. CSS: css/ajanda.css. Saf satır işleri: ajanda-satir.js.
 // SAHİBİ: ajanda mühendisi. Dışa açılan: gunYaz({gun}).
 import { html, ham, simge, dn, satir, liste, bos, bolmeli, bildir, paylas, sayfaAc, menuAc, geriOgesi, tumuSatiri, aralikYaz, azHareket } from "../ui.js";
-import { db, log, bugun, exams, seans, veri, adres, ekran, git, sakla, yerel, calismaGunu } from "../ortak.js";
-import { haftaBasi, gunEkle, gunAdi, haftaOzeti, haftaMetni, haftalar, sure, tarihUzun, binlik, gunSoru, denemeGunleri, denemeNet, sayi2, enerjiVer, ENERJI } from "../core.js";
+import { db, log, bugun, exams, planlar, seans, veri, adres, ekran, git, sakla, yerel, calismaGunu } from "../ortak.js";
+import { haftaBasi, gunEkle, gunAdi, haftaOzeti, haftaMetni, haftalar, sure, tarihUzun, binlik, gunSoru, denemeGunleri, denemeNet, sayi2, planGetir, enerjiVer, ENERJI } from "../core.js";
 import { toplamSureMi } from "../ajanda-metin.js";
 import { ajandaSatiri } from "../oturum.js";
 import * as S from "./ajanda-satir.js";
 
 const GUN = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"], gunUzun = g => GUN[new Date(g + "T12:00:00").getDay()];
-const gunMu = g => /^\d{4}-\d\d-\d\d$/.test(g || "") && gunEkle(g, 0) === g;
+const gunMu = g => /^20\d\d-\d\d-\d\d$/.test(g || "") && gunEkle(g, 0) === g;
 const yilli = g => g.slice(0, 4) === bugun().slice(0, 4) ? tarihUzun(g) : `${tarihUzun(g)} ${g.slice(0, 4)}`;
 /** 45 → "45 dk", 90 → "1 sa 30 dk"; süre satır sonunda bölünmez */
 const dkYaz = m => sure(m).replace(/^0 sa ?(?=\d)/, "").replace(/ /g, "\u00a0"), sesli = t => t.replace(/\ssa\b/g, " saat").replace(/\sdk\b/g, " dakika");
 const kayitOf = g => db.al("log", g);
 /* Bozuk tarihli, sayısı metin olan kayıtlar da okunur. Toplam süre yazılmamışsa satırlardaki dakikalar sayılır (satirdan:true); kayda yazılmaz. */
 const suresi = g => { if (g.min != null) return { min: +g.min || 0 }; const dk = S.yaziliMi(g) ? S.satirDk(g) : 0; return dk ? { min: dk, satirdan: true } : { min: null } };
-const temiz = sakla(L => L.filter(g => gunMu(g.date)).map(g => ({ ...g, ...suresi(g), items: g.items.map(i => ({ ...i, raw: i.raw || "", soru: +i.soru || 0, brans: +i.brans || 0, dk: +i.dk || 0, sure: +i.sure || 0 })) })));
+const temiz = sakla(L => L.filter(g => gunMu(g.date)).map(g => ({ ...g, ...suresi(g), items: g.items.map(i => ({ ...i, raw: S.ogeYazisi(i), soru: +i.soru || 0, brans: +i.brans || 0, dk: +i.dk || 0, sure: +i.sure || 0 })).filter(i => i.raw) })));
 const harita = sakla(L => new Map(L.map(g => [g.date, g]))), haftaListe = sakla(L => haftalar(L).reverse());
 const denemeler = sakla((E, L) => { const M = new Map(); for (const e of E) if (e.kind !== "BRANS" && gunMu(e.date)) M.set(e.date, [...(M.get(e.date) || []), e]); const T = new Map(); for (const g of denemeGunleri(E, L)) { const k = [...new Set([...(M.get(g) || []).map(e => e.kind), ...(M.has(g) ? [] : (harita(L).get(g)?.items || []).filter(i => i.tur === "deneme").map(i => i.s))])]; T.set(g, { E: M.get(g) || [], ad: k.join(" ") || "TYT" }) } return T });
 /** "Süre yazılmadı" · "Derslerde 1 sa 30 dk" · "7 sa" */
@@ -71,7 +71,7 @@ const isSatiri = x => satir({ k: x.k, ders: x.ders, on: x.boya ? html`<i class="
 function gunIci(gun) {
   const k = harita(gunler()).get(gun), yazili = S.yaziliMi(k), D = (denemeler(exams(), gunler()).get(gun)?.E || []), { L, artan: A } = S.oturumEkle(yazili ? S.gunSatirlari(k) : [], seans().find(x => x.date === gun || x.id === gun)?.list || [], o => ajandaSatiri(o, { dk: +o.dk, soru: +o.soru || 0 })), en = +k?.enerji || 0, not = String(k?.note || "").split(" · ").filter(x => !(k?.off && /^offday$/i.test(x))).join(" · "), // "Boş gün" başlıkta yazıyor
     icte = x => yazili && x.satirsiz, artan = A.filter(x => !icte(x)); L.push(...A.filter(icte)); // Deneme gibi yalnız süre yazan oturum günün işidir
-  const E = D.map(e => satir({ k: "e" + e.id, git: adres("denemeler", e.kind.toLowerCase(), e.id), ad: `${e.kind} ${e.name || "Adsız"}`, alt: e.publisher || "", ...(e.scores?.length ? { son: sayi2(denemeNet(e)), sonAlt: "net" } : { son: "–", etiket: `${e.kind} ${e.name || "Adsız"}, net girilmedi` }) }));
+  const E = D.map(e => satir({ k: "e" + e.id, git: adres("denemeler", e.kind.toLowerCase(), e.id), ad: `${e.kind} ${e.name || "Adsız"}`, alt: e.publisher || "", ...(S.sonucVar(e) ? { son: sayi2(denemeNet(e)).replace("-", "−"), sonAlt: "net" } : { son: "–", etiket: `${e.kind} ${e.name || "Adsız"}, sonuç yazılmadı` }) }));
   return html`${yazili || D.length ? "" : bos(gun === bugun() ? "Bugün yazılmadı." : "Yazılmadı.", "Günü yaz", "gun-yaz", { gun })}
     ${E.length || L.length ? liste([...E, ...L.map(isSatiri)], "aj-gun") : yazili && !not && !bosGun(k) && !artan.length ? html`<p class="aj-n" data-k="yok">Ders yazılmadı.</p>` : ""}
     ${not ? html`<p class="aj-n" data-k="not">${not}</p>` : ""}
@@ -96,7 +96,7 @@ export default {
     if (bosAjanda) return { baslik: "Ajanda", alt: "", ana: bos("Bugün yazılmadı.", "Günü yaz", "gun-yaz"), yan: null };
     const say = 6, A = hepsi ? W : W.slice(0, say), genis = ekran.genis; if (sonHaftaBasi && ws !== sonHaftaBasi) basaDon = true; sonHaftaBasi = ws;
     const hafta = html`${cumle(ws)}${bolmeli({ is: "tur", secili: tur, etiket: "Grafik", secenekler: [["soru", "Soru"], ["sure", "Süre"]], sinif: "aj-seg" })}${grafik(ws, gun, tur)}${tur === "soru" ? aciklama(ws) : ""}`;
-    const haftaL = W.length > 1 ? html`<h2 class="gb" data-k="ha-b">Haftalar</h2><ul class="gl" data-k="ha">${A.map(w => satir({ k: w.ws, git: adres("ajanda", haftaGunu(w.ws)), ad: aralikYaz(w.ws, w.we) + (w.ws.slice(0, 4) === bugun().slice(0, 4) || w.we.slice(0, 4) === bugun().slice(0, 4) ? "" : " " + w.ws.slice(0, 4)), alt: binlik(w.so) + " soru", son: w.mi ? dkYaz(w.mi) : "–", secili: w.ws === ws }))}${W.length > say ? tumuSatiri({ is: "hepsi", n: W.length, acik: hepsi }) : ""}</ul>` : "";
+    const haftaL = W.length > 1 ? html`<h2 class="gb" data-k="ha-b">Haftalar</h2><ul class="gl aj-ha" data-k="ha">${A.map(w => satir({ k: w.ws, git: adres("ajanda", haftaGunu(w.ws)), ad: aralikYaz(w.ws, w.we) + (w.ws.slice(0, 4) === bugun().slice(0, 4) || w.we.slice(0, 4) === bugun().slice(0, 4) ? "" : " " + w.ws.slice(0, 4)), alt: binlik(w.so) + " soru", son: w.mi ? dkYaz(w.mi) : "–", secili: w.ws === ws }))}${W.length > say ? tumuSatiri({ is: "hepsi", n: W.length, acik: hepsi }) : ""}</ul>` : "";
     return {
       baslik: "Ajanda", arac: gez(gun, ws), secili: !!g, geri: "#/ajanda", duzen: "esit", dar: "alt",
       ana: html`${hafta}${genis ? "" : html`<section class="aj-alt" data-k="gun"><div class="aj-gb"><div><h2>${yilli(gun)}</h2><p class="i2 num">${okuma(gun, k)}</p></div>${duzenle(gun, k)}</div>${gunIci(gun)}</section>`}${haftaL}`,
@@ -114,7 +114,7 @@ export default {
       menuAc(el, [{ ad: "Haftalık özet" + (n && n < 7 ? `, ${n} gün yazılı` : ""), simge: "paylas", is: () => paylas("Haftalık özet", haftaMetni(haftaOzeti(gunler(), ws))) }, { ad: "Koç raporu", simge: "paylas", is: () => paylas("Koç raporu", S.kocRaporu({ ...veri(), log: gunler() }, ws, bugun())) },
         geriOgesi()]);
     },
-    enerji(el) { const gun = el.dataset.id, v = +el.dataset.v; enerjiYaz(gun, +kayitOf(gun)?.enerji === v ? null : v) },
+    enerji(el, ev) { const gun = el.dataset.id, v = +el.dataset.v, kaldir = +kayitOf(gun)?.enerji === v; if (kaldir && ev.timeStamp - enAn < 400) return; enAn = ev.timeStamp; enerjiYaz(gun, kaldir ? null : v) } /* çift dokunuş seçileni silmez */,
     "gun-sil"(el) { const gun = el.dataset.id, g = db.sil("log", gun, { etiket: `${tarihUzun(gun)} silindi` }); if (g) bildir(`${tarihUzun(gun)} silindi`, { geri: g }) },
   },
   sonra(ana) {
@@ -132,6 +132,7 @@ function kaydir(n) {
   const ws = gunEkle(haftaBasi(simdiki), n); if (ws < ilkHafta() || ws > sonHafta()) return; const g = gunEkle(simdiki, n);
   git(yolu(ws === haftaBasi(bugun()) && g > bugun() ? bugun() : g), { yerine: true });
 }
+let enAn = -1e9;
 /** v null ise yalnız enerji kalkar; belge ancak içinde başka hiçbir veri yoksa silinir */
 function enerjiYaz(gun, v) {
   const etiket = "Enerji"; if (v != null) return db.yaz("log", gun, enerjiVer(kayitOf(gun), gun, v), { etiket });
@@ -210,6 +211,8 @@ function gecerli(d) {
 }
 
 let odakla = "", cipHepsi = false;
+/** Ders düğmeleri: o gün Bitti denip henüz yazılmamış dersler önde */
+const cipler = d => S.bitenlerOnde(S.cipListesi(gunler(), bugun()), planGetir(planlar(), d.gun, bugun())?.blocks, asil(d, d.gun), ders => ajandaSatiri({ ders, tur: ders === "Defter tekrarı" ? "defter" : ders === "Deneme analizi" ? "analiz" : "soru" }, { dk: 1 }));
 const alan = (r, ad, birim, etiket) => html`<label class="aj-f"><input class="num" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="next" maxlength="${ad === "soru" ? 4 : ad === "dk" ? 3 : 2}" data-girdi="alan" data-k="${r.k + ad}" data-id="${r.k}" data-ad="${ad}" value="${r.a[ad]}" aria-label="${r.a.ad} ${etiket || birim}"><span aria-hidden="true">${birim}</span></label>`;
 const silD = r => html`<button type="button" class="yuv" data-is="satir-sil" data-id="${r.k}" aria-label="${r.a?.ad || r.t || "Satır"}, satırı sil">${simge("kapat")}</button>`;
 function satirCiz(r) {
@@ -218,8 +221,8 @@ function satirCiz(r) {
   return html`<li class="aj-r" data-k="${r.k}" ${dn(S.KAYNAK[a.ders] || a.ders || S.bransDersi(r.t) || "yok")}><i class="rk" style="${S.payRengi(S.bransPay({ raw: r.t }))}"></i><div class="aj-o"><span class="aj-ad"><b>${a.ad}${br ? " branş" : ""}</b>${ek ? html`<small>${ek}</small>` : ""}</span><span class="aj-fs">${a.tip === "soru" || (br && a.soru) ? alan(r, "soru", "soru") : ""}${br ? alan(r, "brans", a.soru ? "branş" : "soru", "branş sorusu") : ""}${br && a.yanlis != null ? alan(r, "yanlis", "yanlış") : ""}${br ? "" : alan(r, "dk", "dk", "dakika")}</span></div>${silD(r)}</li>`;
 }
 function derslerCiz(d) {
-  const C = S.cipListesi(gunler(), bugun()), ilk = Math.max(6, Math.min(8, C.filter(c => c.n).length)), G = dersGunu(d), so = +gunSoru(G) || 0;
-  return html`<div data-k="dersler"><div class="cips sar aj-cip" role="group" aria-label="Ders ekle">${(cipHepsi ? C : C.slice(0, ilk)).map(c => html`<button type="button" class="cip" data-k="c${c.k}" data-is="cip" data-id="${c.k}" aria-label="${c.etiket} ekle" ${dn(S.KAYNAK[c.ders] || c.ders || "yok")}><i class="rk"></i>${c.etiket}</button>`)}<button type="button" class="cip" data-k="c-bos" data-is="bos-gun">Boş gün</button><button type="button" class="cip" data-k="c-daha" data-is="cip-hepsi" aria-expanded="${String(cipHepsi)}">${cipHepsi ? "Daha az" : "Diğer"}${simge(cipHepsi ? "yukari" : "asagi")}</button></div>
+  const { C, on } = cipler(d), ilk = Math.max(6, Math.min(8, C.filter(c => c.n).length), on + 3), G = dersGunu(d), so = +gunSoru(G) || 0;
+  return html`<div data-k="dersler"><div class="cips sar aj-cip" role="group" aria-label="Ders ekle">${(cipHepsi ? C : C.slice(0, ilk)).map(c => html`<button type="button" class="cip" data-k="c${c.k}" data-is="cip" data-id="${c.k}" aria-label="${c.etiket} ekle" ${dn(S.KAYNAK[c.ders] || c.ders || S.bransDersi(`Branş (${c.par || ""})`) || "yok")}><i class="rk" style="${c.par ? S.payRengi(S.bransPay({ raw: `Branş (${c.par})` })) : ""}"></i>${c.etiket}</button>`)}<button type="button" class="cip" data-k="c-bos" data-is="bos-gun">Boş gün</button><button type="button" class="cip" data-k="c-daha" data-is="cip-hepsi" aria-expanded="${String(cipHepsi)}">${cipHepsi ? "Daha az" : "Diğer"}${simge(cipHepsi ? "yukari" : "asagi")}</button></div>
     ${d.R.length ? html`<ul class="gl aj-rl" data-k="satirlar">${d.R.map(satirCiz)}</ul>` : ""}
     <div class="aj-top" data-k="toplam"><span class="aj-top-e"><b>Toplam süre</b>${so ? html`<small class="num">${binlik(so)} soru</small>` : ""}</span><span class="aj-fs">${[["sa", "sa", "saat"], ["dk", "dk", "dakika"]].map(([ad, b, e]) => html`<label class="aj-f"><input class="num" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="${ad === "sa" ? "next" : "done"}" maxlength="${ad === "sa" ? 2 : 3}" data-girdi="toplam" data-ad="${ad}" value="${d.top[ad]}" aria-label="Toplam ${e}"><span aria-hidden="true">${b}</span></label>`)}</span>${onerDugme(toplamOneri(d, G, S.toplamDk(d.top)))}</div></div>`;
 }
@@ -261,11 +264,11 @@ export function gunYaz({ gun = "" } = {}) {
       mod(el, e, s) { const d = s.d, v = el.dataset.v; if (v === d.mod) return; if (v === "metin") { d.metin = metneCevir(d); d.mod = v } else { if (oku(d).cok) return bildir("Metinde birden çok gün var. Dersler tek gün içindir."); derslereGec(d) } yerel.koy("ajanda-yaz", v) },
       "gun-sec"(el, e, s) { gunSec(s, el.dataset.v); yarim = taslaklar() },
       yarim(el, e, s) { yarim = taslaklar(); const B = yarim.find(x => x.ad === el.dataset.id); if (B) taslakAc(s, B) },
-      cip(el, e, s) { const d = s.d, c = S.cipListesi(gunler(), bugun()).find(x => x.k === el.dataset.id), v = d.R.find(r => r.a && r.yeni && S.alanBos(r.a) && r.a.ad === c.ad && r.a.tip === c.tip); let r = v; if (!r) { const a = S.yeniAlan(c); r = { k: "r" + d.no++, t: S.satirYaz(a), a, yeni: true }; d.R.push(r) } odakla = r.k },
+      cip(el, e, s) { const d = s.d, c = cipler(d).C.find(x => x.k === el.dataset.id); if (!c) return; const v = d.R.find(r => r.a && r.yeni && S.alanBos(r.a) && r.a.ad === c.ad && r.a.tip === c.tip && (r.a.par || "") === (c.par || "")); let r = v; if (!r) { const a = S.yeniAlan(c); r = { k: "r" + d.no++, t: S.satirYaz(a), a, yeni: true }; d.R.push(r) } odakla = r.k },
       "bos-gun"(el, e, s) { const d = s.d; if (!d.R.some(r => /offday/i.test(r.t))) d.R.push({ k: "r" + d.no++, t: "Offday", a: null, yeni: true }) },
       "cip-hepsi"() { cipHepsi = !cipHepsi },
       "satir-sil"(el, e, s) { const d = s.d, i = d.R.findIndex(r => r.k === el.dataset.id); if (i < 0) return; const [r] = d.R.splice(i, 1); topIzle(d); if (dolu(r)) setTimeout(() => bildir(`${r.a?.ad || "Satır"} silindi`, { geri: () => { s.d.R.splice(Math.min(i, s.d.R.length), 0, r); topIzle(s.d) } }), 0) },
-      "toplam-oner"(el, e, s) { const v = +el.dataset.v, d = s.d; if (d.mod === "metin") { const L = S.satirlaraBol(d.metin), e = L.filter(toplamSureMi).at(-1); d.metin = [...L.filter(x => !toplamSureMi(x)), S.toplamYaz({ ...S.toplamCoz(e), sa: Math.floor(v / 60), dk: v % 60, ham: "" })].join("\n"); return } topKoy(d, v); d.top = { ...d.top, yeni: true }; izle(d) },
+      "toplam-oner"(el, e, s) { const v = +el.dataset.v, d = s.d; if (d.mod === "metin") { const L = S.satirlaraBol(d.metin), top = x => toplamSureMi(S.satirCevir(x)), e = L.filter(top).at(-1); d.metin = [...L.filter(x => !top(x)), S.toplamYaz({ ...S.toplamCoz(e), sa: Math.floor(v / 60), dk: v % 60, ham: "" })].join("\n"); return } topKoy(d, v); d.top = { ...d.top, yeni: true }; izle(d) },
     },
     girdi: {
       alan(v, el, e, s) { const r = bul(s.d, el); if (!r?.a) return; r.a = S.alanYaz(r.a, el.dataset.ad, rakam(el, v)); r.t = S.satirYaz(r.a); topIzle(s.d) },

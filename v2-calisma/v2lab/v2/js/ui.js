@@ -30,7 +30,10 @@ export function olayBagla({ genel, ekran }) {
 }
 
 /** Çift dokunmanın ikincisi, ilk dokunuşla yer değiştiren başka bir düğmeye düşerse sayılmaz. Aynı düğmeye art arda basmak serbesttir. */
-let sonTik = null;
+let sonTik = null, sonT = -1e9; const CIFT = 400;
+/** Az önceki dokunuşla açılan yüzeyin arka planına düşen ikinci dokunuş onu kapatmaz */
+const tazeMi = (an, e) => e.timeStamp - an < CIFT;
+addEventListener("click", e => { sonT = e.timeStamp }, true);
 function ciftDokunma(e) {
   if (!e.detail) return; // klavye
   const h = e.target.closest?.("label,a,button,input,select,textarea,summary,[data-is]"), d = h?.dataset || {}, tik = { t: e.timeStamp, x: e.clientX, y: e.clientY, h, is: d.is || "", imza: h ? [h.nodeName, d.is, d.id, d.v, d.ad, d.i, d.o, h.closest("[data-k]")?.dataset.k, h.getAttribute("href")].join("|") : "" };
@@ -106,7 +109,7 @@ export const acikSayfa = () => sayfalar.at(-1) || null;
  */
 export function sayfaAc(def) {
   menuKapat(); const eski = def.taslak === false || !def.ad ? null : yerel.al("taslak-" + def.ad), ilk = JSON.stringify(def.durum ?? {});
-  const s = { def, d: eski || structuredClone(def.durum ?? {}), acik: true, taslakti: !!eski, acan: document.activeElement }, el = s.el = document.createElement("dialog");
+  const s = { def, d: eski || structuredClone(def.durum ?? {}), acik: true, taslakti: !!eski, an: sonT, acan: document.activeElement }, el = s.el = document.createElement("dialog");
   el.className = "sayfa " + (def.boy || ""); el._sayfa = s; el.setAttribute("aria-labelledby", "sy-b" + sayfalar.length); const no = sayfalar.length;
   const dolu = () => def.dolu ? def.dolu(s.d) : def.kaydet && JSON.stringify(s.d) !== ilk;
   s.ciz = () => {
@@ -120,7 +123,7 @@ export function sayfaAc(def) {
   // .sy-alt ve menü yeri data-sabit: sayfa yeniden çizilse de bildirim ve açık menü kalır. Tek çıkış yolu: X, arka plan, aşağı çekme, Esc
   s.cik = async () => { if (def.geri?.(s.d)) { def.geriGit(s.d, s); s.ciz(); el.querySelector(".sy-ic").scrollTop = 0; return } if (!def.kaydet || !dolu()) return s.kapat(); const c = await secSor({ baslik: "Yazdıkların ne olsun?", secenekler: [{ id: "sil", ad: "Taslağı sil", kirmizi: true }, ...(def.ad && def.taslak !== false ? [{ id: "sakla", ad: "Taslağı sakla" }] : [])] }); if (c === "sil") s.kapat(); else if (c === "sakla") s.kapat(false) };
   def.isler = { ...def.isler, _kapat: () => { s.cik() }, _kaydet: async () => { if (def.gecerli && def.gecerli(s.d) !== true) return; const r = await def.kaydet(s.d, s); if (r !== false) s.kapat() }, ...bildirimIsleri };
-  document.body.append(el); el.addEventListener("cancel", e => { e.preventDefault(); s.cik() }); el.addEventListener("pointerdown", e => { if (e.target === el) { e.preventDefault(); s.cik() } }); asagiCek(el, s);
+  document.body.append(el); el.addEventListener("cancel", e => { e.preventDefault(); s.cik() }); el.addEventListener("pointerdown", e => { if (e.target === el) { e.preventDefault(); if (!tazeMi(s.an, e)) s.cik() } }); asagiCek(el, s);
   sayfalar.push(s); s.ciz(); el.showModal(); el.querySelector("h2").focus({ preventScroll: true }); if (bDef) bildirimCiz() /* açık bildirim karartmanın arkasında kalmaz */; if (s.taslakti) bildir("Taslak geri geldi", { sahip: s, eylem: ["Baştan başla", () => { s.d = structuredClone(def.durum ?? {}); s.ciz() }] }); return s;
 }
 function asagiCek(el, s) { let y0 = null, dy = 0; el.addEventListener("pointerdown", e => { if (dar() && e.target.closest(".sy-ust") && !e.target.closest("button")) { y0 = e.clientY; dy = 0; el.setPointerCapture(e.pointerId) } }); el.addEventListener("pointermove", e => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); el.style.translate = `0 ${dy}px` }); const bit = () => { if (y0 == null) return; y0 = null; el.style.translate = ""; if (dy > 90) s.cik() }; el.addEventListener("pointerup", bit); el.addEventListener("pointercancel", bit) }
@@ -129,10 +132,10 @@ function asagiCek(el, s) { let y0 = null, dy = 0; el.addEventListener("pointerdo
 /** secSor({baslik, metin?, secenekler:[{id, ad, kirmizi?}], uyari?:true}) → Promise<id|null>. Vazgeç hep altta. */
 export function secSor({ baslik, metin = "", secenekler, uyari = false, vazgec = "Vazgeç" }) {
   menuKapat(); return new Promise(ok => {
-    const el = document.createElement("dialog"); el.className = "sec"; el.setAttribute("role", uyari ? "alertdialog" : "dialog"); el.setAttribute("aria-label", baslik); const once = document.activeElement;
+    const el = document.createElement("dialog"); el.className = "sec"; el.setAttribute("role", uyari ? "alertdialog" : "dialog"); el.setAttribute("aria-label", baslik); const once = document.activeElement, an = sonT;
     yama(el, html`<div class="sec-k"><p><b>${baslik}</b>${metin ? html`<span>${metin}</span>` : ""}</p>${secenekler.map(o => html`<button type="button" data-o="${o.id}" class="${o.kirmizi ? "sil" : ""}">${o.ad}</button>`)}</div><button type="button" class="vz" data-o="">${vazgec}</button>`);
     const bit = v => { el.close(); el.remove(); try { once?.focus?.({ preventScroll: true }) } catch { } ok(v || null) };
-    el.addEventListener("click", e => { const b = e.target.closest("[data-o]"); if (b) { e.stopPropagation(); bit(b.dataset.o) } else if (e.target === el) bit(null) }); el.addEventListener("cancel", e => { e.preventDefault(); bit(null) }); document.body.append(el); el.showModal(); el.querySelector(".vz").focus({ preventScroll: true });
+    el.addEventListener("click", e => { const b = e.target.closest("[data-o]"); if (b) { e.stopPropagation(); bit(b.dataset.o) } else if (e.target === el && !tazeMi(an, e)) bit(null) }); el.addEventListener("cancel", e => { e.preventDefault(); bit(null) }); document.body.append(el); el.showModal(); el.querySelector(".vz").focus({ preventScroll: true });
   });
 }
 
@@ -141,8 +144,8 @@ let menuEl = null;
 export function menuKapat() { if (menuEl) { const m = menuEl; menuEl = null; m._acan?.setAttribute("aria-expanded", "false"); m.remove() } }
 /** menuAc(düğme, [{ad, simge?, is(), kirmizi?, secili?} | "-"]). Düğmenin altında ya da üstünde açılır. */
 export function menuAc(acan, L) {
-  if (menuEl?._acan === acan) return menuKapat(); menuKapat(); const m = menuEl = document.createElement("div"); m.className = "menu"; m.setAttribute("role", "menu"); m._acan = acan; acan.setAttribute("aria-expanded", "true"); const O = L.filter(Boolean);
-  yama(m, html`${O.map((o, i) => o === "-" ? html`<hr>` : html`<button type="button" role="menuitem" data-i="${i}" class="${o.kirmizi ? "sil" : ""}">${"secili" in o ? html`<i class="mt">${o.secili ? simge("tik") : ""}</i>` : ""}<span>${o.ad}</span>${o.simge ? simge(o.simge) : ""}</button>`)}`);
+  if (menuEl?._acan === acan) return sonT - menuEl._an < CIFT ? undefined : menuKapat(); menuKapat(); const m = menuEl = document.createElement("div"); m.className = "menu"; m.setAttribute("role", "menu"); m._acan = acan; acan.setAttribute("aria-expanded", "true"); const O = L.filter(Boolean), tikli = O.some(o => o.secili); m._an = sonT;
+  yama(m, html`${O.map((o, i) => o === "-" ? html`<hr>` : html`<button type="button" role="menuitem" data-i="${i}" class="${o.kirmizi ? "sil" : ""}">${tikli ? html`<i class="mt">${o.secili ? simge("tik") : ""}</i>` : ""}<span>${o.ad}</span>${o.simge ? simge(o.simge) : ""}</button>`)}`);
   m.addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b) return; e.stopPropagation(); const f = O[+b.dataset.i].is; menuKapat(); f?.(); acikSayfa()?.ciz(); yenile() }); m.addEventListener("keydown", e => { const B = $$("button", m), i = B.indexOf(document.activeElement); if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); menuKapat(); acan.focus() } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); B[(i + (e.key === "ArrowDown" ? 1 : -1) + B.length) % B.length].focus() } });
   (acan.closest("dialog")?.querySelector('[data-sabit="menu"]') || document.body).append(m); const r = acan.getBoundingClientRect(), g = m.offsetWidth, y = m.offsetHeight; m.style.left = Math.max(12, Math.min(innerWidth - g - 12, r.right - g > 12 && r.left > innerWidth / 2 ? r.right - g : r.left)) + "px"; const alt = r.bottom + 8 + y < innerHeight - 12; m.style.top = (alt ? r.bottom + 8 : Math.max(12, r.top - 8 - y)) + "px"; m.style.transformOrigin = `${r.left > innerWidth / 2 ? "right" : "left"} ${alt ? "top" : "bottom"}`; $("button", m)?.focus({ preventScroll: true });
 }

@@ -55,6 +55,9 @@ export const denemeSoru = e => topla(e.scores, s => +s.soru || 0);
 export const denemeYB = e => topla(e.scores, s => (+s.y || 0) + (+s.b || 0));
 export const denemeEksik = e => topla(e.mistakes, adet0);
 export const denemeBilinmeyen = e => topla(e.mistakes.filter(m => m.tip === "BİLİNMEYEN KONU"), adet0);
+const okunmaz = v => v != null && v !== "" && !(+v >= 0 && +v <= 999);
+/** Denemenin sonucu yazılmış mı? Boş ya da okunamayan sonuç 0 net sayılmaz; her ekran bu kuralla "–" yazar */
+export const sonucVar = e => { const D = (e.scores || []).flatMap(s => [s?.d, s?.y, s?.b]); return !D.some(okunmaz) && D.some(v => +v > 0) };
 /** {soru,d,y,b,net} */
 export const denemeToplam = e => ({ soru: denemeSoru(e), d: topla(e.scores, s => +s.d || 0), y: topla(e.scores, s => +s.y || 0), b: topla(e.scores, s => +s.b || 0), net: denemeNet(e) });
 const tariheGore = (a, b) => (a.date || "").localeCompare(b.date || "") || (a.no || 0) - (b.no || 0);
@@ -165,7 +168,7 @@ const grupSay = rows => {
   }
   return g;
 };
-const konuSirala = L => L.sort((a, b) => b.tot - a.tot || a.ders.localeCompare(b.ders, "tr"));
+const konuSirala = L => L.sort((a, b) => b.tot - a.tot || (a.ders || "").localeCompare(b.ders || "", "tr"));
 /**
  * Konu özeti. kapsam "TYT" genel TYT + bütün branşları, "AYT" yalnız AYT'yi toplar.
  * → [{ders,grup,gY,gB,bY,bB,u,tot,done,rows:[{e,m,i}],sc,t}] çok kaybettirenden aza
@@ -187,7 +190,7 @@ export function kayipDagilimi(gruplar) { const durum = [0, 0, 0, 0, 0]; let yok 
 /** Konu haritası: kaybı olmayan ama durumu yazılmış konular da girer. → [[ders,[grup…]]…] */
 export function konuHaritasi(exams, cfg, kapsam) {
   const G = konuOzeti(exams, cfg, kapsam), var_ = new Set(G.map(g => g.ders + "|" + g.grup)), D = new Map();
-  for (const [k, t] of Object.entries(cfg.topics || {})) { const [sc, ders, grup] = k.split("|"); if (sc === kapsam && !var_.has(ders + "|" + grup)) G.push({ ders, grup, rows: [], ...grupSay([]), sc, t }) }
+  for (const [k, t] of Object.entries(cfg.topics || {})) { const [sc, ders, ...g] = k.split("|"), grup = g.join("|"); if (sc === kapsam && !var_.has(ders + "|" + grup)) G.push({ ders, grup, rows: [], ...grupSay([]), sc, t }) }
   G.forEach(g => D.set(g.ders, [...(D.get(g.ders) || []), g]));
   return [...D].sort((a, b) => topla(b[1], g => g.tot) - topla(a[1], g => g.tot));
 }
@@ -260,10 +263,16 @@ export function defterTekrar(q, ok, bugun) {
   c.box = (c.box || 0) + 1; if (c.box >= DEFTER_ARALIK.length) { c.done = true; c.next = null } else c.next = gunEkle(bugun, DEFTER_ARALIK[c.box]); return c;
 }
 export const defterYeni = (alanlar, bugun) => ({ id: kimlik(), img: "", soruNo: "", sinav: "", ders: "", unite: "", konu: "", sinif: "", grup: "", durum: "Yanlış", kaynak: "", not: "", created: bugun, box: 0, next: gunEkle(bugun, 1), reviews: [], done: false, ...alanlar });
-/** Yanlışı deftere taşır → {q, e}; ikisi birlikte yazılmalı. Zaten defterdeyse null. */
+/** Kart kimliği sorudan türer: iki cihaz aynı soruyu çevrimdışı taşırsa aynı belgeye yazar. Kimliksiz eski soruda içerik ve kaçıncı eşi olduğu kullanılır. Kimlik başka bir sorunun kartındaysa sıradaki denenir */
+const ozut = s => { let k = ""; for (let t = 0; t < 2; t++) { let a = 0xdeadbeef ^ t, b = 0x41c6ce57 ^ t; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677) } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); k += (4294967296 * (2097151 & b) + (a >>> 0)).toString(36).padStart(11, "0").slice(-7) } return k };
+export function kartKimligi(e, mi) {
+  const M = e.mistakes, m = M[+mi], s = imza(m), kok = e.id + "\u0002" + (m.id || s + "\u0002" + M.slice(0, +mi).filter(x => !x.id && imza(x) === s).length);
+  for (let n = 0; ; n++) { const k = ozut(n ? kok + "\u0002" + n : kok); if (!M.some((x, i) => i !== +mi && x.defter === k)) return k }
+}
+/** Yanlışı deftere taşır → {q, e}; ikisi birlikte yazılmalı, q yalnız o kimlikte kart yoksa. Zaten defterdeyse null. */
 export function deftereTasi(e, mi, bugun) {
   const m = e.mistakes[+mi]; if (!m || m.defter) return null;
-  const q = defterYeni({ img: m.img || "", soruNo: m.soruNo || "", sinav: e.kind === "AYT" ? "AYT" : "TYT", ders: m.ders || "", unite: m.grup || "", konu: m.konu || "", grup: m.grup || "", durum: m.durum || "Yanlış", kaynak: [e.kind === "BRANS" ? "Branş" : e.kind, kisaAdi(e), tarihKisa(e.date) && `(${tarihKisa(e.date)})`].filter(Boolean).join(" "), hk: m.hk || "", from: yanlisRef(e, mi) }, bugun);
+  const q = defterYeni({ id: kartKimligi(e, mi), not: m.not || "", img: m.img || "", soruNo: m.soruNo || "", sinav: e.kind === "AYT" ? "AYT" : "TYT", ders: m.ders || "", unite: m.grup || "", konu: m.konu || "", grup: m.grup || "", durum: m.durum || "Yanlış", kaynak: [e.kind === "BRANS" ? "Branş" : e.kind, kisaAdi(e), tarihKisa(e.date) && `(${tarihKisa(e.date)})`].filter(Boolean).join(" "), hk: m.hk || "", from: yanlisRef(e, mi) }, bugun);
   return { q, e: yanlisDegis(e, mi, x => { x.defter = q.id }) };
 }
 /** Defterden silinen soruyu gösteren denemeler (m.defter kaldırılmış): yazılırsa yanlış Fetih'e döner. */

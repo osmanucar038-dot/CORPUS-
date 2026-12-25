@@ -65,15 +65,18 @@ export function gunOku(s) {
 }
 /** Liste olmayan alan boş listedir, bozuk (null) öge atlanır */
 const dizi = v => !Array.isArray(v) ? [] : v.some(x => x == null) ? v.filter(x => x != null) : v;
+/** Nesne beklenen listede başka hiçbir şey kalmaz: [null], ["x"] */
+const nesneler = v => { const L = dizi(v); return L.every(x => typeof x === "object") ? L : L.filter(x => typeof x === "object") };
+const altListe = (L, ...K) => { let y = L; L.forEach((x, i) => K.forEach(k => { if (x[k] === undefined) return; const n = nesneler(x[k]); if (n !== x[k]) { if (y === L) y = [...L]; y[i] = { ...y[i], [k]: n } } })); return y };
 const sayiYap = v => typeof v === "string" && v.trim() && Number.isFinite(+v) ? +v : v;
 /** Eski uygulamanın okurken yaptığı tamamlamalar: eksik listeler boş, id/date satır kimliğinden. */
 function bicim(coll, id, d) {
-  if (coll === "exams") return { ...d, id, date: gunOku(d.date), scores: dizi(d.scores), mistakes: dizi(d.mistakes) };
-  if (coll === "log") { const y = { ...d, date: id, lines: dizi(d.lines), items: dizi(d.items) }; for (const k of ["min", "soruTop", "videoTop"]) if (k in d) y[k] = sayiYap(d[k]); return y }
-  if (coll === "plan") return { ...d, date: id, blocks: dizi(d.blocks) };
-  if (coll === "defter") return { ...d, id, ...("reviews" in d ? { reviews: dizi(d.reviews) } : {}) };
-  if (coll === "seans") return { ...d, list: dizi(d.list) };
-  if (id === "config") { const y = { series: [], topicStatus: {}, ...d }; for (const k of ["series", "pending", "reminders"]) if (k in y) y[k] = dizi(y[k]); return y }
+  if (coll === "exams") return { ...d, id, date: gunOku(d.date), scores: nesneler(d.scores), mistakes: altListe(nesneler(d.mistakes), "testler", "saglam") };
+  if (coll === "log") { const y = { ...d, date: id, lines: dizi(d.lines), items: nesneler(d.items) }; for (const k of ["min", "soruTop", "videoTop"]) if (k in d) y[k] = sayiYap(d[k]); return y }
+  if (coll === "plan") return { ...d, date: id, blocks: nesneler(d.blocks) };
+  if (coll === "defter") return { ...d, id, ...("reviews" in d ? { reviews: nesneler(d.reviews) } : {}) };
+  if (coll === "seans") return { ...d, list: nesneler(d.list) };
+  if (id === "config") { const y = { series: [], topicStatus: {}, ...d }; for (const k of ["series", "pending", "reminders"]) if (k in y) y[k] = nesneler(y[k]); y.series = altListe(y.series, "parts"); return y }
   if (id === "space") return { pos: {}, notes: [], links: [], ...d };
   return d;
 }
@@ -199,7 +202,7 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
   function toplu(etiket, f, { gecmissiz = false } = {}) {
     if (hal !== "hazir" && !(hal === "giris" && uid)) throw new Error("Veri hazır değil");
     const once = new Map(), T = new Map(), oku = k => T.has(k) ? T.get(k).veri ?? undefined : yerel(k);
-    const koy = (c, id, veri, ilk, damgasiz) => { const k = yol(c, id); if (!once.has(k)) once.set(k, yerel(k) ?? null); if (veri) { veri = klon(veri); tarihKoru(c, k, veri); if (!damgasiz) { veri.updatedAt = simdiISO(); if (c === "exams" || c === "log") veri.updatedBy = "konsol" } } T.set(k, { veri, ilk: ilk ?? T.get(k)?.ilk ?? null }) };
+    const koy = (c, id, veri, ilk, damgasiz, tarihHam) => { const k = yol(c, id); if (!once.has(k)) once.set(k, yerel(k) ?? null); if (veri) { veri = klon(veri); if (!tarihHam) tarihKoru(c, k, veri); if (!damgasiz) { veri.updatedAt = simdiISO(); if (c === "exams" || c === "log") veri.updatedBy = "konsol" } } T.set(k, { veri, ilk: ilk ?? T.get(k)?.ilk ?? null }) };
     // Okunamayan tarih ("Aralık sonu") ekrana boş gider; öğrenci tarihi değiştirmedikçe kayıtta olduğu gibi kalır
     const tarihKoru = (c, k, veri) => { const h = c === "exams" && !veri.date && oku(k)?.date; if (h && !gunOku(h)) veri.date = h };
     const bic = (c, id) => { const d = oku(yol(c, id)); return d === undefined ? undefined : bicim(c, id, klon(d)) };
@@ -208,15 +211,18 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
       guncelle(c, id, fn, { taslak } = {}) { let d = bic(c, id), ilk = null; if (d === undefined) { if (!taslak) return false; ilk = klon(taslak); d = klon(taslak) } const y = typeof fn === "function" ? fn(d) ?? d : { ...d, ...fn }; koy(c, id, y, ilk); return true },
       yaz(c, id, veri, { ilk } = {}) { const s = oku(yol(c, id)); koy(c, id, ilk && s !== undefined && !esitVeri(s, ilk) ? birlestir(c, id, klon(ilk), klon(veri), s) : veri) },
       sil(c, id) { if (oku(yol(c, id)) !== undefined) koy(c, id, null) },
+      hamYaz: (c, id, veri) => koy(c, id, veri, null, false, true), // geri alırken: tarih önceki haline, boşsa boşa döner
       geriKoy: (c, id, veri) => koy(c, id, veri, null, true), // silineni kendi damgasıyla geri yazar
     });
     const adimlar = [];
-    for (const [k, { veri, ilk }] of T) { const o = once.get(k), [c, id] = ayir(k); if (o && veri ? esitVeri(bicim(c, id, o), bicim(c, id, veri)) : o === veri) continue; degistir(k, veri, ilk); adimlar.push({ k, once: o, sonra: veri, ilk }) }
+    for (const [k, { veri, ilk }] of T) { const o = once.get(k), [c, id] = ayir(k); if (o && veri ? esitVeri(bicim(c, id, o), bicim(c, id, veri)) && yaziliTarih(c, o) === yaziliTarih(c, veri) : o === veri) continue; degistir(k, veri, ilk); adimlar.push({ k, once: o, sonra: veri, ilk }) }
     if (!adimlar.length) return null;
     const L = adimlar.map(x => girisKayit(x.k)); let gid = null;
     if (!gecmissiz) { gid = Date.now().toString(36) + rast(5); const g = { id: gid, etiket: etiket || "", zaman: Date.now(), adimlar }; gecmis.push(g); L.push(["gecmis", gid, g]); while (gecmis.length > GECMIS_EN_COK) L.push(["gecmis", gecmis.shift().id, undefined]) }
     diske(L); durumHaber(); gonderPlanla(gecikme); return gid;
   }
+  /** Okunamayan tarih görünümde boştur: "Aralık sonu" ile "" farkı ancak yazıldığı halinden anlaşılır */
+  const yaziliTarih = (c, d) => c === "exams" && d.date && !gunOku(d.date) ? String(d.date).trim() : "";
   const guncelle = (c, id, fn, o = {}) => toplu(o.etiket, tx => tx.guncelle(c, id, fn, o));
   const yaz = (c, id, veri, o = {}) => toplu(o.etiket, tx => tx.yaz(c, id, veri, o));
   const sil = (c, id, o = {}) => toplu(o.etiket, tx => tx.sil(c, id));
@@ -230,7 +236,7 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
         if (s === undefined) continue;
         if (once === null && (esitVeri(s, sonra) || !ilk)) { if (esitVeri(s, sonra)) { tx.sil(c, id); oldu = true } continue }
         const y = birlestir(c, id, klon(sonra), klon(once ?? ilk), klon(s), { benimYeni: false });
-        if (!esitVeri(y, s)) { tx.yaz(c, id, y); oldu = true }
+        if (!esitVeri(y, s)) { tx.hamYaz(c, id, y); oldu = true }
       }
     }, { gecmissiz: true });
     gecmis.splice(gecmis.findIndex(g => g.id === gid), 1); diske([["gecmis", gid, undefined]]); return oldu;
@@ -429,7 +435,8 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
     if (acil && acil.uid === uid) for (const e of acil.L) { const es = [...hepsiQ].find(([, x]) => x.k === e.k && x.n <= e.n && x.sira === e.sira); hepsiQ.set(es ? es[0] : "acil|" + e.k, e) }
     for (const e of [...hepsiQ.values()].sort((a, b) => a.zaman - b.zaman)) {
       const v = kuyruk.get(e.k), r = satir.get(e.k); sayac = Math.max(sayac, e.n, e.sira); kuyruk.set(e.k, { ...e });
-      if ((r?.v ?? null) !== e.tv || (r?.t ?? null) !== e.tt) if (r || e.tv !== null) yenidenTabanla(e.k);
+      // Satır bu cihazda yoksa (depo açılamadı ya da önbellek eksik) silinmiş sayılmaz: taban korunur, birleştirme sunucudaki hal gelince yapılır
+      if (r && (r.v !== e.tv || r.t !== e.tt)) yenidenTabanla(e.k);
       if (v) { const y = kuyruk.get(e.k); if (!y) kuyruk.set(e.k, v); else if (y.veri !== null && v.veri !== null) kuyruk.set(e.k, { ...y, giden: null, veri: birlestir(e.coll, e.id, y.taban ?? y.ilk ?? undefined, y.veri, v.veri) }) }
     }
     for (const k of kuyruk.keys()) L.push(girisKayit(k)); if (L.length || acil) diske(L).then(acilSil);

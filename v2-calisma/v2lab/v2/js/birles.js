@@ -171,13 +171,25 @@ function gunBirlestir(b, m, t, c) {
 /* ---------- genel birleştirme ---------- */
 // Öğrencinin elle yazdığı metinler: iki cihazda birden değiştiyse eşitlemede ikisi de kalır (eski üstte), çağırana (kayip) bildirilir. Değer: araya giren ayraç; tek satırlık alanda satır başı olmaz
 const METIN = new Map([["n", "\n"], ["note", "\n"], ["not", "\n"], ["text", " · "], ["title", " · "], ["ifthen", " · "]]);
-const ikiYazi = (eski, yeni, ara) => yeni.includes(eski.trim()) ? yeni : eski.includes(yeni.trim()) ? eski : eski.trimEnd() + ara + yeni;
+/** İki yanda da değişmiş metin. taban varsa parça parça (satır ya da " · ") birleşir: iki yanın eklediği kalır, ortak parça ikilenmez, birinin sildiği geri gelmez. */
+function ikiYazi(eski, yeni, ara, taban = "") {
+  if (!taban.trim()) return yeni.includes(eski.trim()) ? yeni : eski.includes(yeni.trim()) ? eski : eski.trimEnd() + ara + yeni;
+  const [A, B, S] = [taban, yeni, eski].map(x => x.trim() ? x.trim().split(ara) : []), R = S.filter(x => !A.includes(x) || B.includes(x)); let yer = -1;
+  B.forEach((x, i) => {
+    if (R.includes(x)) { yer = R.indexOf(x) + 1; return } if (A.includes(x)) return;
+    // İki yan aynı parçayı uzattıysa ("a" → "a b" ve "a b c") uzun olanı kalır
+    const j = R.findIndex(z => !A.includes(z) && !B.includes(z) && (z.includes(x) || x.includes(z)) && A.some(p => p && x.includes(p) && z.includes(p))); if (j >= 0) { if (x.length > R[j].length) R[j] = x; yer = j + 1; return }
+    if (yer < 0) { const son = B.slice(i + 1).find(y => R.includes(y)); yer = son == null ? R.length : R.indexOf(son) } else while (yer < R.length && !B.includes(R[yer])) yer++;
+    R.splice(yer++, 0, x);
+  });
+  return R.join(ara);
+}
 /** Açık formdaki serbest metin: alan açıldığındaki hal, öğrencinin yazdığı ve kayıttaki şimdiki hal. İki yan da değiştirdiyse ikisi de kalır (kayıttaki üstte). */
 export const metinBirlestir = (acilista, benim, simdiki, alan = "note") => {
   const [a, b, s] = [acilista, benim, simdiki].map(x => x == null ? "" : String(x));
   if (b === a || b === s) return s;
-  if (s === a || !s.trim() || !b.trim()) return b;
-  return ikiYazi(s, b, METIN.get(alan) || "\n");
+  if (s === a || !s.trim()) return b;
+  return ikiYazi(s, b, METIN.get(alan) || "\n", a); // burada silinen, öteki cihazda yazılan yazı kalır
 };
 const damgaMax = (a, b) => (a || "") > (b || "") ? a : b;
 function uc(b, m, t, kural, c) {
@@ -206,7 +218,8 @@ function nesneler(b, m, t, kural, c) {
   }
   for (const k of new Set([...Object.keys(t), ...Object.keys(m)])) {
     if (bitti.has(k)) continue;
-    if (METIN.has(k) && typeof m[k] === "string" && typeof t[k] === "string" && m[k] !== t[k] && m[k] !== b[k] && t[k] !== b[k] && c.kayip && m[k].trim() && t[k].trim()) { const [e, y] = c.benimYeni ? [t[k], m[k]] : [m[k], t[k]], iki = ikiYazi(e, y, METIN.get(k)); if (iki !== y && iki !== e) c.kayip.push(e); son[k] = iki; continue }
+    const ara = METIN.get(k) ?? kural.metin;
+    if (ara && c.kayip && typeof m[k] === "string" && typeof t[k] === "string" && m[k] !== t[k] && m[k] !== b[k] && t[k] !== b[k]) { const [e, y] = c.benimYeni ? [t[k], m[k]] : [m[k], t[k]], iki = ikiYazi(e, y, ara, typeof b[k] === "string" ? b[k] : ""); if (iki !== y && iki !== e) c.kayip.push(e); son[k] = iki; continue }
     const v = k === "updatedAt" ? damgaMax(m[k], t[k]) : k === "updatedBy" ? (c.benimYeni ? m[k] ?? t[k] : t[k] ?? m[k]) : uc(b[k], m[k], t[k], kural.alan?.[k] || kural.her || {}, c);
     if (v !== undefined) son[k] = v;
   }
@@ -242,11 +255,13 @@ function yarimYap(s, bit) {
 }
 
 /* ---------- defter: iki cihazda çizilen iki çözüm ---------- */
-const DEFTER = { grup: [["box", "next", "done"], ["cozum", "cozumAt"]], alan: { reviews: { deger: true, tekil: true }, eskiCozum: { anahtar: x => x.img } } };
+const DEFTER = { grup: [["box", "next", "done"], ["cozum", "cozumAt"]], alan: { reviews: { deger: true, tekil: true }, eskiCozum: { anahtar: x => x.img }, neden: { metin: " · " } } };
 /** Kartta tek "son çözüm" olur; öbür cihazın yeni çizimi eskiCozum'a geçer, karttan düşmez */
 function defterBirlestir(b, m, t, _, c) {
   if (b !== undefined) { if (esit(b, m)) return t; if (esit(b, t)) return m }
-  const son = nesneler(b || {}, m, t, DEFTER, c); if (!son.cozum && !m.cozum && !t.cozum) return son;
+  const son = nesneler(b || {}, m, t, DEFTER, c), yeni = x => !(x.reviews || []).length;
+  if (b === undefined && yeni(m) !== yeni(t)) Object.assign(son, sec(yeni(m) ? t : m, ["box", "next", "done", "created"])); // iki cihaz aynı soruyu taşıdı: tekrar edilmiş kart başa dönmez
+  if (!son.cozum && !m.cozum && !t.cozum) return son;
   const E = (son.eskiCozum || []).filter(x => x.img !== son.cozum); for (const x of [t, m]) if (x.cozum && x.cozum !== b?.cozum && x.cozum !== son.cozum && !E.some(y => y.img === x.cozum)) E.push({ img: x.cozum, cizgi: x.cozum.replace(/^cz-/, "czs-"), at: x.cozumAt || "" });
   if (E.length || son.eskiCozum) son.eskiCozum = E; return son;
 }

@@ -8,10 +8,12 @@ export const SON_PENCERE = [21, 10];      // sınavdan kaç gün önce: son kont
 export const GUNLUK_SINIR = 10;
 
 const pencere = sinav => [gunEkle(sinav, -SON_PENCERE[0]), gunEkle(sinav, -SON_PENCERE[1])];
-/** Kartın sıradaki tekrar günü ya da null (bitti). sinav: "YYYY-AA-GG" */
-export function sonrakiGun(q, sinav) {
-  if (!q.done) return q.next && q.next < sinav ? q.next : null; // sınav gününe ve sonrasına tekrar konmaz; kayıt değişmez
-  if (q.gec) return q.gec.next;
+// Sınav gününe ve sonrasına tekrar konmaz: sınav öne alındıysa kart pencereye çekilir. Kayıt değişmez
+const sigdir = (gun, q, sinav, bugun) => { if (!gun || gun < sinav) return gun || null; const son = (q.reviews || []).at(-1)?.date || q.created; return son && bugun < sinav ? pencereye(gun, sinav, son) : null };
+/** Kartın sıradaki tekrar günü ya da null (bitti). sinav: "YYYY-AA-GG". bugun verilirse sınavdan sonra yeni tekrar çıkmaz */
+export function sonrakiGun(q, sinav, bugun = "") {
+  if (!q.done) return sigdir(q.next, q, sinav, bugun);
+  if (q.gec) return sigdir(q.gec.next, q, sinav, bugun);
   // Eski uygulamada bitmiş kart: son tekrardan 30 gün sonra bir kez daha gelir
   const son = (q.reviews || []).at(-1)?.date; return son && son < pencere(sinav)[0] ? pencereye(gunEkle(son, GEC_ARALIK[0]), sinav, son) : null;
 }
@@ -19,7 +21,7 @@ export function sonrakiGun(q, sinav) {
 // Sonuç hep bugünden sonra, sınavdan öncedir.
 function pencereye(gun, sinav, bugun) { const [bas, bit] = pencere(sinav); return gun <= bit ? gun : bas > bugun ? bas : bit > bugun ? bit : null }
 /** Bugün bekleyenler: en eskisi önce */
-export const bekleyenler = (defter, bugun, sinav) => defter.map(q => [sonrakiGun(q, sinav), q]).filter(([g]) => g && g <= bugun).sort((a, b) => a[0].localeCompare(b[0])).map(x => x[1]);
+export const bekleyenler = (defter, bugun, sinav) => defter.map(q => [sonrakiGun(q, sinav, bugun), q]).filter(([g]) => g && g <= bugun).sort((a, b) => a[0].localeCompare(b[0])).map(x => x[1]);
 
 /**
  * Günün oturumu: en çok n soru. Önce son tekrarında yanlış yapılanlar, sonra en eskiler;
