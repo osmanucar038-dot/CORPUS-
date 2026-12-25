@@ -84,8 +84,13 @@ Kimlik: branş `br-{series}-{NN}`; genel `{tyt|ayt}-{ad-slug}-{tarih ya da rastg
 ### Cihazda duran eski anahtarlar (localStorage)
 `corpus-skin`, `corpus-tema1`, `corpus-kodseen` (deneme kimlikleri), `corpus-kodgec` (`[{k:"eid|mi", c?}]`), `corpus-fhmode`, `corpus-spmode`. Yeni uygulama bunlara dokunmaz; kendi öneki `corpus2`.
 
-### Yeni uygulamanın eklediği tek şey
-`mistakes[].id` (`m…`) ve `testler[].id` (`t…`): iki cihazın eklemesi karışmasın diye. İsteğe bağlıdır; eski uygulama okumaz, kaydederken korur. Var olan alan adları ve şema değişmez.
+### Yeni uygulamanın ekledikleri
+- `mistakes[].id` ve `testler[].id`: iki cihazın eklemesi karışmasın diye. Boş yuvanın kimliği yerinden türer (`m-fizik-y-1`), oturumun testi `t` + oturum kimliği; iki cihaz aynı işi yaparsa tek kayıt kalır.
+- `log.oturum{ oturumKimliği: {satir, dk, soru, konu} }`: günün toplamlarında hangi payın hangi oturumdan geldiği.
+- `seans/{tarih}`: `list[{id, bas, dk, tur, sc, ders, konu, soru, y, b, plan, ref}]`. `tur`: soru, konu, karisik, fetih, defter, brans, analiz.
+- `meta/v2`: `sayac` süren tek oturum, `yarim[]` başka cihazdaki oturumun geride bıraktığı oturumlar (süreleri sabit; Bugün > Bekleyenler sorar, seans kaydı oluşunca listeden düşer).
+
+Hepsi isteğe bağlıdır; eski uygulama okumaz, kaydederken korur. Var olan alan adları ve şema değişmez.
 
 ## 2. Veri katmanı (`js/store.js`, `js/birles.js`)
 
@@ -96,8 +101,11 @@ Kimlik: branş `br-{series}-{NN}`; genel `{tyt|ayt}-{ad-slug}-{tarih ya da rastg
 - Kuyruk belge başına bir giriştir: `taban` (ayrıldığı sunucu hali, sürüm, damga), `veri` (yerel hal), `giden` (yanıtı beklenen). Art arda dokunuş tek istekte birleşir.
 - Gönderim: `update … eq(version) eq(updated_at) select`. 0 satır dönerse sunucudaki okunur, üç yönlü birleştirilir, yeniden denenir. Yeni belge `insert`; 23505 de çakışma sayılır.
 - Yanıtı kaybolan yazma: önce sunucuya bakılır. Yazılmışsa ortak nokta o olur; kayıt ikilenmez, sonraki geri alma da kaybolmaz.
-- Ağ hatası: 2, 5, 15, 30, 60 sn. Bağlantı ya da sayfa dönünce hemen. Bir belgenin kendi hatası diğerlerini durdurmaz.
+- Ağ hatası: 2, 5, 15, 30, 60 sn; okuma da aynı aralıkla kendiliğinden yeniden denenir. Bağlantı ya da sayfa dönünce hemen. Bir belgenin kendi hatası diğerlerini durdurmaz.
 - Sayfa kapanırken diske inmemiş giriş `localStorage["corpus2-acil"]`e yazılır, açılışta geri alınır.
+- IndexedDB açılamazsa bellekle sürülür: `durum().hata = "disk"`, kuyruğun tamamı her değişiklikte `corpus2-acil`e yazılır ve sunucuya varana kadar silinmez. Depo sonradan açılırsa (uyanınca, 2 dakikada bir) ona geçilir. `corpus2-dolu` işareti kayıtların cihazda durduğunu söyler.
+- Başka hesapla giriş: eski hesabın verisi gösterilmez. Gönderilmemiş kaydı yoksa silinir; varsa giriş tamamlanmaz, `{tamam:false, baska:true, bekleyen}` döner. Yalnız `zorla:true` siler.
+- Geri alınan silme belgeyi kendi `updatedAt/updatedBy` değeriyle geri yazar.
 
 **Birleştirme.** Tek taraf değiştirdiyse o. İki taraf aynı alanı değiştirdiyse yeni olan. "Sildi" ile "düzenledi" çakışırsa düzenleme kalır.
 
@@ -108,7 +116,10 @@ Kimlik: branş `br-{series}-{NN}`; genel `{tyt|ayt}-{ad-slug}-{tarih ya da rastg
 | `scores[]` | derse göre; `soru,d,y,b` bölünmez |
 | `plan.blocks[]` | `id`'ye göre; tikler ayrı ayrı, yeniden sıralama korunur |
 | `defter` | `reviews` birleşir; `box,next,done` ve `cozum,cozumAt` bölünmez |
-| `log` | satır satır birleşir, gün satırlardan yeniden hesaplanır; iki toplam süreden yenisi |
+| `log` | satır satır birleşir. Toplam = elle yazılan + `oturum` payları; aynı oturum bir kez sayılır. İki taraf da yeni satır eklediyse farklar toplanır, yalnız toplam düzeltildiyse yenisi kalır |
+| `seans.list[]` | `id` ile; aynı oturum iki kez yazıldıysa dolu değer boşa yeğdir |
+| `meta/v2` | iki ayrı oturumdan sonra başlayan `sayac`ta sürer, öbürü `yarim`a geçer |
+| not ve ad alanları | iki taraf da değiştirdiyse yenisi kalır, düşen metin `metin-kaybi` olayıyla bildirilir |
 | `config` | `topics` anahtar anahtar, `series` id ile, `pending` ekleme/çıkarma |
 
 **Yenileme.** Realtime + görünür olunca, bağlanınca ve kanal yeniden kurulunca çekim. Çekim önce `coll,id,version,updated_at` listesini alır, yalnız değişenleri indirir. Listede olmayan belge silinmiş sayılmadan önce tek tek sorulur.
@@ -146,7 +157,7 @@ Ekranlar yalnız `store` ve `core` kullanır; Supabase'i doğrudan çağırmaz.
 ```js
 const db = storeOlustur({sb?, depo?, gecikme=250, zamanAsimi=20000})
 await db.baslat()            // "hazir" | "yukleniyor" | "giris" | "erisim-yok"
-await db.giris(eposta, sifre, {kayit?})   // {tamam} | {tamam:false, hata}
+await db.giris(eposta, sifre, {kayit?, zorla?, sure?})   // {tamam} | {tamam:false, hata, baska?, bekleyen?}; 16 sn yanıt yoksa "Bağlantı yavaş."
 await db.cikis({zorla?})     // {tamam} | {tamam:false, bekleyen}
 db.hepsi(coll)               // donmuş dizi, değişmedikçe aynı başvuru
 db.al(coll, id)              // donmuş belge | undefined
@@ -158,10 +169,10 @@ db.geriAl(kimlik)            // true | false; yalnız o adımı geri alır
 db.gecmis()                  // son 40: [{id, etiket, zaman}], yeniden açılışta da durur
 db.dinle(ad, f)              // → bırakma işlevi
 await db.esitle()            // hepsi gittiyse true
-db.durum()                   // {hal, cevrimici, canli, bekleyen, bekleyenFoto, gonderiyor, sonEsitleme, hata, kalici, metin}
+db.durum()                   // {hal, cevrimici, canli, bekleyen, bekleyenFoto, gonderiyor, sonEsitleme, hata, kalici, kapali, metin}   // giriş ekranında bekleyen: diskte duran kayıt
 db.foto.url(id) .al(id) .json(id) .ekle(dosya) .koy(id, mime, veri) .vazgec(id)
 ```
-- `dinle`: `"exams"` (dizi), `"exams/kimlik"` (belge), `"*"` (değişen yollar), `"durum"`, `"olay"` (`{tur:"birlesti"|"silme-iptal"|"geri-geldi", coll, id}`).
+- `dinle`: `"exams"` (dizi), `"exams/kimlik"` (belge), `"*"` (değişen yollar), `"durum"`, `"olay"` (`{tur:"birlesti"|"silme-iptal"|"geri-geldi"|"metin-kaybi", coll, id, metin?}`).
 - `updatedAt` ve `updatedBy` kendiliğinden yazılır. `fn` kopya alır; değiştirebilir ya da yenisini döndürür.
 - `taslak`: belge yokken başlangıç hali (şablondan gelen plan, boş gün).
 - `foto.url` sonucu saklanmaz, her çizimde yeniden istenir. Ağ yoksa ve cihazda da yoksa hata atar; sunucuda yoksa `""`.
@@ -194,7 +205,7 @@ db.toplu("Ajanda", tx => gunler.forEach(g => tx.yaz("log", g.date, gunKaydi(g, t
 Fetih sayımı: `defter` doluysa 0. Testi yoksa ve konu "Bilmiyorum"sa 0 (konunun durumu yoksa `tip` = `BİLİNMEYEN KONU`). Yoksa `adet`. Fethedilen = `min(adet, testler)`. Tarihi olan ve `fetihStart`tan eski olmayan denemeler girer.
 
 ### ajanda-metin.js
-`ajandaOku(metin,{bugun,tarih?}) → {gunler, uyarilar}`, `ogeOku(satir)`, `gunKur(tarih,satirlar)`, `gunMetni(gun)`, `gunBasligi(tarih)`, `gunKaydi(gun,eski)`, `yilSec(ay,gun,bugun)`, `toplamSureMi(satir)`.
+`ajandaOku(metin,{bugun,tarih?}) → {gunler, uyarilar}`, `ogeOku(satir)`, `gunKur(tarih,satirlar)`, `gunMetni(gun)`, `gunBasligi(tarih)`, `gunKaydi(gun,eski)`, `yilSec(ay,gun,bugun)`, `toplamSureMi(satir)`, `soruOzetiMi(satir)`, `gunaEkle(kayit,gun,satir,{dk,soru,konu,id}) / gunCikar(kayit,id)` (oturumu güne ekler, çıkarır; satırı olmayan günün toplamı ve notu kalır), `kayitSatirlari(kayit)`.
 
 - Eski ayrıştırıcının kabul ettiği her satırı aynı sonuçla okur. Ek olarak `20.12.2026` ve `3–4 Aralık`.
 - Yıl: yazılıysa o. Değilse bugüne en yakını, gelecek iki kat uzak sayılır: 1 Ocak'ta "31 Aralık" geçen yıl, 31 Aralık'ta "1 Ocak" gelecek yıl.
@@ -202,4 +213,4 @@ Fetih sayımı: `defter` doluysa 0. Testi yoksa ve konu "Bilmiyorum"sa 0 (konunu
 - "3-4 Kasım" başlığı aynı satırları iki güne de yazar (eskisi gibi).
 
 ## Test
-`node --test test/*.test.js` ve `node test/tarayici.mjs`. Eski kod `kaynak/corpus.html`den okunup aynı veriyle çalıştırılır; sayılar onunla karşılaştırılır. Sahte sunucu: `test/sahte-supabase.js`.
+`node --test test/*.test.js` (`engel.test.js` denetimde bulunan hataların tekrarı), `node test/tarayici.mjs`, `node test/engel.mjs`, `node test/sw.js`, `node test/kabuk.js`, `node test/gez.js [çıktı] [cihazlar] [bos]`, `node test/sayfalar.js`. Eski kod `kaynak/corpus.html`den okunup aynı veriyle çalıştırılır; sayılar onunla karşılaştırılır. Sahte sunucu: `test/sahte-supabase.js`.

@@ -12,7 +12,7 @@
 
 /* ---------- ayrıntı ---------- */
 #yan:has(.kn) .bas .lt,#yan:has(.kn) .bas h1{-webkit-line-clamp:none;display:block}
-#yan:has(.kn) .bas{flex-wrap:nowrap;max-width:780px}
+#yan:has(.kn) .bas{flex-wrap:nowrap}body[data-genis="1"] #yan:has(.kn) .bas{max-width:780px}
 .kn>.gl,.kn>.kart,.kn>textarea,.kn>dl{max-width:780px}
 .kn-ust .d{min-height:52px;max-width:100%}.kn-ust .d .si{width:20px;height:20px}
 .kn-ust{max-width:780px}

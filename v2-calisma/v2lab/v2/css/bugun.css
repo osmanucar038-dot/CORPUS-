@@ -48,3 +48,5 @@ body[data-sekme=bugun][data-genis="1"] #yan{padding-top:calc(var(--ustbos) + 12p
 /* ---------- boylar ---------- */
 @media (max-height:499px){.simdi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:center;padding:20px 24px}.simdi h2{font-size:2rem}.simdi .dgr{grid-column:2;grid-row:1/4;flex-direction:column}.simdi.sade .dgr{grid-row:1}}
 @media (max-width:699px){.simdi{padding:20px;gap:16px}.simdi .dgr .d{flex:1 1 0;padding:0 12px}.simdi .dgr .d.ders{flex:1 1 100%}.simdi.sade .dgr .d{flex:0 0 auto;padding:0 20px}}
+
+.pd-yr{margin-top:12px}
