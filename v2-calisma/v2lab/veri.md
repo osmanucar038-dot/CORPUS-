@@ -41,6 +41,7 @@ Kimlik: branş `br-{series}-{NN}`; genel `{tyt|ayt}-{ad-slug}-{tarih ya da rastg
 | `img` | blob kimliği | kod listesine yalnız `img` olanlar girer |
 | `testler[]` | `{date, d, y, b}` (sayı ya da null) | uzunluğu = fethedilen altıgen |
 | `defter` | defter kimliği | doluysa Fetih'te 0 |
+- Yeni uygulamanın verdiği kimlik: `tür-ad-tarih-` + 5 harflik sayı izi (`tyt-zeta-2026-12-24-c6wgg`). İki cihazda aynı ad ve tarihle girilen farklı denemeler birbirini ezmesin diye. Full doldurulan branşların kimliği eskisi gibi düzdür.
 
 ### log — kimlik = tarih
 `date, lines[] (ham satırlar), items[], min (dk|null), soruTop|null, videoTop|null, off, note, soruCalc, dkCalc, enerji? (1–5), updatedBy, updatedAt`
@@ -54,6 +55,7 @@ Kimlik: branş `br-{series}-{NN}`; genel `{tyt|ayt}-{ad-slug}-{tarih ya da rastg
 
 - Kayıt yoksa bugün ve sonrası için önceki son planın blokları `done:false` gelir. Blok kimlikleri kopyalanır; yalnız gün içinde tektir. İlk tikte eski uygulama belgeyi `auto:true` ile yazar; anlamı yoktur.
 - Süre `is` metninin sonundadır: `"Benzerlik s. 40–60 (1 sa)"`.
+- Bloktaki `tek:true` yalnız o güne eklenmiş iştir; sonraki günün hazır planına taşınmaz.
 
 ### defter — rastgele kimlik
 `id, img, soruNo, sinav (TYT|AYT|""), ders, unite, konu, sinif, grup, durum, kaynak, not, hk, created, box (0–4), next (tarih|null), reviews[{date, ok}], done, from?, cozum?, cozumAt?, updatedAt`
@@ -119,7 +121,8 @@ Hepsi isteğe bağlıdır; eski uygulama okumaz, kaydederken korur. Var olan ala
 | `log` | satır satır birleşir. Toplam = elle yazılan + `oturum` payları; aynı oturum bir kez sayılır. İki taraf da yeni satır eklediyse farklar toplanır, yalnız toplam düzeltildiyse yenisi kalır |
 | `seans.list[]` | `id` ile; aynı oturum iki kez yazıldıysa dolu değer boşa yeğdir |
 | `meta/v2` | iki ayrı oturumdan sonra başlayan `sayac`ta sürer, öbürü `yarim`a geçer |
-| not ve ad alanları | iki taraf da değiştirdiyse yenisi kalır, düşen metin `metin-kaybi` olayıyla bildirilir |
+| not ve ad alanları | iki taraf da değiştirdiyse ikisi de kalır: notta alt alta (eski üstte), tek satırlık alanda " · " ile. Biri ötekini içeriyorsa uzun olan. `metin-kaybi` olayı bunu bildirir, `metin` eski yazıdır |
+| `exams.date` | okunamayan tarih ekranda boştur, tarih değiştirilmedikçe kayıtta olduğu gibi kalır (`db.hamTarih(id)`) |
 | `config` | `topics` anahtar anahtar, `series` id ile, `pending` ekleme/çıkarma |
 
 **Yenileme.** Realtime + görünür olunca, bağlanınca ve kanal yeniden kurulunca çekim. Çekim önce `coll,id,version,updated_at` listesini alır, yalnız değişenleri indirir. Listede olmayan belge silinmiş sayılmadan önce tek tek sorulur.

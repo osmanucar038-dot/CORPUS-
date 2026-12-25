@@ -169,7 +169,7 @@ function bitirSayfasi(s) {
     isler: {
       eksi: (el, e, z) => adim(z, el.dataset.ad, -1), artir: (el, e, z) => adim(z, el.dataset.ad, 1), oneri: (el, e, z) => koy(z, el.dataset.ad, +el.dataset.v),
       durum: (el, e, z) => { z.d.durum = z.d.durum === el.dataset.v ? null : el.dataset.v },
-      diger: (el, e, z) => { menuAc(el, [{ ad: "Oturumdan vazgeç", simge: "sil", is: () => { if (kayitBul(s)) return z.ciz(); const d = dondur(s); z.kapat(); O.vazgec(s); cik(); bildir(`${kisa(ad)} yazılmadı`, { geri: () => geriAc(d) }) } }]) },
+      diger: (el, e, z) => { menuAc(el, [{ ad: "Oturumdan vazgeç", simge: "sil", is: () => { if (kayitBul(s)) return z.ciz(); const d = dondur(s); z.kapat(); const g = O.vazgec(s, `${kisa(ad)} yazılmadı`); cik(); bildir(`${kisa(ad)} yazılmadı`, { geri: () => { db.geriAl(g); return geriAc(d) } }) } }]) },
     },
     girdi: { sayi: (v, el, e, z) => { const t = v.replace(/\D/g, ""); if (t !== v) el.value = t; z.d[el.dataset.ad] = t === "" ? null : +t; if (el.dataset.ad === "dk") z.d.dkEl = true } },
     sonra: (el, z) => { if (el._hazir) return; el._hazir = true;
@@ -194,7 +194,7 @@ function bitirSayfasi(s) {
     } catch (h) { console.error(h); bildir("Kaydedilemedi.", { eylem: ["Tekrar dene", () => { if (yaz(d) !== false) S.kapat() }] }); return false }
     const fark = durum ? fetihOzeti(exams(), cfg(), bugun()).t - once : 0;
     const metin = s.ref && !K ? yer ? `${kisa(ad)} fethedildi` : "Süre kaydedildi. Soru bulunamadı." : not || (fark ? `Kaydedildi. ${Math.abs(fark)} altıgen ${fark > 0 ? "açıldı" : "haritadan çıktı"}.` : "Kaydedildi");
-    const eylem = K ? null : s.ders === "Deneme" ? ["Denemeyi gir", () => girisAc({})] : s.tur === "brans" ? ["Denemeyi gir", () => bransGir(s.ders)] : null;
+    const eylem = K ? null : s.ders === "Deneme" ? ["Denemeyi gir", () => girisAc({ tur: s.sc })] : s.tur === "brans" ? ["Denemeyi gir", () => bransGir(s.ders)] : null;
     /* Geri al: kayıt silinir, oturum geri gelir. Yazılmış sayılar taslakta bekler; öteki cihazın kaydına eklenmişse sayfa dolu açılır. */
     cik(); bildir(metin, { eylem, geri: () => { if (!db.geriAl(g)) return false; if (S.def.dolu(D)) yerel.koy("taslak-oturum-" + s.id, D); K ? setTimeout(() => bitirSayfasi(x)) : geriAc(x); return true } });
   }
@@ -205,7 +205,7 @@ function bitirSayfasi(s) {
       const L = tx.al("log", gun), pay = L?.oturum?.[s.id];
       if (pay && (pay.dk !== n.dk || pay.soru !== (n.soru || 0) || pay.satir !== O.ajandaSatiri(s, n))) {
         const y = gunCikar(L, s.id), soru = +n.soru || 0;
-        if (y) tx.yaz("log", gun, gunaEkle(y, gun, O.ajandaSatiri(s, n), { dk: n.dk, soru, konu: !soru, id: s.id })); else not = "Kaydedildi. Ajandadaki satır elle değiştirilmiş, aynı kaldı.";
+        if (y) tx.yaz("log", gun, gunaEkle(y, gun, O.ajandaSatiri(s, n), { dk: n.dk, soru, konu: O.konuDakikasi(s, n), id: s.id })); else not = "Kaydedildi. Ajandadaki satır elle değiştirilmiş, aynı kaldı.";
       }
       if (s.ref) {
         const eid = O.ayirRef(s.ref)[0], tid = "t" + s.id, t = { d: n.soru == null ? null : Math.max(0, n.soru - (n.y || 0) - (n.b || 0)), y: n.y ?? null, b: n.b ?? null };

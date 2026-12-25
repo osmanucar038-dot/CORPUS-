@@ -28,7 +28,7 @@ const eksik = m => +m.adet || 1;
 /** Bu derste konular girilmiş mi? Kaçan soruların (Y+B) en az yarısının konusu yazılı olmalı; kaçan soru yoksa evet. */
 export function konuGirili(e, ders) {
   const s = e.scores.find(x => x.ders === ders), n = e.mistakes.reduce((a, m) => a + (m.ders === ders && (m.grup || m.konu) ? eksik(m) : 0), 0);
-  return s && [s.d, s.y, s.b].some(x => x != null) ? n >= ((+s.y || 0) + (+s.b || 0)) / 2 : n > 0;
+  return s && (+s.d || 0) + (+s.y || 0) + (+s.b || 0) > 0 ? n >= ((+s.y || 0) + (+s.b || 0)) / 2 : n > 0;
 }
 /** Dersin konusu girilmiş son n genel denemesi, eskiden yeniye. "Son 4 denemenin 3'ünde kaçtı" her ekranda bu listeden sayılır. */
 export const konuDenemeleri = (exams, sc, ders, bugun, n = 4) => genel(exams, sc).filter(e => e.date && e.date <= bugun && konuGirili(e, ders)).slice(-n);
@@ -43,7 +43,7 @@ export function konuPuanlari({ exams, cfg = {}, defter = [], log = [], seans = [
   const al = (sc, d, g) => { const k = `${sc}|${d}|${g}`; if (!K.has(k)) K.set(k, { k, sc, ders: d, grup: g, L: 0, H: 0, adet: 0, deneme: new Set(), son: "", sonTest: "", bilinmeyen: 0, acik: 0 }); return K.get(k) };
   const sonDort = {};
   for (const e of exams) {
-    if (e.date && e.date > bugun) continue;
+    if ((e.date && e.date > bugun) || (e.full && !e.date)) continue; // girilmeden Full sayılan deneme sonuç değildir, paydaya girmez
     const sc = e.kind === "AYT" ? "AYT" : "TYT", w = 2 ** (-(e.date ? gunFarki(e.date, bugun) : SABIT.tarihsizYas) / SABIT.yariOmur);
     const eks = e.mistakes.reduce((a, m) => a + eksik(m), 0), yb = e.scores.reduce((a, s) => a + (+s.y || 0) + (+s.b || 0), 0);
     if (yb && eks < yb / 2) continue; // konu listesi girilmemiş deneme "kayıp yok" sayılmaz
@@ -59,8 +59,8 @@ export function konuPuanlari({ exams, cfg = {}, defter = [], log = [], seans = [
       x.forEach(z => { if (z.date > t.sonTest) t.sonTest = z.date });
     }
   }
-  // Konunun süreli test oturumu da testtir; karışık set değildir
-  seans.forEach(d => (d.list || []).forEach(s => { const t = s.konu && +s.soru > 0 && s.tur !== "karisik" && K.get(s.konu); if (t && d.date > t.sonTest) t.sonTest = d.date }));
+  // Konunun süreli test oturumu, soru sayısı yazılmasa da testtir; karışık set değildir
+  seans.forEach(d => (d.list || []).forEach(s => { const t = s.konu && (s.tur === "soru" || s.tur === "fetih" || +s.soru > 0) && s.tur !== "karisik" && K.get(s.konu); if (t && d.date > t.sonTest) t.sonTest = d.date }));
   for (const t of K.values()) t.son = t.sonTest;
   const bak = (k, g) => { const t = K.get(k); if (t && g > t.son) t.son = g };
   defter.forEach(q => (q.reviews || []).forEach(r => bak(`${q.sinav}|${q.ders}|${q.grup}`, r.date)));

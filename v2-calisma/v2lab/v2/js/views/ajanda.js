@@ -1,10 +1,10 @@
 // Ajanda — "Bu hafta ne yaptım?" Hafta grafiği, seçili gün, haftalar. Yol: #/ajanda/<YYYY-AA-GG>. CSS: css/ajanda.css. Saf satır işleri: ajanda-satir.js.
 // SAHİBİ: ajanda mühendisi. Dışa açılan: gunYaz({gun}).
 import { html, ham, simge, dn, satir, liste, bos, bolmeli, bildir, paylas, sayfaAc, menuAc, geriOgesi, tumuSatiri, aralikYaz, azHareket } from "../ui.js";
-import { db, log, bugun, exams, seans, planlar, veri, adres, ekran, git, sakla, yerel } from "../ortak.js";
-import { haftaBasi, gunEkle, gunAdi, haftaOzeti, haftaMetni, haftalar, sure, tarihUzun, binlik, gunSoru, denemeGunleri, denemeNet, sayi2, enerjiVer, ENERJI, planGetir } from "../core.js";
+import { db, log, bugun, exams, seans, veri, adres, ekran, git, sakla, yerel, calismaGunu } from "../ortak.js";
+import { haftaBasi, gunEkle, gunAdi, haftaOzeti, haftaMetni, haftalar, sure, tarihUzun, binlik, gunSoru, denemeGunleri, denemeNet, sayi2, enerjiVer, ENERJI } from "../core.js";
 import { toplamSureMi } from "../ajanda-metin.js";
-import { ajandaSatiri, aktif } from "../oturum.js";
+import { ajandaSatiri } from "../oturum.js";
 import * as S from "./ajanda-satir.js";
 
 const GUN = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"], gunUzun = g => GUN[new Date(g + "T12:00:00").getDay()];
@@ -23,11 +23,8 @@ const bosGun = k => !!k.off && !k.min && !k.items?.length && !+gunSoru(k); // i�
 const sureSozu = k => bosGun(k) ? "Boş gün" : k.min == null ? "Süre yazılmadı" : (k.satirdan ? "Derslerde " : "") + dkYaz(k.min);
 const gunler = () => temiz(log()), denemeAdi = d => d.ad.split(" ").join(" ve ") + " denemesi";
 
-/** Adreste gün yoksa açılan gün. Gece 04.00'e kadar Bugün hangi günü gösteriyorsa o (kural ve seçim bugun.js gunu() ile aynı). */
-function acilis() {
-  const b = bugun(); if (new Date().getHours() >= 4) return b; const d = gunEkle(b, -1), p = planGetir(planlar(), d, d); if (!p?.blocks?.length) return b; const s = yerel.al("bugun-gece"); if (s?.gece === b) return s.gun === d ? d : b;
-  return aktif()?.gun === d || p.blocks.some(x => !x.done) || Date.parse(p.updatedAt) >= new Date().setHours(0, 0, 0, 0) ? d : b;
-}
+/** Adreste gün yoksa açılan gün. Gece 04.00'e kadar Bugün hangi günü gösteriyorsa o. */
+const acilis = calismaGunu;
 const yolu = g => g === acilis() ? "#/ajanda" : adres("ajanda", g);
 
 /* ================= hafta grafiği ================= */

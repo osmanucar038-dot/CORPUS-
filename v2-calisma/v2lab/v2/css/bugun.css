@@ -37,11 +37,11 @@ body[data-sekme=bugun][data-genis="1"] #yan{padding-top:calc(var(--ustbos) + 12p
 /* ---------- plan düzenleme ---------- */
 .pd{margin-top:16px}.pd>li{background:var(--s2)}.pd-u{display:flex;align-items:center;padding-right:6px}.pd-g{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:60px;padding:9px 6px 9px 18px}.pd-w{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}.pd-w .st-o{flex:1 1 7.4rem}.pd-g:active{background:var(--s3)}.pd-g:focus-visible{outline-offset:-4px;border-radius:22px}.pd small{font-size:.882rem;line-height:1.333;color:var(--tx2)}.pd-s{flex:none;color:var(--txg);font-size:.941rem}
 .pd-tut{color:var(--tx2);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.pd-a{padding:2px 18px 16px;display:flex;flex-direction:column;gap:12px}.pd-c{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(44px,2.5rem),1fr));gap:8px 7px}.pd-c .cip{padding:0;justify-content:center}.pd-tek{align-self:flex-start}.sayfa :is(.pd-c .cip,.pd-tek):not([aria-pressed=true]),.sayfa .pd-o .alan,.sayfa .pd-d .d:not(.sil){background:var(--s3)}.pd-c .cip:active{background:var(--thumb)}.pd-o .alan{width:max(84px,5rem);min-height:44px;border-radius:22px;padding:0 10px;text-align:center}.pd-o .alan::placeholder{color:var(--tx2);font-size:.882rem}
-.pd-d{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.pd-o{display:flex;align-items:center;gap:8px}.pd-d .d{min-width:52px;padding:0 12px}.sayfa .pd-d .d:active{background:var(--thumb)}.sayfa .pd-d .d[aria-disabled=true]{background:none}.pd-d .sil{margin-left:auto;margin-right:-10px}
+.pd-a{padding:2px 18px 16px;display:flex;flex-direction:column;gap:12px}.pd-c{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(44px,2.5rem),1fr));gap:8px 7px}.pd-c .cip{padding-inline:0;justify-content:center}.pd-tek{align-self:flex-start}.sayfa :is(.pd-c .cip,.pd-tek):not([aria-pressed=true]),.sayfa .pd-o .alan,.sayfa .pd-d .d:not(.sil){background:var(--s3)}.pd-c .cip:active{background:var(--thumb)}.pd-o .alan{width:max(84px,5rem);min-height:44px;border-radius:22px;padding:0 10px;text-align:center}.pd-o .alan::placeholder{color:var(--tx2);font-size:.882rem}
+.pd-d{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.pd-o{display:flex;align-items:center;gap:8px}.pd-d .d{min-width:52px;padding-inline:12px}.sayfa .pd-d .d:active{background:var(--thumb)}.sayfa .pd-d .d[aria-disabled=true]{background:none}.pd-d .sil{margin-left:auto;margin-right:-10px}
 .pd.suruk>li{transition:translate .18s var(--ease)}.pd.suruk>.tutulan{transition:none;z-index:3;background:var(--s3);border-radius:18px}.pd.suruk>.tutulan::before,.pd.suruk>.tutulan+li::before{opacity:0}.pd.suruk .pd-tut{cursor:grabbing}
 .pd-t{color:var(--tx2);font-size:.882rem;margin:12px 0 16px;padding-left:18px}.pd-t:empty{margin:0 0 16px}.pd-e{margin:0 0 4px}.pd-e .et{margin:0 0 10px}.pd-l{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(9rem,34%),1fr));gap:8px}.pd-l .cip{padding:6px 14px;text-align:left;line-height:1.25}.pd-l small{display:block;font-weight:400;font-size:.882rem;color:var(--tx2)}.pd-l b{font-weight:500;min-width:0;overflow-wrap:anywhere}.pd-n{margin:28px 0 0}.pd-n .alan{field-sizing:content;min-height:52px}
-@media (max-width:350px){.pd-o span{display:none}.pd-d{gap:8px}.pd-d .dgr{gap:8px}.pd-d .d{min-width:44px;padding:0 8px}.pd-d .sil{margin-right:-4px}}
+@media (max-width:350px){.pd-o span{display:none}.pd-d{gap:8px}.pd-d .dgr{gap:8px}.pd-d .d{min-width:44px;padding-inline:8px}.pd-d .sil{margin-right:-4px}}
 /* satır açılınca sayfa zıplamasın */
 @media (min-width:700px) and (min-height:500px){.sayfa:has(.pd-seg){height:min(86dvh,820px)}}
 /* ---------- hatırlatma ---------- */
@@ -49,6 +49,6 @@ body[data-sekme=bugun][data-genis="1"] #yan{padding-top:calc(var(--ustbos) + 12p
 
 /* ---------- boylar ---------- */
 @media (max-height:499px){.simdi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:center;padding:20px 24px}.simdi h2{font-size:2rem}.simdi .dgr{grid-column:2;grid-row:1/4;flex-direction:column}.simdi.sade .dgr{grid-row:1}}
-@media (max-width:699px){.simdi{padding:20px;gap:16px}.simdi .dgr .d{flex:1 1 0;padding:0 12px}.simdi .dgr .d.ders{flex:1 1 100%}.simdi.sade .dgr .d{flex:0 0 auto;padding:0 20px}}
+@media (max-width:699px){.simdi{padding:20px;gap:16px}.simdi .dgr .d{flex:1 1 0;padding-inline:12px}.simdi .dgr .d.ders{flex:1 1 100%}.simdi.sade .dgr .d{flex:0 0 auto;padding-inline:20px}}
 
 .pd-yr{margin-top:12px}

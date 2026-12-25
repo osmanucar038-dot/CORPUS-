@@ -20,9 +20,9 @@ const saglamMi = q => (q.reviews || []).some(r => r.benzer && r.ok) ? "Sağlam" 
 const iki = n => String(n).padStart(2, "0"), anGun = at => { const d = new Date(at); return isNaN(d) ? at.slice(0, 10) : `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}` };
 const cozumGunu = (c, C) => { if (!c.at) return ""; const g = anGun(c.at), d = new Date(c.at); return tarihUzun(g) + (!isNaN(d) && C.some(x => x !== c && x.at && anGun(x.at) === g) ? ` ${iki(d.getHours())}.${iki(d.getMinutes())}` : "") };
 const ADIM = ["1 gün", "3 gün", "7 gün", "21 gün", "30 gün", "45 gün", "Son"];
-const adim = q => Math.max(0, Math.min(7, adimIzi(q).adim)), iz = q => html`<span class="iz">${ADIM.map((_, i) => ham(`<i${i < adim(q) ? ' class="on"' : ""}></i>`))}</span>`;
+const adim = q => adimIzi(q).adim, iz = q => { const { dolu } = adimIzi(q); return html`<span class="iz">${ADIM.map((_, i) => ham(`<i${dolu[i] ? ' class="on"' : ""}></i>`))}</span>` };
 /** Yedi adımlık yol: dolu = geçildi */
-const yolCiz = q => { const a = adim(q); return html`<ol class="yol" role="img" aria-label="Tekrar yolu, 7 adımdan ${a} tanesi geçildi">${ADIM.map((ad, i) => html`<li class="${i < a ? "on" : i === a ? "sira" : ""}">${altigen(i < a ? "saglam" : "acik")}<span>${ad.split(" ")[0]}${ad.includes(" ") ? ham("<em> gün</em>") : ""}</span></li>`)}</ol>` };
+const yolCiz = q => { const { dolu, sira, adim: a } = adimIzi(q); return html`<ol class="yol" role="img" aria-label="Tekrar yolu, 7 adımdan ${a} tanesi geçildi">${ADIM.map((ad, i) => html`<li class="${dolu[i] ? "on" : i === sira ? "sira" : ""}">${altigen(dolu[i] ? "saglam" : "acik")}<span>${ad.split(" ")[0]}${ad.includes(" ") ? ham("<em> gün</em>") : ""}</span></li>`)}</ol>` };
 /** Sorunun deneme bağı: {e, mi} | null */
 const baglar = sakla(E => { const M = new Map(); E.forEach(e => e.mistakes.forEach((m, mi) => m.defter && M.set(m.defter, { e, mi }))); return M });
 const denemeYolu = b => adres("denemeler", b.e.kind === "BRANS" ? "brans" : b.e.kind === "AYT" ? "ayt" : "tyt", b.e.id, b.mi);
@@ -166,6 +166,8 @@ function sureYaz(R, dk) { const s = benimSayac(R), L = Object.values(R.sonuc); R
 /** Kayıt geri alınınca sayaç sürer, tur sonu dakikası yazılı olarak yeniden sorar: süre kaybolmaz */
 function sureGeri(R) { if (O.aktif() || !db.geriAl(R.geri)) return false; O.geriKoy(R.sayac); Object.assign(R, { sor: true, duzelt: true, yazi: "", geri: null, sayac: null }); TUR = R; turKoy(); if (!/^#\/defter\/tekrar$/.test(location.hash)) git("#/defter/tekrar"); return true }
 function sonCiz(R) {
+  // Kayıt ⌘Z ya da "…" ile geri alındıysa sayaç geri gelmiştir: dakika yeniden sorulur, süre ortada kalmaz
+  const sy = !R.sor && R.geri && benimSayac(R); if (sy) { Object.assign(R, { sor: true, duzelt: true, dk: O.sayilar(sy).gecen || R.dk, yazi: "", geri: null, sayac: null }); turKoy() }
   const L = R.ids.filter(id => R.sonuc[id]).map(id => [al(id), R.sonuc[id]]), d = L.filter(x => x[1].ok).length, g = bugun(), kalan = bekleyenler(defter(), g, sinav()).length, hak = hakAl(g), dusuk = L.length > 2 && d / L.length <= .7;
   return { baslik: "Tekrar bitti", tam: true, geri: "#/defter", ana: html`<div class="dt-bitti" data-k="bitti"><div class="dt-bk"><h1>${L.length} soru bitti. ${d} doğru.</h1>${dusuk ? html`<p class="i2">Karışık set daha zor gelir. Düşük skor normal.</p>` : ""}${kalan && !hak ? html`<p class="i2">Bugünlük tamam. ${kalan} soru yarına kaldı.</p>` : ""}
     ${R.sor ? html`<div class="kart dt-sor"><p><b>${R.duzelt ? "" : "Sayaç açık kalmış. "}Kaç dakika çalıştın?</b></p>${sayac({ ad: "dk", etiket: "Dakika", deger: R.dk, oneri: O.aktif()?.hedefDk })}</div>` : R.yazi ? html`<p class="i2 num">${R.geri && !db.gecmis().some(g => g.id === R.geri) ? "Süre geri alındı." : R.yazi}</p>` : ""}

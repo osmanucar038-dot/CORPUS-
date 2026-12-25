@@ -10,7 +10,7 @@ export const GUNLUK_SINIR = 10;
 const pencere = sinav => [gunEkle(sinav, -SON_PENCERE[0]), gunEkle(sinav, -SON_PENCERE[1])];
 /** Kartın sıradaki tekrar günü ya da null (bitti). sinav: "YYYY-AA-GG" */
 export function sonrakiGun(q, sinav) {
-  if (!q.done) return q.next || null;
+  if (!q.done) return q.next && q.next < sinav ? q.next : null; // sınav gününe ve sonrasına tekrar konmaz; kayıt değişmez
   if (q.gec) return q.gec.next;
   // Eski uygulamada bitmiş kart: son tekrardan 30 gün sonra bir kez daha gelir
   const son = (q.reviews || []).at(-1)?.date; return son && son < pencere(sinav)[0] ? pencereye(gunEkle(son, GEC_ARALIK[0]), sinav, son) : null;
@@ -53,7 +53,13 @@ export function tekrarla(q, ok, bugun, sinav) {
   c.gec = { adim, next: bugun >= bas ? null : adim < GEC_ARALIK.length ? pencereye(gunEkle(bugun, GEC_ARALIK[adim]), sinav, bugun) : bas };
   return c;
 }
-/** Adım izi için: {adim: 0–7, toplam: 7}. 4 eski basamak, 2 geç adım, 1 son kontrol */
-export const adimIzi = q => ({ adim: !q.done ? q.box || 0 : q.gec ? (q.gec.next === null ? 7 : 4 + q.gec.adim) : 4, toplam: 7 });
+/**
+ * Adım izi: 4 eski basamak, 2 geç adım, 1 son kontrol. dolu[i]: o adım gerçekten geçildi. Sınava az kala doğru yapılan kartta
+ * aradaki adımlar atlanır: yalnız geçilenler ve Son dolar. adim: dolu adım sayısı, sira: beklenen adımın yeri (bittiyse -1)
+ */
+export function adimIzi(q) {
+  const kutu = Math.max(0, Math.min(4, +q.box || 0)), son = !!q.done && q.gec?.next === null, gec = !q.done ? 0 : Math.max(0, Math.min(2, (q.gec?.adim || 0) - (son ? 1 : 0))), eski = q.done && !son ? 4 : kutu;
+  const dolu = Array.from({ length: 7 }, (_, i) => i < 4 ? i < eski : i < 6 ? i - 4 < gec : son); return { dolu, adim: dolu.filter(Boolean).length, toplam: 7, sira: son ? -1 : dolu.indexOf(false) };
+}
 /** Kart benzer soruya hazır mı (7. gün adımından sonra, son iki tekrar doğru) — Kural 7 */
 export const benzerZamani = q => (q.box || 0) >= 2 && !(q.reviews || []).slice(-2).some(r => !r.ok);

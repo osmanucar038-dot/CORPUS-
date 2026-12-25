@@ -26,7 +26,7 @@ const kanon = x => Array.isArray(x) ? "[" + x.map(kanon).join() + "]" : nesne(x)
 
 /* ---------- liste kuralları ---------- */
 // Aynı anahtar tekrar ederse sıra numarası eklenir: "Matematik", "Matematik#1"
-function anahtarla(L, f) { const say = new Map(); return (L || []).map(x => { const k = String(f(x)), n = say.get(k) || 0; say.set(k, n + 1); return [n ? k + "#" + n : k, x] }) }
+function anahtarla(L, f) { const say = new Map(); return (L || []).filter(x => x != null).map(x => { const k = String(f(x)), n = say.get(k) || 0; say.set(k, n + 1); return [n ? k + "#" + n : k, x] }) }
 
 function siraliBirlesim(b, m, t) {
   // b,m,t: [[anahtar, öge]]. Sıra: yalnız bir taraf sıraladıysa onunki, yoksa sunucununki.
@@ -92,7 +92,7 @@ function hizala(B, X) {
   return E;
 }
 function yanlislar(b, m, t, kural, c) {
-  b ||= []; m ||= []; t ||= [];
+  [b, m, t] = [b, m, t].map(L => (L || []).filter(Boolean));
   const em = hizala(b, m), et = hizala(b, t);
   // İki taraf aynı satırı iki ayrı konuya çevirdiyse bunlar düzenleme değil, iki ayrı yeni yanlıştır
   const ad = x => [x.id || "", x.ders, x.grup, x.konu, x.img || "", x.soruNo || ""].join("\u0001");
@@ -169,8 +169,9 @@ function gunBirlestir(b, m, t, c) {
 }
 
 /* ---------- genel birleştirme ---------- */
-// Öğrencinin elle yazdığı metinler: iki cihazda birden değiştiyse kaybeden, çağırana (kayip) bildirilir
-const METIN = new Set(["n", "note", "not", "text", "title", "ifthen"]);
+// Öğrencinin elle yazdığı metinler: iki cihazda birden değiştiyse eşitlemede ikisi de kalır (eski üstte), çağırana (kayip) bildirilir. Değer: araya giren ayraç; tek satırlık alanda satır başı olmaz
+const METIN = new Map([["n", "\n"], ["note", "\n"], ["not", "\n"], ["text", " · "], ["title", " · "], ["ifthen", " · "]]);
+const ikiYazi = (eski, yeni, ara) => yeni.includes(eski.trim()) ? yeni : eski.includes(yeni.trim()) ? eski : eski.trimEnd() + ara + yeni;
 const damgaMax = (a, b) => (a || "") > (b || "") ? a : b;
 function uc(b, m, t, kural, c) {
   if (esit(m, t)) return t;
@@ -198,7 +199,7 @@ function nesneler(b, m, t, kural, c) {
   }
   for (const k of new Set([...Object.keys(t), ...Object.keys(m)])) {
     if (bitti.has(k)) continue;
-    if (METIN.has(k) && typeof m[k] === "string" && typeof t[k] === "string" && m[k] !== t[k] && m[k] !== b[k] && t[k] !== b[k]) { const x = c.benimYeni ? t[k] : m[k]; if (x.trim()) c.kayip?.push(x) }
+    if (METIN.has(k) && typeof m[k] === "string" && typeof t[k] === "string" && m[k] !== t[k] && m[k] !== b[k] && t[k] !== b[k] && c.kayip && m[k].trim() && t[k].trim()) { const [e, y] = c.benimYeni ? [t[k], m[k]] : [m[k], t[k]], iki = ikiYazi(e, y, METIN.get(k)); if (iki !== y && iki !== e) c.kayip.push(e); son[k] = iki; continue }
     const v = k === "updatedAt" ? damgaMax(m[k], t[k]) : k === "updatedBy" ? (c.benimYeni ? m[k] ?? t[k] : t[k] ?? m[k]) : uc(b[k], m[k], t[k], kural.alan?.[k] || kural.her || {}, c);
     if (v !== undefined) son[k] = v;
   }
@@ -233,6 +234,16 @@ function yarimYap(s, bit) {
   const son = Math.max(o.bas, ...D.map(d => d[1] || 0)); D.push([bit > son + 6e4 ? bit : Math.max(son, Date.now()), null]); return o;
 }
 
+/* ---------- defter: iki cihazda çizilen iki çözüm ---------- */
+const DEFTER = { grup: [["box", "next", "done"], ["cozum", "cozumAt"]], alan: { reviews: { deger: true, tekil: true }, eskiCozum: { anahtar: x => x.img } } };
+/** Kartta tek "son çözüm" olur; öbür cihazın yeni çizimi eskiCozum'a geçer, karttan düşmez */
+function defterBirlestir(b, m, t, _, c) {
+  if (b !== undefined) { if (esit(b, m)) return t; if (esit(b, t)) return m }
+  const son = nesneler(b || {}, m, t, DEFTER, c); if (!son.cozum && !m.cozum && !t.cozum) return son;
+  const E = (son.eskiCozum || []).filter(x => x.img !== son.cozum); for (const x of [t, m]) if (x.cozum && x.cozum !== b?.cozum && x.cozum !== son.cozum && !E.some(y => y.img === x.cozum)) E.push({ img: x.cozum, cizgi: x.cozum.replace(/^cz-/, "czs-"), at: x.cozumAt || "" });
+  if (E.length || son.eskiCozum) son.eskiCozum = E; return son;
+}
+
 /* ---------- koleksiyon kuralları ---------- */
 const TESTLER = { deger: true, kimlik: true };
 const KURAL = {
@@ -241,7 +252,7 @@ const KURAL = {
     mistakes: { yanlis: true, oge: { grup: [["ders", "grup"]], alan: { testler: TESTLER } } } } },
   log: { ozel: (b, m, t, _, c) => gunBirlestir(b, m, t, c) },
   plan: { alan: { blocks: { ozel: bloklariBirlestir } } },
-  defter: { grup: [["box", "next", "done"], ["cozum", "cozumAt"]], alan: { reviews: { deger: true, tekil: true } } },
+  defter: { ozel: defterBirlestir },
   seans: { alan: { list: { anahtar: x => x.id, oge: { ozel: (b, m, t, _, c) => { const w = oturumSec(m, t, c); return b === undefined ? { ...(w === m ? t : m), ...w } : nesneler(b, m, t, { her: { dolu: true } }, c) } } } } }, // v2: günün oturumları
   "meta/v2": { ozel: v2Birlestir },
   "meta/config": { alan: {
@@ -252,7 +263,7 @@ const KURAL = {
 
 /**
  * Bir belgenin üç halini birleştirir. Girdileri değiştirmez, yeni kopya döner.
- * @param o.kayip     verilirse, üstüne yazılan metinler (not, ad) bu diziye eklenir
+ * @param o.kayip     verilirse (eşitleme), iki yanda da değişen metinlerin ikisi de tutulur ve eskisi bu diziye eklenir
  * @param o.benimYeni iki taraf aynı alanı değiştirdiyse bu cihaz mı kazansın (varsayılan evet)
  */
 export function birlestir(coll, id, taban, benim, onlar, { benimYeni = true, kayip = null } = {}) {

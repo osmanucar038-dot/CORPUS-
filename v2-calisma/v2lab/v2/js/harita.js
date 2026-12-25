@@ -27,6 +27,14 @@ export function altigenler(exams, cfg, kaynak = "hepsi") {
  * Listeden çıkan altıgenin (Defter'e giden, "Bilmiyorum" olan) yeri boşalır ama hatırlanır; geri gelince aynı yere konur, yeri dolmuşsa kıyıya.
  */
 export function yerlestir(L, eski = {}) {
+  // Kopuk parça yeniden yerleşince bölge toparlanıyorsa sonuç alınır. Toparlanmıyorsa kimse oynamaz: yoksa çok büyük haritada parçalar her kayıtta yer değiştirir ve kayıt hiç durmaz
+  let y = L.every(t => eski[t.id]) ? { yer: eski, gorunen: Object.fromEntries(L.map(t => [t.id, eski[t.id]])) } : null, n = y && new Set(L.map(t => K(...eski[t.id]))).size === L.length ? kopuk(L, y.gorunen) : Infinity;
+  while (n > 0) { const z = yerles(L, y ? y.yer : eski), m = kopuk(L, z.gorunen); if (m >= n) break; y = z; n = m }
+  y ||= yerles(L, eski); return { ...y, degisti: JSON.stringify(Object.entries(y.yer).sort()) !== JSON.stringify(Object.entries(eski).sort()) };
+}
+/** Bölgelerden kopmuş parça sayısı */
+function kopuk(L, g) { const B = new Map(); for (const t of L) { if (!B.has(t.ders)) B.set(t.ders, new Set()); B.get(t.ders).add(K(...g[t.id])) } let n = 0; for (const h of B.values()) n += parcalar(h).length - 1; return n }
+function yerles(L, eski) {
   const W = eski["#"] || paylar(L), sahip = sahipler(W), yer = {}, dolu = new Map(), bolge = new Map();
   const koy = (t, q, r) => { const k = K(q, r); yer[t.id] = [q, r]; dolu.set(k, t); if (!bolge.has(t.ders)) bolge.set(t.ders, { h: new Set(), x: 0, y: 0 }); const b = bolge.get(t.ders), [x, y] = XY(q, r); b.h.add(k); b.x += x; b.y += y };
   const kalan = L.filter(t => { const p = eski[t.id]; if (p && !dolu.has(K(...p))) { koy(t, ...p); return false } return true });
@@ -35,34 +43,40 @@ export function yerlestir(L, eski = {}) {
   // İlk kurulumda konular bitişik olsun: ders içinde konuya göre, dersler birlikte büyür
   const G = new Map(); for (const t of kalan) { if (!G.has(t.ders)) G.set(t.ders, new Map()); const k = G.get(t.ders); if (!k.has(t.konu)) k.set(t.konu, []); k.get(t.konu).push(t) }
   const D = [...G].map(([ders, k]) => ({ ders, L: [...k.values()].sort((a, b) => b.length - a.length || a[0].konu.localeCompare(b[0].konu, "tr")).flat(), i: 0 })).sort((a, b) => b.L.length - a.L.length || a.ders.localeCompare(b.ders, "tr"));
-  const komsu = k => { const [q, r] = S(k); return ALTIGEN_YON.map(([a, b]) => K(q + a, r + b)) };
+  const KM = new Map(), komsu = k => { let n = KM.get(k); if (!n) { const [q, r] = S(k); KM.set(k, n = ALTIGEN_YON.map(([a, b]) => K(q + a, r + b))) } return n };
+  // Boş kıyı gözleri ve denize açık gözler her altıgende baştan hesaplanmaz, konan altıgenle güncellenir. Yoksa çok altıgende ilk kurulum ekranı dondurur
+  const kenarKur = H => { const s = new Set(); for (const k of H) for (const n of komsu(k)) if (!dolu.has(n)) s.add(n); return s }, tumu = kenarKur(dolu.keys()); for (const b of bolge.values()) b.kenar = kenarKur(b.h);
+  let acik = disari(dolu, 8), sinir = acik.a;
+  const ekle = (t, k) => {
+    const [q, r] = S(k); koy(t, q, r); const b = bolge.get(t.ders); b.kenar ||= new Set(); tumu.delete(k); for (const x of bolge.values()) x.kenar.delete(k); for (const n of komsu(k)) if (!dolu.has(n)) { tumu.add(n); b.kenar.add(n) }
+    if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) > sinir - 2) { acik = disari(dolu, 8); sinir = acik.a; return }
+    // Konan göz denizi ancak çevresindeki açık gözler birden çok parçaysa bölebilir
+    if (!acik.delete(k)) return; const N = komsu(k).map(n => acik.has(n)); if (N.filter((v, i) => v && !N[(i + 5) % 6]).length > 1) { acik = disari(dolu, 8); sinir = acik.a }
+  };
   // Kendi diliminde kıyıya değen yeri olmayan ders bekler; öbürleri büyüyünce sırası gelir
-  const kiyi = d => { if (!dolu.size) return sahip.get("0,0") === d || !DILIM.some(x => x[0] === d); const b = bolge.get(d); for (const k of b ? b.h : dolu.keys()) if (komsu(k).some(n => !dolu.has(n) && sahip.get(n) === d)) return true; return false };
+  const kiyi = d => { if (!dolu.size) return sahip.get("0,0") === d || !DILIM.some(x => x[0] === d); for (const n of bolge.get(d)?.kenar || tumu) if (sahip.get(n) === d) return true; return false };
   for (; ;) {
     const S_ = D.filter(x => x.i < x.L.length).sort((a, b) => (a.i + .5) / a.L.length - (b.i + .5) / b.L.length); if (!S_.length) break; const d_ = S_.find(x => kiyi(x.ders)) || S_[0], t = d_.L[d_.i++];
-    const b = bolge.get(t.ders), ad = new Set(); if (!dolu.size) { koy(t, 0, 0); continue }
-    for (const k of b ? b.h : dolu.keys()) for (const n of komsu(k)) if (!dolu.has(n)) ad.add(n);
+    const b = bolge.get(t.ders); if (!dolu.size) { ekle(t, "0,0"); continue } let en = null;
     // Bölge tümüyle sarılmışsa (çok ender) en yakın kıyıya konur
-    if (!ad.size) for (const k of dolu.keys()) for (const n of komsu(k)) if (!dolu.has(n)) ad.add(n);
-    const acik = disari(dolu); let en = null;
-    for (const k of ad) {
+    for (const k of b?.kenar.size ? b.kenar : tumu) {
       const [q, r] = S(k), [x, y] = XY(q, r), u = Math.hypot(x, y); let p = u * u * .8; if (b) p += ((x - b.x / b.h.size) ** 2 + (y - b.y / b.h.size) ** 2) * .9;
       if (sahip.get(k) !== t.ders) p += 400; let bosKom = 0;
       for (const n of komsu(k)) { const z = dolu.get(n); if (!z) bosKom++; else if (z.konu === t.konu) p -= 9; else if (z.ders === t.ders) p -= 5; else p -= 2 } if (!bosKom) p -= 20; if (!acik.has(k)) p -= 25; // iç boşluk önce dolar
       if (en && p >= en[0]) continue;
       // Kimseyi kapatma: bu göze konunca her ders hâlâ denize çıkabilmeli
-      if (sahip.get(k) !== t.ders && bogar(k, t.ders, acik)) p += 1e5; if (!en || p < en[0] || (p === en[0] && k < en[1])) en = [p, k];
+      if (sahip.get(k) !== t.ders && bogar(k, t.ders)) p += 1e5; if (!en || p < en[0] || (p === en[0] && k < en[1])) en = [p, k];
     }
-    koy(t, ...S(en[1]));
+    ekle(t, en[1]);
   }
-  function bogar(k, ders, acik) { for (const [d, b] of bolge) { if (d !== ders && !komsu(k).some(n => b.h.has(n))) continue; let n = 0; const g = new Set(); for (const h of b.h) for (const c of komsu(h)) if (c !== k && acik.has(c) && !g.has(c)) { g.add(c); if (komsu(c).filter(z => z !== k && !dolu.has(z)).length >= 2) n++ } if (d === ders) for (const c of komsu(k)) if (acik.has(c) && !g.has(c)) n++; if (n < ACIKLIK) return true } return false }
+  function bogar(k, ders) { for (const [d, b] of bolge) { if (d !== ders && !komsu(k).some(n => b.h.has(n))) continue; let n = 0; if (d === ders) for (const c of komsu(k)) if (acik.has(c) && !b.kenar.has(c)) n++; for (const c of b.kenar) { if (n >= ACIKLIK) break; if (c !== k && acik.has(c) && komsu(c).filter(z => z !== k && !dolu.has(z)).length >= 2) n++ } if (n < ACIKLIK) return true } return false }
   const hatirla = {}; for (const id in eski) if (!yer[id] && id !== "#") hatirla[id] = eski[id];
-  const son = { "#": W, ...hatirla, ...yer }; return { yer: son, gorunen: yer, degisti: JSON.stringify(Object.entries(son).sort()) !== JSON.stringify(Object.entries(eski).sort()) };
+  const son = { "#": W, ...hatirla, ...yer }; return { yer: son, gorunen: yer };
 }
 /** Kümenin bitişik parçaları, büyükten küçüğe */
 export function parcalar(H) { const g = new Set(), P = []; for (const h of H) { if (g.has(h)) continue; const p = [h]; g.add(h); for (let i = 0; i < p.length; i++) { const [q, r] = S(p[i]); for (const [a, b] of ALTIGEN_YON) { const n = K(q + a, r + b); if (H.has(n) && !g.has(n)) { g.add(n); p.push(n) } } } P.push(p) } return P.sort((a, b) => b.length - a.length) }
-/** Dışarıya (denize) açık boş gözler */
-function disari(dolu) { let a = 1; for (const k of dolu.keys()) { const [q, r] = S(k); a = Math.max(a, Math.abs(q), Math.abs(r), Math.abs(q + r)) } a += 2; const g = new Set([K(a, 0)]), y = [[a, 0]]; while (y.length) { const [q, r] = y.pop(); for (const [x, z] of ALTIGEN_YON) { const Q = q + x, R = r + z, k = K(Q, R); if (Math.max(Math.abs(Q), Math.abs(R), Math.abs(Q + R)) > a || g.has(k) || dolu.has(k)) continue; g.add(k); y.push([Q, R]) } } return g }
+/** Dışarıya (denize) açık boş gözler. pay: karanın dışında bakılan halka sayısı; .a bakılan yarıçaptır */
+function disari(dolu, pay = 2) { let a = 1; for (const k of dolu.keys()) { const [q, r] = S(k); a = Math.max(a, Math.abs(q), Math.abs(r), Math.abs(q + r)) } a += pay; const g = new Set([K(a, 0)]), y = [[a, 0]]; while (y.length) { const [q, r] = y.pop(); for (const [x, z] of ALTIGEN_YON) { const Q = q + x, R = r + z, k = K(Q, R); if (Math.max(Math.abs(Q), Math.abs(R), Math.abs(Q + R)) > a || g.has(k) || dolu.has(k)) continue; g.add(k); y.push([Q, R]) } } g.a = a; return g }
 /** Göz → piksel (merkez). R: altıgen yarıçapı */
 export const gozXY = (q, r, R) => { const [x, y] = XY(q, r); return [x * R, y * R] };
 /** Piksel → göz */

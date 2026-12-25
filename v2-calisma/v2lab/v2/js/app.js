@@ -1,8 +1,8 @@
 // CORPUS 2 — kabuk: açılış, giriş, yönlendirme, sekmeler, + menüsü, süren oturum kapsülü, eşitleme satırı.
 import { db, yerel, yolOku, git, yenile, cizimBagla, ekran, bugun, gidilen } from "./ortak.js";
-import { html, ham, yama, simge, dn, $, $$, olayBagla, menuAc, menuKapat, secSor, bildir, bildirimIsleri, bildirimKapat, sonuGeriAl, acikSayfa, fotoDoldur, grafikBagla, eksenSig, planAdi, paylas } from "./ui.js";
+import { html, ham, yama, simge, dn, $, $$, olayBagla, menuAc, menuKapat, secSor, bildir, bildirimIsleri, eskiBildirimKapat, sonuGeriAl, acikSayfa, fotoDoldur, grafikBagla, eksenSig, planAdi } from "./ui.js";
 import * as O from "./oturum.js";
-import { araAc } from "./ara.js";
+import { araAc } from "./ara.js"; import { gunEkle } from "./core.js";
 
 /* ================= yollar ================= */
 const SEKME = [["bugun", "Bugün"], ["denemeler", "Denemeler"], ["fetih", "Fetih"], ["ajanda", "Ajanda"], ["defter", "Defter"]];
@@ -31,7 +31,8 @@ async function ciz() {
   const hal = db.durum().hal; if (hal !== "hazir") return halCiz(hal); $("#giris").hidden = true; document.body.dataset.hal = "hazir";
   const c = coz(); let M = MOD[c.mod]; if (!M) { try { M = await modAl(c.mod) } catch (e) { console.error(e); M = { default: { ciz: () => hata(e) } } } if (coz().mod !== c.mod) return ciz() }
   const V = M.default, yeniEkran = son?.ad !== c.mod, yeniYol = son?.hash !== location.hash; if (yeniEkran && son) try { son.V.kapat?.() } catch (e) { console.error(e) }
-  let r; try { r = V.ciz(c.yol, ekran) } catch (e) { console.error(e); r = hata(e) }
+  let r; try { r = V.ciz(c.yol, ekran) } catch (e) { console.error(e); r = hata(e) } if (yeniEkran && r.tam) eskiBildirimKapat(true);
+  if (yeniYol && c.mod === "konular" && c.yol[0]?.split("|").length > 2) { const S = yerel.al("son-konular", []); if (S[0] !== c.yol[0]) yerel.koy("son-konular", [c.yol[0], ...S.filter(k => k !== c.yol[0])].slice(0, 5)) }
   const B = document.body.dataset, duzen = r.yan || r.duzen === "harita" ? r.duzen || "liste" : "tek", yanVar = !!r.yan, altta = yanVar && !ekran.genis && r.dar === "alt", panel = yanVar && !ekran.genis && r.dar === "panel", ittir = yanVar && !ekran.genis && !altta && !panel && r.secili;
   son = { V, r, ad: c.mod, hash: location.hash, sekme: c.sekme, ittir };
   B.sekme = c.sekme; B.duzen = duzen; B.tam = r.tam ? "1" : "0"; B.goster = ittir ? "yan" : "ana"; B.panel = panel && r.secili ? "1" : "0"; B.geri = r.geriHep ? "1" : "0";
@@ -44,8 +45,10 @@ async function ciz() {
   if (yeniEkran && !ilkCizim) { ana.classList.remove("gelen"); void ana.offsetWidth; ana.classList.add("gelen") }
   fotoDoldur($("#govde")); eksenSig($("#govde")); try { V.sonra?.(ana, c.yol, yan) } catch (e) { console.error(e) } ilkCizim = false;
   const otr = O.aktif(); if (otr) { const k = oturumda() ? null : otr.id; if (yerel.al("oturum-kucuk") !== k) yerel.koy("oturum-kucuk", k) } // öğrenci oturumdan çıktıysa uygulama kaldığı ekrandan açılır
-  if (!r.tam && c.mod !== "ayarlar") { const g = yerel.al("gez", {}); if (g[c.sekme] !== location.hash || g.son !== c.sekme || g.gun !== bugun()) yerel.koy("gez", { ...g, [c.sekme]: location.hash, son: c.sekme, gun: bugun() }) }
+  if (!r.tam && c.mod !== "ayarlar") { const g = yerel.al("gez", {}); if (g[c.sekme] !== location.hash || g.son !== c.sekme || g.gun !== gezGunu()) yerel.koy("gez", { ...g, [c.sekme]: location.hash, son: c.sekme, gun: gezGunu() }) }
 }
+/** Yeni gün 04.00'te başlar (Bugün ve Ajanda gibi): o saatten sonra ilk açılış Bugün ekranıdır */
+const gezGunu = () => new Date().getHours() < 4 ? gunEkle(bugun(), -1) : bugun();
 /** Süren oturumun kendi ekranı: sayaç ya da defter turu */
 const oturumda = () => /^#\/(seans|defter\/tekrar)/.test(location.hash);
 const kayitli = (el, k, uygula) => { el._k = k; if (uygula) el.scrollTop = kaydir[k] || 0 };
@@ -62,7 +65,7 @@ function ustCiz(r) {
 const sekmeCiz = c => yama($("#sekme"), html`${SEKME.map(([k, ad]) => html`<a href="#/${k}" data-is="sekme" data-v="${k}" ${k === c.sekme ? ham('aria-current="page"') : ""}>${simge(k)}<span>${ad}</span></a>`)}`);
 /** Süren oturum: kendi ekranı ve Bugün dışında alt ortada. Bugün'de kart onun yerini tutar. */
 function kapsulCiz(c = coz()) {
-  const s = O.aktif(), goster = s && c.mod !== "seans" && !(c.mod === "bugun") && !son?.r?.tam; if (!goster) return yama($("#kapsul"), ""); const n = O.sayilar(s), [ad] = planAdi(s.konu ? s.konu.split("|")[2] : s.ders);
+  const s = O.aktif(), goster = s && c.mod !== "seans" && !(c.mod === "bugun") && !son?.r?.tam; if (!goster) return yama($("#kapsul"), ""); const n = O.sayilar(s), [ad] = s.tur === "defter" ? ["Tekrar"] : planAdi(s.konu ? s.konu.split("|")[2] : s.ders);
   yama($("#kapsul"), html`<a href="#/seans" class="kapsul cam" ${dn(s.ders)} aria-label="${ad}, ${n.bitti ? n.fazla + " dakika fazladan" : n.kalan + " dakika kaldı"}. Oturuma dön"><i style="--p:${n.oran.toFixed(3)}"></i><b>${ad}</b><span class="num">${O.duruyor(s) ? "Durdu" : n.bitti ? "+" + n.fazla + " dk" : n.kalan + " dk"}</span></a>`);
 }
 
@@ -72,7 +75,7 @@ function halCiz(hal) {
   document.body.dataset.hal = hal; const g = $("#giris"); g.hidden = false; clearTimeout(yuklT);
   if (hal === "giris") { if ($("form", g)) girisBekler(g); else { yama(g, html`<form class="giris-k"><h1>Giriş yap</h1><label class="et">E-posta<input class="alan" type="email" name="e" autocomplete="username" autocapitalize="none" required></label><label class="et">Şifre<input class="alan" type="password" name="s" autocomplete="current-password" minlength="6" required></label><p class="bekler" hidden></p><p class="hata" role="alert"></p><button class="d ana tam" type="submit">Giriş yap</button><button class="d sade tam" type="button" data-is="kayit">İlk kez: hesap aç</button></form>`); girisBekler(g) } return }
   if (hal === "erisim-yok") return yama(g, html`<div class="giris-k"><h1>Erişim yok</h1><p>Bu hesap CORPUS kayıtlarını açamıyor.</p><button class="d ana tam" type="button" data-is="cikis">Çıkış yap</button></div>`);
-  if (hal === "yukleniyor") { yama(g, ""); yuklT = setTimeout(() => { if (db.durum().hal === "yukleniyor") yama(g, html`<div class="giris-k orta"><p>${db.durum().cevrimici ? "Kayıtlar iniyor" : db.durum().kapali ? "Kayıtlar silinmedi ama şu an açılamıyor. Yeniden deneniyor. Olmazsa uygulamayı kapatıp aç." : "Bağlantı yok. İlk açılış için internet gerek."}</p></div>`) }, 1000) }
+  if (hal === "yukleniyor") { yama(g, ""); yuklT = setTimeout(() => { if (db.durum().hal === "yukleniyor") yama(g, html`<div class="giris-k orta"><p>${db.durum().cevrimici ? "Kayıtlar iniyor" : db.durum().kapali ? "Kayıtlar silinmedi ama şu an açılamıyor. Yeniden deneniyor. Olmazsa uygulamayı kapatıp aç." : db.durum().bekleyen ? `${db.durum().bekleyen} kayıt cihazda bekliyor. Bağlanınca gönderilecek.` : "Bağlantı yok. İlk açılış için internet gerek."}</p></div>`) }, 1000) }
 }
 /** Gönderilmemiş kayıt varken yeni hesap açılmaz, kaç kayıt durduğu yazılır */
 function girisBekler(g) { const n = db.durum().bekleyen, p = $(".bekler", g); p.hidden = !n; p.textContent = n ? `${n} kayıt cihazda bekliyor.` : ""; $('[data-is="kayit"]', g).hidden = !!n }
@@ -111,7 +114,7 @@ function geriSayfada() {
   const s = acikSayfa(), sec = document.querySelector("dialog.sec[open]"); if ((!s && !sec) || !son || location.hash === gidilen || location.hash === baglanti || location.hash === son.hash) return false;
   history.pushState(null, "", son.hash); menuKapat(); if (sec) sec.dispatchEvent(new Event("cancel", { cancelable: true })); else s.cik(); return true;
 }
-addEventListener("hashchange", () => { if (geriSayfada()) return; baglanti = ""; menuKapat(); if (!document.querySelector("#bildirim button")) bildirimKapat(); if (iz.at(-2) === location.hash) iz.pop(); else iz.push(location.hash); yenile() });
+addEventListener("hashchange", () => { if (geriSayfada()) return; baglanti = ""; menuKapat(); eskiBildirimKapat(); if (iz.at(-2) === location.hash) iz.pop(); else iz.push(location.hash); yenile() });
 addEventListener("resize", () => { olc(); menuKapat(); yenile() });
 const kayBak = () => { for (const id of ["ana", "yan"]) $("#c-" + id).toggleAttribute("data-kaydi", $("#" + id).scrollTop > 6); const a = son?.ittir ? $("#yan") : $("#ana"); $("#ust").toggleAttribute("data-kucuk", a.scrollTop > 44) };
 document.addEventListener("scroll", e => { const el = e.target; if (el.id !== "ana" && el.id !== "yan") return; kayBak(); if (el._k) { kaydir[el._k] = Math.round(el.scrollTop); clearTimeout(kayT); kayT = setTimeout(() => { const K = Object.keys(kaydir); if (K.length > 60) K.slice(0, K.length - 60).forEach(k => delete kaydir[k]); yerel.koy("kaydir", kaydir) }, 250) } }, { capture: true, passive: true });
@@ -120,16 +123,25 @@ addEventListener("keydown", e => {
   else if (m && e.key.toLowerCase() === "f" && !acikSayfa()) { e.preventDefault(); araAc() } else if (m && e.key.toLowerCase() === "z" && !e.shiftKey && !yaz) { if (son?.V.geriAl?.()) return; e.preventDefault(); sonuGeriAl() } else if (e.key === "Escape" && !acikSayfa()) { menuKapat(); if (son?.r.secili && son.r.geri) isler.geri() }
 });
 
+/* ================= klavye =================
+   iPad ve iPhone'da klavye ekranı kısaltmaz, üstüne biner. Örttüğü yükseklik --klavye olur; sayfa ve ekran onun üstünde biter. */
+const vv = window.visualViewport; let klv = 0;
+function klavye() {
+  const h = vv.scale > 1.01 ? 0 : Math.round(innerHeight - vv.height), k = h > 40 && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.nodeName) ? h : 0; if (k && vv.offsetTop > 0) scrollTo(0, 0); if (k === klv) return; klv = k;
+  document.documentElement.style.setProperty("--klavye", k + "px"); document.body.toggleAttribute("data-klavye", !!k); if (k) requestAnimationFrame(() => document.activeElement?.scrollIntoView?.({ block: "nearest" }));
+}
+if (vv) { vv.addEventListener("resize", klavye); vv.addEventListener("scroll", klavye) }
+
 /* ================= yaşam ================= */
 new ResizeObserver(([x]) => document.documentElement.style.setProperty("--alt-h", Math.round(x.borderBoxSize?.[0]?.blockSize ?? x.target.offsetHeight) + "px")).observe($("#alt"));
 let gun = bugun(), dkk = -1; setInterval(() => { if (document.hidden) return; if (bugun() !== gun) { gun = bugun(); yenile() } const s = O.aktif(); if (!s) return; son?.V.vur?.(s); const d = O.sayilar(s).gecen; if (d !== dkk) { dkk = d; if (son?.ad === "bugun") yenile(); else kapsulCiz() } }, 1000);
-db.dinle("*", yenile); let dSon = ""; db.dinle("durum", d => { const k = [d.hal, d.cevrimici, d.hata && !!(d.bekleyen + d.bekleyenFoto), d.hal === "giris" && d.bekleyen, d.kapali].join(); if (k !== dSon) { dSon = k; yenile() } });
-db.dinle("olay", o => { if (o.tur === "silme-iptal") bildir("Silinmedi. Başka cihazda değişmiş."); else if (o.tur === "metin-kaybi") bildir("Yazı iki cihazda değişmiş. Yenisi kaldı.", { eylem: ["Eskisini al", () => paylas("Eski yazı", o.metin)] }) });
-document.addEventListener("visibilitychange", () => { if (document.hidden) return; yenile(); if (yeniSurum && !acikSayfa() && !O.aktif()) location.reload(); navigator.serviceWorker?.controller?.postMessage("bak") });
+db.dinle("*", yenile); let dSon = ""; db.dinle("durum", d => { const k = [d.hal, d.cevrimici, d.hata && !!(d.bekleyen + d.bekleyenFoto), d.hal !== "hazir" && d.bekleyen, d.kapali].join(); if (k !== dSon) { dSon = k; yenile() } });
+db.dinle("olay", o => { if (o.tur === "silme-iptal") bildir("Silinmedi. Başka cihazda değişmiş."); else if (o.tur === "metin-kaybi") bildir("Yazı iki cihazda değişmiş. İkisi de duruyor.", { sure: 5000 }) });
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; const g = yerel.al("gez", {}).gun; if (g && g !== gezGunu() && !acikSayfa() && !document.querySelector("dialog[open]") && !O.aktif() && !son?.r?.tam && location.hash !== "#/bugun") git("#/bugun"); yenile(); if (yeniSurum && !acikSayfa() && !O.aktif()) location.reload(); navigator.serviceWorker?.controller?.postMessage("bak") });
 let yeniSurum = false; if ("serviceWorker" in navigator) { navigator.serviceWorker.addEventListener("message", e => { if (e.data?.tur === "yeni-surum") yeniSurum = true }); addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => { })) }
 
 cizimBagla(() => ciz().catch(e => console.error(e))); olc();
-const g0 = yerel.al("gez", {}), ilkAcilis = !location.hash; if (ilkAcilis) history.replaceState(null, "", g0.gun === bugun() && g0.son ? g0[g0.son] : "#/bugun");
+const g0 = yerel.al("gez", {}), ilkAcilis = !location.hash || !!(g0.gun && g0.gun !== gezGunu()); if (ilkAcilis) history.replaceState(null, "", g0.gun === gezGunu() && g0.son ? g0[g0.son] : "#/bugun");
 await db.baslat();
 // Süren oturum varken kapanıp açılan uygulama oturumun ekranına döner; öğrenci onu küçülttüyse kaldığı ekranda kalır
 if (ilkAcilis && O.aktif() && yerel.al("oturum-kucuk") !== O.aktif().id) history.replaceState(null, "", "#/seans");

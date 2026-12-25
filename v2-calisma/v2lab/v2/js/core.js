@@ -129,8 +129,9 @@ const imza = m => [m.ders, m.grup, m.konu, m.durum, m.soruNo || "", m.img || ""]
 /** Ekran çizildikten sonra liste kaymışsa yanlışın yeni sırasını bulur; bulamazsa -1. */
 export function yanlisYeri(e, mi, beklenen) {
   const m = e?.mistakes?.[+mi]; if (!beklenen) return m ? +mi : -1;
-  const s = imza(beklenen); if (m && imza(m) === s) return +mi;
-  const L = e?.mistakes?.map((x, i) => [x, i]).filter(([x]) => imza(x) === s) || []; return L.length === 1 ? L[0][1] : -1;
+  if (beklenen.id) { const i = e?.mistakes?.findIndex(x => x.id === beklenen.id) ?? -1; if (i >= 0) return i } // kimlik varsa soru düzenlenmiş de olsa odur
+  const s = imza(beklenen), ayni = x => imza(x) === s && !(x.id && beklenen.id); if (m && ayni(m)) return +mi;
+  const L = e?.mistakes?.map((x, i) => [x, i]).filter(([x]) => ayni(x)) || []; return L.length === 1 ? L[0][1] : -1;
 }
 const yanlisDegis = (e, mi, f) => { const c = kop(e), m = c.mistakes[+mi]; if (m) f(m); return c };
 /** Denemeye yanlış ekler (kimlikli: iki cihazın eklemesi karışmaz) */
@@ -201,8 +202,10 @@ export function konuYaz(cfg, anahtar, d, bugun) {
 export const testSayisi = m => (m.testler || []).length;
 /** "Bilmiyorum" konusu mu? Konunun durumu varsa o, yoksa yanlışın "BİLİNMEYEN KONU" tipi belirler. */
 export const fetihBilinmeyen = (m, e, cfg) => { const t = konuDurumu(cfg, e.kind === "AYT" ? "AYT" : "TYT", m.ders, m.grup); return t?.s ? t.s === "Bilmiyorum" : m.tip === "BİLİNMEYEN KONU" };
+/** Bir yanlışın adedi dersin soru sayısını geçemez: "adet" kutusuna yazılmış bir soru numarası (1000) haritayı kilitlemesin. Kayıt değişmez. */
+const adetSinirli = (m, e) => { const a = +m.adet || 1; return a > 1 ? Math.max(1, Math.floor(Math.min(a, +e.scores?.find(s => s.ders === m.ders)?.soru || 40))) : 1 };
 /** Yanlışın haritadaki altıgen sayısı. Defterdeki 0; testi olmayan "Bilmiyorum" konusu 0; yoksa adet. */
-export const fetihAdet = (m, e, cfg) => m.defter || (!testSayisi(m) && fetihBilinmeyen(m, e, cfg)) ? 0 : (+m.adet || 1);
+export const fetihAdet = (m, e, cfg) => m.defter || (!testSayisi(m) && fetihBilinmeyen(m, e, cfg)) ? 0 : adetSinirli(m, e);
 /** {t: altıgen, d: fethedilen} */
 export function fetihSay(liste, cfg) { let t = 0, d = 0; liste.forEach(e => e.mistakes.forEach(m => { const a = fetihAdet(m, e, cfg); t += a; d += Math.min(a, testSayisi(m)) })); return { t, d } }
 /** Haritaya giren denemeler, yeniden eskiye. kaynak: "hepsi" | "genel" | "brans" */
@@ -242,7 +245,7 @@ export function fetihRaporu(exams, cfg, bugun, kaynak) {
   const S = [`Deneme yanlışları için test takibi (${tarihKisa(bugun)})`, `Toplam: ${d}/${t} yanlış için test çözüldü (%${t ? Math.round(d / t * 100) : 0})`, ""];
   L.forEach(e => {
     const s = fetihSay([e], cfg); S.push(`${e.kind === "BRANS" ? (seri(cfg, e.series)?.label || "") + " branş " + kisaAdi(e) : e.kind + " " + (kisaAdi(e) || "adsız deneme")}${tarihKisa(e.date) && ` (${tarihKisa(e.date)})`}: ${s.d}/${s.t}`);
-    e.mistakes.forEach(m => { const n = fetihAdet(m, e, cfg), x = Math.min(n, testSayisi(m)); if (x < n) S.push(`  - Kalan: ${m.konu} (${m.ders}) ${n - x} test`) });
+    e.mistakes.forEach(m => { const n = fetihAdet(m, e, cfg), x = Math.min(n, testSayisi(m)); if (x < n) S.push(`  - Kalan: ${m.konu || m.grup || "Konusu yazılmamış"}${m.ders ? ` (${m.ders})` : ""} ${n - x} test`) });
   });
   return S.join("\n");
 }
@@ -267,11 +270,12 @@ export function deftereTasi(e, mi, bugun) {
 export const defterBagiKaldir = (exams, qid) => exams.filter(e => e.mistakes.some(m => m.defter === qid)).map(e => { const c = kop(e); c.mistakes.forEach(m => { if (m.defter === qid) delete m.defter }); return c });
 
 /* ---------- plan ---------- */
+/** tek:true olan blok yalnız kendi gününde durur, sonraki günlere taşınmaz. */
 /** O günün planı. Yoksa bugün ve sonrası için son planın blokları, bitmemiş olarak gelir (auto:true, kayıtlı değil). */
 export function planGetir(planlar, gun, bugun) {
   const p = planlar.find(p => p.date === gun); if (p || gun < bugun) return p;
-  const s = planlar.filter(p => p.date < gun && p.blocks?.length).sort((a, b) => b.date.localeCompare(a.date))[0];
-  return s && { date: gun, blocks: s.blocks.map(b => ({ ...b, done: false })), ifthen: s.ifthen || "", auto: true };
+  const s = planlar.filter(p => p.date < gun && p.blocks?.some(b => !b.tek)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  return s && { date: gun, blocks: s.blocks.filter(b => !b.tek).map(b => ({ ...b, done: false })), ifthen: s.ifthen || "", auto: true };
 }
 export const planIsaretle = (p, blokId, done) => { const c = kop(p), b = c.blocks.find(x => x.id === blokId); if (b) b.done = done; return c };
 /** Boş günün başlangıç planı */

@@ -19,6 +19,7 @@ let genelIsler = {}, ekranAl = () => null;
 export function olayBagla({ genel, ekran }) {
   genelIsler = genel; ekranAl = ekran;
   const bul = (el, ad, tur) => { const s = el.closest("dialog.sayfa")?._sayfa; if (s?.def[tur]?.[ad]) return [s.def[tur][ad], s]; if (s) return [tur === "isler" ? genelIsler[ad] : null, null]; const e = ekranAl(); return e?.[tur]?.[ad] ? [e[tur][ad], e] : [tur === "isler" ? genelIsler[ad] : null, null] };
+  document.addEventListener("click", ciftDokunma, true);
   document.addEventListener("click", e => {
     const el = e.target.closest?.("[data-is]"); if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
     const [f, y] = bul(el, el.dataset.is, "isler"); if (!f) return void console.error("işleyici yok: " + el.dataset.is); if (el.nodeName !== "INPUT") e.preventDefault();
@@ -28,14 +29,33 @@ export function olayBagla({ genel, ekran }) {
   document.addEventListener("input", g); document.addEventListener("change", e => { if (e.target.nodeName === "SELECT" || /^(checkbox|radio|date|file)$/.test(e.target.type)) return; g(e) });
 }
 
+/** Çift dokunmanın ikincisi, ilk dokunuşla yer değiştiren başka bir düğmeye düşerse sayılmaz. Aynı düğmeye art arda basmak serbesttir. */
+let sonTik = null;
+function ciftDokunma(e) {
+  if (!e.detail) return; // klavye
+  const h = e.target.closest?.("label,a,button,input,select,textarea,summary,[data-is]"), d = h?.dataset || {}, tik = { t: e.timeStamp, x: e.clientX, y: e.clientY, h, is: d.is || "", imza: h ? [h.nodeName, d.is, d.id, d.v, d.ad, d.i, d.o, h.closest("[data-k]")?.dataset.k, h.getAttribute("href")].join("|") : "" };
+  const o = sonTik, dt = o ? tik.t - o.t : 1e9; if (dt < 25) return; // etiketin alanına gönderdiği tık
+  if (o?.h && h && dt < 400 && Math.hypot(tik.x - o.x, tik.y - o.y) < 20 && tik.imza !== o.imza && !(h === o.h && tik.is === o.is)) { e.stopPropagation(); e.preventDefault(); return }
+  sonTik = tik;
+}
+
 /* ================= fotoğraf ================= */
-/** <img data-foto="blobId" alt="Soru"> yazılır; adres sonradan dolar. Yoksa öğe .yok sınıfı alır. */
-export function fotoDoldur(kok = document) { for (const im of $$("img[data-foto]:not([data-dol])", kok)) { const id = im.dataset.foto; im.setAttribute("data-dol", ""); if (!id) continue; db.foto.url(id).then(u => { if (im.dataset.foto !== id) return; u ? im.src = u : im.classList.add("yok") }, () => { im.classList.add("yok"); im.removeAttribute("data-dol") }) } }
+/** <img data-foto="blobId" alt="Soru"> yazılır; adres sonradan dolar. Bulunamazsa öğe .yok sınıfı alır ve seyrelen aralıklarla yeniden denenir: fotoğraf öteki cihazdan sonra gelebilir. */
+const fotoYok = new Map(), FOTO_ARA = [5, 15, 30, 60, 120]; let fT = 0;
+export function fotoDoldur(kok = document) {
+  for (const im of $$("img[data-foto]:not([data-dol])", kok)) {
+    const id = im.dataset.foto; if (!id) continue; if (fotoYok.get(id)?.an > Date.now()) { im.classList.add("yok"); continue } im.setAttribute("data-dol", "");
+    db.foto.url(id).then(u => { if (!u) throw 0; fotoYok.delete(id); if (im.dataset.foto === id) { im.classList.remove("yok"); im.src = u } }).catch(() => { const y = fotoYok.get(id) || { n: 0, an: 0 }; if (y.an <= Date.now()) fotoYok.set(id, { n: y.n + 1, an: Date.now() + FOTO_ARA[Math.min(y.n, 4)] * 1000 }); if (im.dataset.foto === id) { im.classList.add("yok"); im.removeAttribute("data-dol") } fotoBekle() });
+  }
+}
+/** Ekranda eksik fotoğraf varsa en erken denemeyi kurar */
+function fotoBekle() { clearTimeout(fT); const S = $$("img[data-foto]:not([data-dol])").map(im => fotoYok.get(im.dataset.foto)?.an).filter(Boolean); if (S.length) fT = setTimeout(() => { fotoDoldur(); fotoBekle() }, Math.max(500, Math.min(...S) - Date.now() + 50)) }
+addEventListener("online", () => { fotoYok.clear(); setTimeout(() => fotoDoldur(), 1500) });
 
 /* ================= bildirim: tek yer, alt orta ================= */
 /** Tek cümle noktasız, birden çok cümle noktalı: bildirim ve "neden kapalı" satırı hep aynı yazılır */
 const tekCumle = t => /[.:] /.test(t) ? t : String(t).replace(/\.$/, "");
-let bT = null, bDef = null;
+let bT = null, bDef = null, bAn = 0;
 /**
  * bildir("Fizik testi fethedildi", {geri: gid})           "Geri al" 7 sn durur, yığında kalır
  * bildir("Silindi", {geri: () => …})                      özel geri alma
@@ -43,10 +63,12 @@ let bT = null, bDef = null;
  * bildir("Kaydedildi", {eylem:["Haritada gör", () => …]})  ek düğme
  * Yer ayrılır: içerik alanı kısalır, bildirim hiçbir düğmeyi örtmez. Sayfa açıksa sayfanın alt şeridine yazılır.
  */
-export function bildir(metin, { geri = null, eylem = null, sure } = {}) {
-  clearTimeout(bT); metin = tekCumle(metin); bDef = { metin, geri, eylem }; bildirimCiz(); duyur(metin); bT = setTimeout(bildirimKapat, sure || (geri || eylem ? 7000 : 3000));
+export function bildir(metin, { geri = null, eylem = null, sure, sahip = null } = {}) {
+  clearTimeout(bT); metin = tekCumle(metin); bDef = { metin, geri, eylem, sahip }; bAn = Date.now(); bildirimCiz(); duyur(metin); bT = setTimeout(bildirimKapat, sure || (geri || eylem ? 7000 : 3000));
 }
 export function bildirimKapat() { clearTimeout(bT); bDef = null; bildirimCiz() }
+/** Ekran değişince eski bildirim kalkar; geçişle birlikte yazılan kalır. dugmeli: düğmesi olan da kalkar */
+export const eskiBildirimKapat = (dugmeli = false) => { if (bDef && Date.now() - bAn > 600 && (dugmeli || !(bDef.geri || bDef.eylem))) bildirimKapat() };
 function bildirimCiz() {
   const s = sayfalar.at(-1), yer = s?.el.querySelector(".sy-alt") || $("#bildirim"); $$(".bil").forEach(b => { if (b.parentNode !== yer) b.remove() });
   if (!bDef) { $$(".bil").forEach(b => b.remove()); document.body.toggleAttribute("data-bildirim", false); s?.ciz(); return }
@@ -94,12 +116,12 @@ export function sayfaAc(def) {
     s.neden = typeof g === "string" && g ? html`<p class="sy-neden" data-k="neden">${tekCumle(g)}</p>` : ""; const alt = el.querySelector(".sy-alt"), p = alt.querySelector(".sy-neden"); if (!alt.querySelector(".bil")) yama(alt, s.neden); else if (String(p?.outerHTML || "") !== String(s.neden)) { p?.remove(); if (s.neden) alt.insertAdjacentHTML("afterbegin", String(s.neden)) }
     if (def.ad && def.taslak !== false) { if (dolu()) yerel.koy("taslak-" + def.ad, s.d); else yerel.koy("taslak-" + def.ad, null) } fotoDoldur(el); def.sonra?.(el, s);
   };
-  s.kapat = (sil = true) => { if (!s.acik) return; s.acik = false; if (sil && def.ad) yerel.koy("taslak-" + def.ad, null); sayfalar.splice(sayfalar.indexOf(s), 1); el.classList.add("gidiyor"); setTimeout(() => { el.close(); el.remove() }, azHareket() ? 120 : 220); def.kapandi?.(); try { s.acan?.focus?.({ preventScroll: true }) } catch { } if (bDef) bildirimCiz(); yenile() };
+  s.kapat = (sil = true) => { if (!s.acik) return; s.acik = false; if (sil && def.ad) yerel.koy("taslak-" + def.ad, null); sayfalar.splice(sayfalar.indexOf(s), 1); el.classList.add("gidiyor"); setTimeout(() => { el.close(); el.remove() }, azHareket() ? 120 : 220); def.kapandi?.(); try { s.acan?.focus?.({ preventScroll: true }) } catch { } if (bDef?.sahip === s) bildirimKapat(); else if (bDef) bildirimCiz(); yenile() };
   // .sy-alt ve menü yeri data-sabit: sayfa yeniden çizilse de bildirim ve açık menü kalır. Tek çıkış yolu: X, arka plan, aşağı çekme, Esc
   s.cik = async () => { if (def.geri?.(s.d)) { def.geriGit(s.d, s); s.ciz(); el.querySelector(".sy-ic").scrollTop = 0; return } if (!def.kaydet || !dolu()) return s.kapat(); const c = await secSor({ baslik: "Yazdıkların ne olsun?", secenekler: [{ id: "sil", ad: "Taslağı sil", kirmizi: true }, ...(def.ad && def.taslak !== false ? [{ id: "sakla", ad: "Taslağı sakla" }] : [])] }); if (c === "sil") s.kapat(); else if (c === "sakla") s.kapat(false) };
   def.isler = { ...def.isler, _kapat: () => { s.cik() }, _kaydet: async () => { if (def.gecerli && def.gecerli(s.d) !== true) return; const r = await def.kaydet(s.d, s); if (r !== false) s.kapat() }, ...bildirimIsleri };
   document.body.append(el); el.addEventListener("cancel", e => { e.preventDefault(); s.cik() }); el.addEventListener("pointerdown", e => { if (e.target === el) { e.preventDefault(); s.cik() } }); asagiCek(el, s);
-  sayfalar.push(s); s.ciz(); el.showModal(); el.querySelector("h2").focus({ preventScroll: true }); if (bDef) bildirimCiz() /* açık bildirim karartmanın arkasında kalmaz */; if (s.taslakti) bildir("Taslak geri geldi", { eylem: ["Baştan başla", () => { s.d = structuredClone(def.durum ?? {}); s.ciz() }] }); return s;
+  sayfalar.push(s); s.ciz(); el.showModal(); el.querySelector("h2").focus({ preventScroll: true }); if (bDef) bildirimCiz() /* açık bildirim karartmanın arkasında kalmaz */; if (s.taslakti) bildir("Taslak geri geldi", { sahip: s, eylem: ["Baştan başla", () => { s.d = structuredClone(def.durum ?? {}); s.ciz() }] }); return s;
 }
 function asagiCek(el, s) { let y0 = null, dy = 0; el.addEventListener("pointerdown", e => { if (dar() && e.target.closest(".sy-ust") && !e.target.closest("button")) { y0 = e.clientY; dy = 0; el.setPointerCapture(e.pointerId) } }); el.addEventListener("pointermove", e => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); el.style.translate = `0 ${dy}px` }); const bit = () => { if (y0 == null) return; y0 = null; el.style.translate = ""; if (dy > 90) s.cik() }; el.addEventListener("pointerup", bit); el.addEventListener("pointercancel", bit) }
 

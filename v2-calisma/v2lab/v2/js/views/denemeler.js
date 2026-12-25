@@ -19,7 +19,7 @@ const adi = e => kisaAdi(e) || "Adsız deneme", tamAd = e => e.kind === "BRANS" 
 const gun = d => !gecerliGun(d) ? "Tarih yok" : d.slice(0, 4) === bugun().slice(0, 4) ? tarihUzun(d) : tarihKisa(d);
 /** Girilmemiş, atlanan numaradan Full sayılmış branş: ortalamaya ve kıyasa girmez */
 const sayilmis = e => !!e.full && !gecerliGun(e.date);
-const altYazi = (e, ara = " · ") => [sayilmis(e) ? "Full sayıldı" : gun(e.date), e.publisher].filter(Boolean).join(ara);
+const altYazi = (e, ara = " · ") => [db.hamTarih(e.id) || (sayilmis(e) ? "Full sayıldı" : gun(e.date)), e.publisher].filter(Boolean).join(ara);
 const say2 = n => sayi2(n).replace("-", "−"); // eksi net, tire değil eksi işaretiyle
 const fark = f => (f > 0 ? "+" : f < 0 ? "−" : "") + say2(Math.abs(f));
 const sonucVar = e => { if (e.bozuk) return false; const t = denemeToplam(e); return t.d + t.y + t.b > 0 };
@@ -211,7 +211,7 @@ function soru(e, mi, m) {
   ].filter(Boolean);
   return { baslik: konuAdi(m), alt: html`<span class="dn-so" ${dn(m.ders)}><i class="rk"></i>${[m.ders, m.soruNo && m.soruNo + ". soru", m.durum || "Yanlış", tane(m) > 1 && tane(m) + " soru"].filter(Boolean).join(" · ")}</span>`,
     arac: html`${ekran.genis ? html`<a class="dn-geri" href="${satirYol(e)}" data-is="geri" aria-label="${tamAd(e)}, denemeye dön">${simge("geri")}<span>${tamAd(e)}</span></a>` : ""}<span class="dn-gez${konuAdi(m).length > 60 ? " uz" : ""}">${ok(o, "Önceki soru", "geri")}<span class="num i2" aria-label="${L.length} sorudan ${sira + 1}.">${sira + 1} / ${L.length}</span>${ok(s, "Sonraki soru", "ileri")}</span>`,
-    ic: soruIc(m, html`${m.img ? html`<div class="kagit dn-f"><img data-foto="${m.img}" alt="${[m.soruNo && m.soruNo + ". soru", konuAdi(m)].filter(Boolean).join(", ")}"><p>Fotoğraf açılamadı.</p></div>` : html`<label class="d dn-fe">${simge("foto")}Fotoğraf ekle<input type="file" class="gizli-odak" accept="image/*" data-girdi="foto" ${ds}></label>`}
+    ic: soruIc(m, html`${m.img ? html`<div class="kagit dn-f"><img data-foto="${m.img}" alt="${[m.soruNo && m.soruNo + ". soru", konuAdi(m)].filter(Boolean).join(", ")}"><p>Fotoğraf henüz gelmedi.</p></div>` : html`<label class="d dn-fe">${simge("foto")}Fotoğraf ekle<input type="file" class="gizli-odak" accept="image/*" data-girdi="foto" ${ds}></label>`}
       <div class="dn-kap"><h2 class="gb">Neden kaçtı?</h2>${kodlar(e, mi, m)}
       ${m.hk && HATA_KODU_ACIKLAMA[m.hk] ? html`<p class="i2 dn-ac">${HATA_KODU_ACIKLAMA[m.hk]}</p>` : ""}
       ${m.hk === "K" && d === "Biliyorum" ? html`<div class="dn-ek"><p class="i2">Konu "Biliyorum" görünüyor.</p><button type="button" class="d" data-is="durum" data-v="Eksik var" ${ds}>"Eksik var" yap</button></div>` : ""}
@@ -319,7 +319,7 @@ export function kodla({ id = "", tur = "", hepsi = false } = {}) {
       const geri = html`<button type="button" class="d" data-is="geri" ${d.gec.length ? "" : ham("disabled")}>Geri al</button>`;
       if (!d.sira.length) return html`<div class="dn-kb"><p class="t2 num">${d.atla.length} soru atladın.</p><div class="dgr"><button type="button" class="d ana" data-is="don">Atladıklarına dön</button>${geri}</div></div>`;
       const x = L[d.sira[0]], [e, m0] = al(x), m = m0 || x.m; if (!e) return html`<div class="dn-kb"><p>Bu deneme silinmiş.</p></div>`;
-      return html`<div class="dn-kd${m.img ? "" : " y"}" data-k="k-${d.sira[0]}"><div class="dn-kf">${m.img ? html`<div class="kagit dn-f"><img data-foto="${m.img}" alt="${[m.soruNo && m.soruNo + ". soru", konuAdi(m)].filter(Boolean).join(", ")}"><p>Fotoğraf açılamadı.</p></div>` : ""}</div>
+      return html`<div class="dn-kd${m.img ? "" : " y"}" data-k="k-${d.sira[0]}"><div class="dn-kf">${m.img ? html`<div class="kagit dn-f"><img data-foto="${m.img}" alt="${[m.soruNo && m.soruNo + ". soru", konuAdi(m)].filter(Boolean).join(", ")}"><p>Fotoğraf henüz gelmedi.</p></div>` : ""}</div>
         <div class="dn-kn"><div><h3 class="t3">${konuAdi(m)}</h3><p class="i2 num dn-so" ${dn(m.ders)}><i class="rk"></i>${[id ? "" : tamAd(e), m.ders, m.soruNo && m.soruNo + ". soru", m.durum || "Yanlış"].filter(Boolean).join(" · ")}</p></div>${kodlar(e, x.mi, m, "kod", true)}<div class="dgr es">${geri}<button type="button" class="d" data-is="atla">Atla</button></div></div></div>`;
     },
     isler: {

@@ -63,13 +63,17 @@ export function gunOku(s) {
   const t = /^\d{4}-\d\d-\d\d[T ]\d/.test(s) && new Date(s.replace(" ", "T")); if (t) return isNaN(t) ? gunOku(s.slice(0, 10)) : [t.getFullYear(), t.getMonth() + 1, t.getDate()].map(n => String(n).padStart(2, "0")).join("-");
   const n = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(s); return n ? gunOku(`${n[3]}-${n[2].padStart(2, "0")}-${n[1].padStart(2, "0")}`) : "";
 }
+/** Liste olmayan alan boş listedir, bozuk (null) öge atlanır */
+const dizi = v => !Array.isArray(v) ? [] : v.some(x => x == null) ? v.filter(x => x != null) : v;
+const sayiYap = v => typeof v === "string" && v.trim() && Number.isFinite(+v) ? +v : v;
 /** Eski uygulamanın okurken yaptığı tamamlamalar: eksik listeler boş, id/date satır kimliğinden. */
 function bicim(coll, id, d) {
-  if (coll === "exams") return { ...d, id, date: gunOku(d.date), scores: d.scores || [], mistakes: d.mistakes || [] };
-  if (coll === "log") return { ...d, date: id, lines: d.lines || [], items: d.items || [] };
-  if (coll === "plan") return { ...d, date: id, blocks: d.blocks || [] };
-  if (coll === "defter") return { ...d, id };
-  if (id === "config") return { series: [], topicStatus: {}, ...d };
+  if (coll === "exams") return { ...d, id, date: gunOku(d.date), scores: dizi(d.scores), mistakes: dizi(d.mistakes) };
+  if (coll === "log") { const y = { ...d, date: id, lines: dizi(d.lines), items: dizi(d.items) }; for (const k of ["min", "soruTop", "videoTop"]) if (k in d) y[k] = sayiYap(d[k]); return y }
+  if (coll === "plan") return { ...d, date: id, blocks: dizi(d.blocks) };
+  if (coll === "defter") return { ...d, id, ...("reviews" in d ? { reviews: dizi(d.reviews) } : {}) };
+  if (coll === "seans") return { ...d, list: dizi(d.list) };
+  if (id === "config") { const y = { series: [], topicStatus: {}, ...d }; for (const k of ["series", "pending", "reminders"]) if (k in y) y[k] = dizi(y[k]); return y }
   if (id === "space") return { pos: {}, notes: [], links: [], ...d };
   return d;
 }
@@ -179,7 +183,7 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
       e.veri = birlestir(e.coll, e.id, ortak, veri, r.data, { benimYeni, kayip });
       if (kayip.length) olay({ tur: "metin-kaybi", coll: e.coll, id: e.id, metin: kayip.join("\n") });
       // Kısmen duruyorsa (başkası bir parçasını geri almış): gönderdikten sonra yaptığım geri almalar yine uygulanır
-      if (g?.d && !vardi) e.veri = birlestir(e.coll, e.id, g.d, veri, e.veri, { benimYeni });
+      if (g?.d && !vardi) e.veri = birlestir(e.coll, e.id, g.d, veri, e.veri, { benimYeni, kayip: [] }); // birleşen iki yazı da kalır
       if (!esitVeri(e.veri, r.data)) cakis = "birlesti";
     }
     e.giden = null; e.taban = r?.data ?? null; e.tv = r?.v ?? null; e.tt = r?.t ?? null;
@@ -195,7 +199,9 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
   function toplu(etiket, f, { gecmissiz = false } = {}) {
     if (hal !== "hazir" && !(hal === "giris" && uid)) throw new Error("Veri hazır değil");
     const once = new Map(), T = new Map(), oku = k => T.has(k) ? T.get(k).veri ?? undefined : yerel(k);
-    const koy = (c, id, veri, ilk, damgasiz) => { const k = yol(c, id); if (!once.has(k)) once.set(k, yerel(k) ?? null); if (veri) { veri = klon(veri); if (!damgasiz) { veri.updatedAt = simdiISO(); if (c === "exams" || c === "log") veri.updatedBy = "konsol" } } T.set(k, { veri, ilk: ilk ?? T.get(k)?.ilk ?? null }) };
+    const koy = (c, id, veri, ilk, damgasiz) => { const k = yol(c, id); if (!once.has(k)) once.set(k, yerel(k) ?? null); if (veri) { veri = klon(veri); tarihKoru(c, k, veri); if (!damgasiz) { veri.updatedAt = simdiISO(); if (c === "exams" || c === "log") veri.updatedBy = "konsol" } } T.set(k, { veri, ilk: ilk ?? T.get(k)?.ilk ?? null }) };
+    // Okunamayan tarih ("Aralık sonu") ekrana boş gider; öğrenci tarihi değiştirmedikçe kayıtta olduğu gibi kalır
+    const tarihKoru = (c, k, veri) => { const h = c === "exams" && !veri.date && oku(k)?.date; if (h && !gunOku(h)) veri.date = h };
     const bic = (c, id) => { const d = oku(yol(c, id)); return d === undefined ? undefined : bicim(c, id, klon(d)) };
     f({
       al: bic,
@@ -551,6 +557,8 @@ export function storeOlustur({ sb = istemci(), depo = null, gecikme = 250, zaman
     baslat, giris, cikis, durum, dinle, hepsi, al, toplu, guncelle, yaz, sil, geriAl,
     /** Bütün belgeler, tablodaki biçimiyle: [{coll,id,data}]. Fotoğraflar yok. */
     dokum: () => [...gorunum].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([k, data]) => { const [coll, id] = ayir(k); return { coll, id, data } }),
+    /** Kayıttaki tarih okunamıyorsa yazıldığı hali, yoksa "" */
+    hamTarih: id => { const h = yerel(yol("exams", id))?.date; return h && !gunOku(h) ? String(h).trim() : "" },
     /** Geri alınabilecek son adımlar, yeniden eskiye: [{id,etiket,zaman}] */
     gecmis: () => gecmis.map(({ id, etiket, zaman }) => ({ id, etiket, zaman })).reverse(),
     /** Elle eşitle: gönder + çek. Her şey gittiyse true. */

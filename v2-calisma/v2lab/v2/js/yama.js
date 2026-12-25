@@ -22,7 +22,7 @@ function cocuklar(a, b) {
   let i = a.firstChild;
   for (const y of yeni) {
     const k = anahtar(y); let e = k ? K.get(k) : i; if (!k) { while (e && anahtar(e)) e = null }
-    if (e && tasi(e, y)) { if (e !== i) a.insertBefore(e, i); else i = i.nextSibling; birOge(e, y) } else { if (e && k) { if (e === i) i = i.nextSibling; e.remove() } a.insertBefore(y, i) }
+    if (e && tasi(e, y)) { if (e === i) i = i.nextSibling; else if (i && e.contains(document.activeElement) && i.compareDocumentPosition(e) & 4) { const son = e.nextSibling; while (i !== e) { const s = i.nextSibling; a.insertBefore(i, son); i = s } i = e.nextSibling } /* odaktaki öğe yerinden oynatılmaz, ötekiler arkasına geçer: klavye kapanmaz */ else a.insertBefore(e, i); birOge(e, y) } else { if (e && k) { if (e === i) i = i.nextSibling; e.remove() } a.insertBefore(y, i) }
   }
   while (i) { const s = i.nextSibling; i.remove(); i = s }
 }

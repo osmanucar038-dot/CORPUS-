@@ -1,7 +1,7 @@
 // Bugün — "Şimdi ne yapayım?" Tek ders, tek Başla, altında gün. Net, sayaç, grafik YOK.
 // SAHİBİ: bugun mühendisi. Dışa açılanlar: planDuzenle({gun}), hatirlatmaEkle(). CSS: css/bugun.css.
 import { html, ham, simge, dn, satir, liste, bildir, bildirimKapat, sayfaAc, acikSayfa, menuAc, planAdi, duyur, azHareket, geriOgesi, bolmeli, katla } from "../ui.js";
-import { db, bugun, exams, cfg, log, planlar, defter, v2, v2Yaz, sakla, adres, yenile, yerel, git } from "../ortak.js";
+import { db, bugun, exams, cfg, log, planlar, defter, v2, v2Yaz, sakla, adres, yenile, yerel, git, calismaGunu } from "../ortak.js";
 import { planGetir, tarihUzun, kodListesi, enerjiVer, denemeYB, etiket, gunEkle, kimlik, ENERJI, PLAN_DERSLERI } from "../core.js";
 import * as O from "../oturum.js";
 import { konuPuanlari, konuOnerileri, neden, acikAltigen } from "../motor.js";
@@ -37,12 +37,9 @@ const kimlikle = (p, k, fn) => { const i = kimlikler(p.blocks).indexOf(k); if (i
 const GECE = 4;
 const dun = () => gunEkle(bugun(), -1);
 /** Son plan sonraki günlere taşınır (core planGetir). `tek` bloklar yalnız kendi günündedir. */
-const planOku = g => { const P = planlar(), T = p => p.date < g && p.blocks?.some(b => b.tek); return planGetir(P.some(T) ? P.map(p => T(p) ? { ...p, blocks: p.blocks.filter(b => !b.tek) } : p) : P, g, g) };
+const planOku = g => planGetir(planlar(), g, g);
 const geceMi = () => new Date().getHours() < GECE && !!planOku(dun())?.blocks?.length;
-function gunu() {
-  const b = bugun(); if (!geceMi()) return b; const d = dun(), s = yerel.al("bugun-gece"); if (s?.gece === b) return s.gun === d ? d : b;
-  const p = planOku(d); return O.aktif()?.gun === d || p.blocks.some(x => !x.done) || Date.parse(p.updatedAt) >= new Date().setHours(0, 0, 0, 0) ? d : b;
-}
+const gunu = calismaGunu;
 const ertesi = () => gunEkle(gunu(), 1);
 /** Gece "Dün" açıkken ertesi gün takvimde bugündür */
 const ertesiAd = () => ertesi() === bugun() ? ["Bugünü", "Bugüne"] : ["Yarını", "Yarına"], kaldi = () => ertesiAd()[1].toLocaleLowerCase("tr") + " kaldı";
@@ -178,7 +175,7 @@ function satirMenusu(li) {
   const [tur, ...x] = li.dataset.k.split(":"), k = x.join(":"), bosta = !O.aktif();
   if (tur === "bl") { const L = bloklar(plan()), y = L.find(z => z.k === k); return y && [bosta && !y.b.done && { ad: "Başla", simge: "oynat", is: () => baslat(y, li.lastElementChild) }, { ad: y.b.done ? "Geri aç" : "Bitti", simge: y.b.done ? "gerial" : "tik", is: () => tikle(k) }, { ad: "Planı düzenle", simge: "kalem", is: () => planDuzenle() }, "-", { ad: "Günden sil", simge: "sil", kirmizi: true, is: () => bloguSil(k) }] }
   if (tur === "on") { const o = oneriler(bloklar(plan())).find(z => z.k === k); return o && [bosta && o.bas && { ad: "Başla", simge: "oynat", is: () => { if (O.basla(o.bas)) git("#/seans") } }, { ad: o.bas ? "Konuyu aç" : "Defteri aç", simge: o.bas ? "fetih" : "defter", is: () => git(o.git) }, { ad: ertesiAd()[1] + " bırak", simge: "saat", is: () => ertele(o) }] }
-  if (tur === "yarim") { const s = O.yarimlar().find(z => z.id === k); return s && [{ ad: "Yaz", simge: "kalem", is: () => yarimYaz(k) }, "-", { ad: "Sil", simge: "sil", kirmizi: true, is: () => { O.vazgec(s); bildir("Oturum silindi", { geri: () => { O.geriKoy(s) } }) } }] }
+  if (tur === "yarim") { const s = O.yarimlar().find(z => z.id === k); return s && [{ ad: "Yaz", simge: "kalem", is: () => yarimYaz(k) }, "-", { ad: "Sil", simge: "sil", kirmizi: true, is: () => { const g = O.vazgec(s, "Oturum silindi"); bildir("Oturum silindi", { geri: g }) } }] }
   if (tur === "hat") { const r = remler().find(z => z.i === +x[0]); return r && [{ ad: "Bitti", simge: "tik", is: () => remBitir(r) }, { ad: ertesiAd()[1] + " bırak", simge: "saat", is: () => remErtele(r) }, "-", { ad: "Sil", simge: "sil", kirmizi: true, is: () => remSil(r) }] }
   if (tur === "pen") { const i = +x[0], p = (cfg().pending || [])[i]; return p && [{ ad: "Sonucu gir", simge: "denemeler", is: () => denemeAc({ pending: i }) }, "-", { ad: "Listeden sil", simge: "sil", kirmizi: true, is: () => penSil(p, i) }] }
   return null;

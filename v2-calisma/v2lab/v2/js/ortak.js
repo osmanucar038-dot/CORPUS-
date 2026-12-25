@@ -11,9 +11,11 @@ export const exams = () => db.hepsi("exams"), log = () => db.hepsi("log"), planl
 export const cfg = () => db.al("meta", "config") || { series: [], topics: {}, pending: [], reminders: [] };
 const V2 = { sinav: { TYT: "2027-06-19", AYT: "2027-06-20" }, hedef: {}, ertele: {}, odak: [], harita: {}, sayac: null };
 /** Yalnız v2'nin ayar belgesi (docs meta/v2), varsayılanlarla */
-export const v2 = () => { const d = db.al("meta", "v2") || {}; return { ...V2, ...d, sinav: { ...V2.sinav, ...d.sinav } } };
+export const v2 = () => { const d = v2Temiz(db.al("meta", "v2")); return { ...V2, ...d, sinav: { ...V2.sinav, ...v2Temiz(d.sinav) } } };
+/** null alan hiç yokmuş gibi okunur; başlangıcı olmayan sayaç gösterilmez, hedefi yazılmamışsa 40 dk sayılır */
+const v2Temiz = d => { const y = Object.fromEntries(Object.entries(d || {}).filter(([, v]) => v != null)); if (y.sayac) y.sayac = Number.isFinite(y.sayac.bas) && y.sayac.bas > 0 && y.sayac.id ? { ...y.sayac, hedefDk: +y.sayac.hedefDk || 40 } : null; return y };
 /** meta/v2'yi değiştirir. etiket verilirse geri alınabilir adım olur. → geri alma kimliği | null */
-export const v2Yaz = (degis, etiket) => db.toplu(etiket || "", tx => tx.guncelle("meta", "v2", d => ({ ...d, ...(typeof degis === "function" ? degis({ ...V2, ...d }) : degis) }), { taslak: {} }), { gecmissiz: !etiket });
+export const v2Yaz = (degis, etiket) => db.toplu(etiket || "", tx => tx.guncelle("meta", "v2", d => ({ ...d, ...(typeof degis === "function" ? degis({ ...V2, ...v2Temiz(d) }) : degis) }), { taslak: {} }), { gecmissiz: !etiket });
 export const veri = () => ({ exams: exams(), cfg: cfg(), log: log(), planlar: planlar(), defter: defter(), seans: seans(), v2: v2() });
 export const sinavaGun = () => Math.round((Date.parse(v2().sinav.TYT + "T12:00:00Z") - Date.parse(bugun() + "T12:00:00Z")) / 864e5);
 
@@ -25,6 +27,13 @@ export const yerel = {
   al(k, yok = null) { try { const v = localStorage.getItem("corpus2-" + k); return v == null ? yok : JSON.parse(v) } catch { return yok } },
   koy(k, v) { try { v == null ? localStorage.removeItem("corpus2-" + k) : localStorage.setItem("corpus2-" + k, JSON.stringify(v)) } catch { } },
 };
+
+/** Çalışma günü: gece 04.00'e kadar, dünün planında açık ders varsa ya da ona bu gece dokunulduysa dün. "Dün | Bugün" seçimi geçerlidir. Bugün ve Ajanda aynı günü gösterir. */
+export function calismaGunu() {
+  const b = bugun(); if (new Date().getHours() >= 4) return b; const d = C.gunEkle(b, -1), p = C.planGetir(planlar(), d, d); if (!p?.blocks?.length) return b;
+  const s = yerel.al("bugun-gece"); if (s?.gece === b) return s.gun === d ? d : b;
+  return v2().sayac?.gun === d || p.blocks.some(x => !x.done) || Date.parse(p.updatedAt) >= new Date().setHours(0, 0, 0, 0) ? d : b;
+}
 
 /* ---------- gezinme ---------- */
 /** "#/a/b%7Cc" → ["a","b|c"] */
