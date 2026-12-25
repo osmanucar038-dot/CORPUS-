@@ -1,6 +1,6 @@
 // Ajanda — satır modeli ve koç raporu. Saf modül: DOM yok, depo yok, saat dışarıdan verilir.
 // "Günü yaz" sayfasının iki yüzü (Dersler, Metin) aynı satırları kullanır. Dokunulmayan satır harfi harfine kalır.
-import { gunKur, gunKaydi, ogeOku, toplamSureMi, ajandaOku, kayitSatirlari } from "../ajanda-metin.js";
+import { gunKur, gunKaydi, ogeOku, toplamSureMi, soruOzetiMi, ajandaOku, kayitSatirlari } from "../ajanda-metin.js";
 import { gunEkle, haftaOzeti, sure, binlik, tarihUzun, genel, denemeNet, sayi2, fetihOzeti, fetihListesi, hataTurleri, HATA_KODU, AJANDA_DERS, ajandaDersi } from "../core.js";
 import { konuPuanlari } from "../motor.js";
 import { planAdi } from "../ders.js";
@@ -11,6 +11,53 @@ const BIRIM = "(?:dk|dakika)", SURE = `(?:(\\d{1,2})\\s*saat\\s*)?(?:(\\d{1,3})\
 const BICIM = new RegExp(`^(?:(\\d{1,4})\\s+)?([^\\d+()=]+?)\\s*(?:\\+\\s*(?:(\\d{1,3})|${SURE}))?\\s*(?:\\(([^()]*)\\))?$`, "i");
 const PAR = new RegExp(`^${SURE}\\s*(.*)$`, "i"), YALNIZ_DK = ["koçluk", "analiz", "planlama"];
 const dkYap = (sa, dk) => sayi(sa) * 60 + sayi(dk);
+
+/* ---------- branş payları: "2 Bio + 1 Kim" ---------- */
+const PAY_DERS = [["Biyoloji", "biyoloji|biyo|bio", "Bio", "biy"], ["Kimya", "kimya|kim", "Kim", "kim"], ["Fizik", "fizik|fiz", "Fizik", "fiz"], ["Matematik", "matematik|mat", "Mat", "mat"], ["Geometri", "geometri|geo", "Geo", "geo"], ["Türkçe", "türkçe|paragraf", "Türkçe", "tur"], ["Sosyal", "sosyal|tarih|coğrafya|felsefe|din", "Sosyal", "sos"]];
+const PAY = `(?:\\d+)\\s*(?:${PAY_DERS.map(x => x[1]).join("|")})(?!\\p{L})`, PAYLAR = new RegExp(`${PAY}(?:\\s*(?:\\+|,|ve)?\\s*${PAY})*`, "iu"), BRANS = /branş/i;
+/** Metindeki ilk pay öbeği → {yazi, yer, P:[{n, ders, kisa}]} | null. Deneme sayısı tek hanelidir; "20 Bio + 15 Kim" soru sayısıdır. */
+function payOku(t) {
+  const m = PAYLAR.exec(t || ""); if (!m) return null; const P = [...m[0].matchAll(/(\d+)\s*(\p{L}+)/gu)].map(([, n, ad]) => { const d = PAY_DERS.find(x => x[1].split("|").includes(kucuk(ad))); return { n: +n, ders: d[0], kisa: d[2] } });
+  return P.every(p => p.n > 0 && p.n < 10) ? { yazi: m[0], yer: m.index, P } : null;
+}
+const ayracOku = i => /\(([^()]*)\)/.exec(i.raw || "")?.[1] ?? i.sonuc ?? "", bransMi = i => i.tur !== "deneme" && !i.d && BRANS.test(i.raw || "");
+/** Dersi satırda yazmayan branşın payları: "36 Branş (35dk 2 Bio + 1 Kim)" → [{n:2, ders:"Biyoloji"}, {n:1, ders:"Kimya"}] */
+export const bransPay = i => bransMi(i) ? payOku(ayracOku(i))?.P || [] : [];
+/** Birden çok dersli payların şerit rengi (yatay, paya göre). Tek derste "" */
+export function payRengi(P) {
+  const M = new Map(); for (const p of P) M.set(p.ders, (M.get(p.ders) || 0) + p.n); if (M.size < 2) return ""; const t = [...M.values()].reduce((a, b) => a + b, 0); let a = 0;
+  return `--dolgu:linear-gradient(90deg,${[...M].map(([d, n]) => { const b = a, r = `var(--${PAY_DERS.find(x => x[0] === d)[3]})`; a += n / t * 100; return `${r} ${b.toFixed(1)}% ${a.toFixed(1)}%` }).join(",")})`;
+}
+/** Serbest yazılmış sayılar: "36 soru 45dk 5Y" → {soru, dk, y, b, ad: geri kalan söz}; okunmayan sayı kalırsa null */
+function sayilariAl(t) {
+  const al = r => { const m = r.exec(t); if (!m) return 0; t = t.slice(0, m.index) + " " + t.slice(m.index + m[0].length); return +m[1] };
+  const sa = al(/(\d{1,2})\s*saat(?!\p{L})/iu), dk = al(/(\d{1,3})\s*(?:dk|dakika)(?!\p{L})/iu), y = al(/(\d{1,3})\s*(?:yanlış|y)(?!\p{L})/iu), b = al(/(\d{1,3})\s*(?:boş|b)(?!\p{L})/iu), soru = al(/(\d{1,4})\s*soru(?!\p{L})/iu) || al(/(\d{1,4})(?=\s|$)/u);
+  return /\d/.test(t) ? null : { soru, dk: sa * 60 + dk, y, b, ad: t.replace(/\s+/g, " ").trim() };
+}
+/**
+ * Yeni yazılan serbest satırı oturumun yazdığı biçime çevirir; ayrıştırıcı ancak o biçimi doğru okur.
+ * "Branş 2 Bio + 1 Kim 45dk" → "Branş (45dk 2 Bio + 1 Kim)" · "Branş 3 Kim 35dk" → "Tyt Kim branş + 35dk" · "20 paragraf 15 dk" → "20 paragraf (15dk)".
+ * Emin değilse satır aynen kalır.
+ */
+export function satirCevir(satir) {
+  const s = satir.trim(); if (!s || toplamSureMi(s) || /\d[.,]\d|=/.test(s)) return satir; const o = ogeOku(s); if (!["soru", "branş", "konu", "diğer"].includes(o.tur)) return satir;
+  const par = A => [A.dk && A.dk + "dk", A.ek, A.y && A.y + "Y", A.b && A.b + "B"].filter(Boolean).join(" "), kur = (ad, A) => !A.ek && !A.soru ? (A.dk ? `${ad} + ${A.dk}dk` : ad) : `${A.soru ? A.soru + " " : ""}${ad}${par(A) ? ` (${par(A)})` : ""}`;
+  const p = payOku(s), adli = BRANS.test(s);
+  if (p && (p.P.length > 1 ? adli || p.P.every(x => x.n <= 5) : /branş\s*\(?\s*$/i.test(s.slice(0, p.yer)))) {
+    const A = sayilariAl((s.slice(0, p.yer) + " " + s.slice(p.yer + p.yazi.length)).replace(/branş|[()+,]/gi, " ")), sc = /^(tyt|ayt)?$/i.exec(A?.ad ?? "?"); if (!A || !sc) return satir;
+    if (p.P.length > 1) return kur("Branş", { ...A, ek: p.P.map(x => `${x.n} ${x.kisa}`).join(" + ") });
+    const { ders, kisa } = p.P[0], on = ["Matematik", "Fizik", "Kimya", "Biyoloji"].includes(ders) ? (/ayt/i.test(sc[0]) ? "Ayt " : "Tyt ") : ""; return kur(`${on}${kisa} branş`, A);
+  }
+  if (/^\s*(\d+\s*(soru)?\s*)?branş(?!\p{L})[^()+]*$/iu.test(s)) { const A = sayilariAl(s.replace(/branş|,/gi, " ")); return A && !A.ad ? kur("Branş", A) : satir }
+  // "30 soru fizik" günün soru toplamı sanılıp dersi düşerdi
+  if (soruOzetiMi(s)) { const A = o.d && !/[()+]/.test(s) ? sayilariAl(s) : null, y = A?.ad ? kur(A.ad, A) : satir; return ogeOku(y).d === o.d && !soruOzetiMi(y) ? y : satir }
+  // Soru ve ardından süre: ayraçsız yazılınca süre video sayılırdı
+  if (/[()+]|video|konu|ders/i.test(s) || !o.soru || !o.dk || s.search(/\d+\s*(?:saat|dk|dakika)/i) < s.search(/\d/) + 1) return satir;
+  const A = sayilariAl(s); if (!A?.ad || !A.dk || A.soru !== o.soru) return satir; const y = kur(A.ad, A), n = ogeOku(y);
+  return n.soru === A.soru && n.sure === A.dk && !n.dk && !n.brans && n.d === o.d && n.s === o.s && n.tur === o.tur ? y : satir;
+}
+/** Kayıtta zaten duran satır harfi harfine kalır, yenisi çevrilir */
+export function yenileriCevir(L, eski) { const E = [...eski]; return L.map(s => { const i = E.indexOf(s); if (i < 0) return satirCevir(s); E.splice(i, 1); return s }) }
 
 /**
  * Satırı alanlarına ayırır. Emin değilse null: o satır düz yazı olarak kalır.
@@ -68,9 +115,9 @@ export { bol as satirlaraBol, ayniMi };
  * → {cok: başlıklı ya da birden çok gün, gunler:[{gun, eski, ayni}], uyarilar}
  */
 export function metniOku(metin, tarih, bugun, kayit) {
-  const { gunler, uyarilar } = ajandaOku(metin, { bugun, tarih }), L = gunler.filter(g => g.lines.length || g.off);
+  const { gunler, uyarilar } = ajandaOku(metin, { bugun, tarih }), L = gunler.filter(g => g.lines.length || g.off).map(g => { const y = yenileriCevir(g.lines, kayitSatirlari(kayit(g.date))); return ayniMi(y, g.lines) ? g : { ...gunKur(g.date, y), off: g.off } });
   const G = L.map(g => { const eski = kayit(g.date); return { gun: g, eski: yaziliMi(eski) ? eski : null, ayni: yaziliMi(eski) && ayniMi(g.lines, kayitSatirlari(eski)) && (g.date === tarih || !!eski.off === !!g.off) } }).sort((a, b) => a.gun.date.localeCompare(b.gun.date));
-  return { cok: L.some(g => g.date !== tarih) || uyarilar.length > 0, gunler: G, uyarilar };
+  return { cok: L.some(g => g.date !== tarih || (g.off && !gunKur(g.date, g.lines).off)) || uyarilar.length > 0, gunler: G, uyarilar };
 }
 
 /* ---------- çipler ---------- */
@@ -91,42 +138,44 @@ export const yeniAlan = c => ({ ad: c.ad, tip: c.tip, soru: "", dk: "", brans: "
 
 /* ---------- gün görünümü ---------- */
 export const KAYNAK = { Paragraf: "Türkçe", Problem: "Matematik", Coğrafya: "Sosyal", Tarih: "Sosyal", Felsefe: "Sosyal" };
-/** Grafikteki renk kümesi */
-export const kume = i => i.tur === "deneme" ? "Deneme" : i.d ? KAYNAK[i.d] || i.d : "Diğer";
-/** "3Y 1B" → "3 yanlış 1 boş" (yalnız gösterim) */
-export const sozle = t => String(t).replace(/\b(\d+)y\b/gi, "$1 yanlış").replace(/\b(\d+)b\b/gi, "$1 boş");
-const ayrinti = i => [i.sure || i.dk ? (i.dk && (i.soru || i.brans) ? `${i.dk + i.sure} dk video` : sure(i.sure + i.dk).replace(/^0 sa /, "")) : "", sozle((i.sonuc || "").replace(/=\s*/g, "")).trim()].filter(Boolean);
+/** Grafikteki renk kümesi. Tek dersli branş dersine, çok derslisi "Branş"a girer */
+export const kume = i => { if (i.tur === "deneme") return "Deneme"; if (i.d) return KAYNAK[i.d] || i.d; if (!bransMi(i)) return "Diğer"; return bransDersi(i.raw) || "Branş" };
+export const bransDersi = raw => { const D = new Set(bransPay({ raw }).map(p => p.ders)); return D.size === 1 ? [...D][0] : "" };
+/** "3Y 1B" → "3 yanlış, 1 boş"; branş payı da virgülle ayrılır (yalnız gösterim) */
+export const sozle = t => { const p = payOku(String(t)), y = String(t).replace(/(\d+)y(?!\p{L})/giu, "$1 yanlış").replace(/(\d+)b(?!\p{L})/giu, "$1 boş").replace(/(yanlış)\s+(?=\d+ boş)/g, "$1, "); return p ? y.replace(new RegExp(`(${p.yazi.replace(/[+]/g, "\\+")})\\s+(?=\\S)`), "$1, ") : y };
+const ayrinti = i => [i.sure || i.dk ? (i.dk && (i.soru || i.brans) ? `${sure(i.dk + i.sure).replace(/^0 sa /, "")}${/\+|video/i.test(i.raw || "") ? " video" : ""}` : sure(i.sure + i.dk).replace(/^0 sa /, "")) : "", sozle((i.sonuc || "").replace(/=\s*/g, "")).trim()].filter(Boolean);
 /* "Tyt Kim + 7": 7 soruluk branş. Günün ve haftanın toplamına da soru olarak girer */
 const miktar = i => i.soru + i.brans ? `${i.soru + i.brans} soru` : "", bransEk = i => i.soru && i.brans ? [`${i.brans} soru branş`] : [], yalnizBrans = i => !i.soru && i.brans ? " branş" : "";
-/** Kayıt satırlarını derse göre toplar → [{k, ad, ders, son, alt}] */
+/** Kayıt satırlarını derse göre toplar → [{k, ad, ders, son, alt, ham:[kaydın satırları], boya?: çok dersli branşın rengi}] */
 export function gunSatirlari(kayit) {
   const G = new Map(), D = [];
   (kayit?.items || []).forEach((i, n) => {
     const x = { soru: 0, brans: 0, dk: 0, sure: 0, sonuc: "", ...i }, no = ajandaDersi(x);
     if (no >= 0) { const k = AJANDA_DERS[no][0]; if (!G.has(k)) { const o = { k, L: [] }; G.set(k, o); D.push(o) } G.get(k).L.push(x); return }
-    const dkY = x.dk + x.sure ? sure(x.dk + x.sure).replace(/^0 sa /, "") : "", kisa = satirCoz(x.raw || "")?.ad, ad = x.tur === "deneme" ? [x.s, "deneme"].join(" ") : x.tur === "koçluk" ? "Koçluk" : x.tur === "analiz" ? "Deneme analizi" : x.tur === "planlama" ? "Planlama" : kisa || x.raw || "Yazı yok", sonuc = sozle(x.sonuc || "").trim();
+    const dkY = x.dk + x.sure ? sure(x.dk + x.sure).replace(/^0 sa /, "") : "", kisa = satirCoz(x.raw || "")?.ad, ad = x.tur === "deneme" ? [x.s, "deneme"].join(" ") : x.tur === "koçluk" ? "Koçluk" : x.tur === "analiz" ? "Deneme analizi" : x.tur === "planlama" ? "Planlama" : kisa || x.raw || "Yazı yok", brans = bransMi(x) && /^(\d+\s*)?branş\s*([(+]|$)/i.test(x.raw), P = brans ? bransPay(x) : [], sonuc = sozle(brans ? ayracOku(x).replace(/\d+\s*(saat|dk|dakika)(?!\p{L})/giu, "").trim() : x.sonuc || "").trim();
     const soru = x.tur !== "deneme" && miktar(x);
-    D.push({ k: "i" + n, ad, ders: x.tur === "diğer" && /^branş/i.test(ad) ? "Branş" : "", son: x.tur === "deneme" ? miktar(x) : soru || dkY, alt: x.tur === "deneme" ? (x.sonuc || "").trim() : x.tur === "koçluk" ? (x.sonuc || "").replace(/^\d+\s*(saat|dk).*$/i, "") : [soru ? dkY : "", kisa ? sonuc : ""].filter(Boolean).join(", ") });
+    D.push({ k: "i" + n, ad: brans ? "Branş" : ad, ham: [x.raw], ders: brans && kume(x) !== "Branş" ? kume(x) : "", boya: payRengi(P), son: x.tur === "deneme" ? miktar(x) : soru || dkY, alt: x.tur === "deneme" ? (x.sonuc || "").trim() : x.tur === "koçluk" ? (x.sonuc || "").replace(/^\d+\s*(saat|dk).*$/i, "") : (brans ? [sonuc, soru ? dkY : ""] : [soru ? dkY : "", kisa ? sonuc : ""]).filter(Boolean).join(", ") });
   });
   return D.map(o => {
     if (!o.L) return o; const L = o.L, tek = new Set(L.map(i => i.d)), ad = tek.size === 1 && KAYNAK[L[0].d] ? L[0].d : o.k;
-    if (L.length === 1) { const i = L[0], m = miktar(i), a = ayrinti(i); return { k: o.k, ad: ad + yalnizBrans(i), ders: o.k, son: m || a[0] || "", alt: [...bransEk(i), ...(m ? a : a.slice(1))].join(", ") } }
+    if (L.length === 1) { const i = L[0], m = miktar(i), a = ayrinti(i); return { k: o.k, ad: ad + yalnizBrans(i), ham: [i.raw], ders: o.k, son: m || a[0] || "", alt: [...bransEk(i), ...(m ? a : a.slice(1))].join(", ") } }
     const t = L.reduce((a, i) => ({ soru: a.soru + (+i.soru || 0), brans: a.brans + (+i.brans || 0), dk: a.dk + i.dk + i.sure }), { soru: 0, brans: 0, dk: 0 });
-    return { k: o.k, ad, ders: o.k, son: miktar(t) || sure(t.dk).replace(/^0 sa /, ""), alt: L.map(i => i.raw).filter(Boolean).join(" · ") };
+    return { k: o.k, ad, ham: L.map(i => i.raw), ders: o.k, son: miktar(t) || sure(t.dk).replace(/^0 sa /, ""), alt: L.map(i => i.raw).filter(Boolean).join(" · ") };
   });
 }
 
 const saatYaz = t => { const d = new Date(t ?? NaN); return isNaN(d) ? "" : `${String(d.getHours()).padStart(2, "0")}.${String(d.getMinutes()).padStart(2, "0")}` };
 /**
  * Oturumların konusunu ve başlangıç saatini kendi ders satırına ekler: "1 sa 30 dk, 6 yanlış · saat 09.40".
- * yazi(oturum) → oturumun ajandaya yazdığı satır. Satırı olmayan oturum (süre günün toplamına girmiş, satır yazılmamış ya da silinmiş) artan'da kalır.
- * → {L: satırlar, artan: [{k, ad, ders, son, alt}]}
+ * yazi(oturum) → oturumun ajandaya yazdığı satır. Eşleşme önce satırın kendisiyle, sonra dersle (dersi olmayan işte adla) yapılır.
+ * Satırı olmayan oturum artan'da kalır; satirsiz:true ise zaten yalnız süre yazar (Deneme), değilse satırı sonradan silinmiştir.
+ * → {L: satırlar, artan: [{k, ad, ders, son, alt, satirsiz}]}
  */
 export function oturumEkle(L, oturumlar, yazi) {
   const ek = new Map(), artan = [], ms = o => Date.parse(new Date(o.bas ?? 0)) || 0;
   [...oturumlar].filter(o => o && +o.dk > 0).sort((a, b) => ms(a) - ms(b)).forEach((o, i) => {
-    const t = yazi(o), x = t ? gunSatirlari(gunKur("2000-01-01", [t]))[0] : null, A = x ? L.filter(y => x.ders ? y.k === x.k : !y.ders && y.ad === x.ad) : [], y = A.find(z => !ek.has(z.k)) || A.at(-1), konu = String(o.konu || "").split("|")[2] || "", saat = saatYaz(o.bas);
-    if (!y) return artan.push({ k: o.id || "o" + i, ad: konu || planAdi(o.ders)[0] || "Oturum", ders: o.ders || "", son: sure(+o.dk).replace(/^0 sa /, ""), alt: [konu && o.ders, saat && "saat " + saat].filter(Boolean).join(" · ") });
+    const t = yazi(o), x = t ? gunSatirlari(gunKur("2000-01-01", [t]))[0] : null, isMi = z => /^i\d+$/.test(z.k), A = x ? L.filter(y => isMi(x) ? isMi(y) && y.ad === x.ad : y.k === x.k) : [], y = A.find(z => !ek.has(z.k) && z.ham?.includes(t)) || A.find(z => !ek.has(z.k)) || A.at(-1), konu = String(o.konu || "").split("|")[2] || "", saat = saatYaz(o.bas);
+    if (!y) return artan.push({ k: o.id || "o" + i, satirsiz: !t, ad: konu || planAdi(o.ders)[0] || "Oturum", ders: o.ders || "", son: sure(+o.dk).replace(/^0 sa /, ""), alt: [konu ? o.ders : planAdi(o.ders)[1], saat && "saat " + saat].filter(Boolean).join(" · ") });
     const e = ek.get(y.k) || { konu: new Set(), saat: [] }; if (konu) e.konu.add(konu); if (saat) e.saat.push(saat); ek.set(y.k, e);
   });
   return { L: L.map(y => { const e = ek.get(y.k); return e ? { ...y, alt: [y.alt, [...e.konu].join(", "), e.saat.length ? "saat " + e.saat.join(", ") : ""].filter(Boolean).join(" · ") } : y }), artan };

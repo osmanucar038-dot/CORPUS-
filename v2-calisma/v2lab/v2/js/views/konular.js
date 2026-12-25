@@ -81,7 +81,7 @@ function listeCiz(H, sc, k, G, f) {
   iriYazi = parseFloat(getComputedStyle(document.documentElement).fontSize) > 24;
   const D = [...new Set(H.map(g => g.ders))].map(d => [d, topla(H.filter(g => g.ders === d), g => g.tot)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "tr"));
   const dersli = H.filter(g => !f.ders || g.ders === f.ders), say = d => dersli.filter(g => (g.t?.s || "-") === d).length, L = gorunen(H, k, f), kayip = L.filter(g => g.tot), temiz = L.filter(g => !g.tot), top = topla(kayip, g => g.tot);
-  const y = f.sira === "kayip" ? kaybinYarisi(kayip.map(g => g.tot)) : 0, bol = y > 0 && kayip.length > 3 && y < kayip.length, sat = g => konuSatiri(g, ekran.genis && g === G, f), grup = (A, k) => html`<ul class="gl" data-k="${k}">${A.map(sat)}</ul>`;
+  const y = f.sira === "kayip" ? kaybinYarisi(kayip.map(g => g.tot)) : 0, bol = y > 0 && kayip.length > 3 && y < kayip.length, sat = g => konuSatiri(g, ekran.genis && g === G, f), grup = (A, k) => html`<ul class="gl kn-l" data-k="${k}">${A.map(sat)}</ul>`;
   const cumle = bol ? `${f.durum ? "Bu listede kaybın" : f.ders ? f.ders + " kaybının" : "Kaybın"} yarısı ${y} konuda.` : `${L.length} konu${top ? `, ${top} kayıp` : ""}.`;
   return html`${ekran.g < 820 ? html`<button type="button" class="alan ara kn-ara" data-k="ara" data-is="ara">${simge("ara")}Konu, deneme, soru</button>` : ""}
     <div class="kn-ders" data-k="ders">${cipler({ is: "ders", secili: f.ders, etiket: "Ders", L: [{ v: "", ad: "Tümü", sayi: topla(H, g => g.tot) || null }, ...D.map(([d, n]) => ({ v: d, ad: d || "Ders yok", ders: d || "yok", sayi: n || null }))] })}</div>

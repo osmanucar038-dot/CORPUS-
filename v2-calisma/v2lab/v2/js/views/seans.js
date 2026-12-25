@@ -1,20 +1,33 @@
 // Oturum ekranı. Renk rakamın altından yükselir, rakam kalan dakikadır; süre dolunca ekran bütünüyle dersin rengi olur.
 // SAHİBİ: seans mühendisi. Dışa açılan: oturumBitir(), bransGir(ders). CSS: css/seans.css. Süre ve yazma kuralları oturum.js'tedir.
 import { html, simge, dn, bildir, duyur, sayfaAc, sayac, planAdi, dersKod, katla, menuAc } from "../ui.js";
-import { db, git, yerel, yenile, exams, cfg, defter, seans, bugun, v2 } from "../ortak.js";
-import { KONU_DURUM, KONU_DURUM_ACIKLAMA, fetihOzeti, tarihUzun, seri, bransi } from "../core.js";
+import { db, git, yerel, yenile, exams, cfg, defter, seans, bugun, v2, v2Yaz } from "../ortak.js";
+import { KONU_DURUM, KONU_DURUM_ACIKLAMA, fetihOzeti, tarihUzun, seri, bransi, yanlisYeri, konuAnahtari, konuYaz, testEkle } from "../core.js"; import { gunaEkle, gunCikar } from "../ajanda-metin.js";
 import { bekleyenler } from "../tekrar.js"; import * as O from "../oturum.js";
 
 /* ---------- okuma ---------- */
 const iki = n => String(n).padStart(2, "0"), saatYaz = d => `${iki(d.getHours())}.${iki(d.getMinutes())}`;
 const kisa = (s, n = 44) => s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
-/** Süren oturum; eksik alan ekranı bozmaz */
-const oku = () => { const s = O.aktif(); return s && { ...s, ders: s.ders || "", konu: s.konu || "", ref: s.ref || "", hedefDk: +s.hedefDk || O.VARSAYILAN_DK } };
-/** Fetih oturumunun sorusu; deneme ya da soru silinmişse null */
-const refSoru = s => { if (!s.ref) return null; const [eid, mi] = O.ayirRef(s.ref); return exams().find(e => e.id === eid)?.mistakes[mi] || null };
+/** Eksik alan ekranı bozmaz */
+const tam = s => ({ ...s, ders: s.ders || "", konu: s.konu || "", ref: s.ref || "", hedefDk: +s.hedefDk || O.VARSAYILAN_DK });
+/** Süren oturum */
+const oku = () => { const s = O.aktif(); return s && tam(s) };
+/**
+ * Fetih oturumunun sorusu şimdi nerede: e içindeki sırası, yoksa -1. Sıra tek başına soruyu tanımaz (denemeden soru silinince kayar);
+ * oturum başlarken sorunun kopyası (s.hedefSoru) saklanır. Kopyası olmayan oturumda sıradaki sorunun konusu tutmalıdır.
+ */
+function soruSirasi(s, e) {
+  if (!s.ref || !e) return -1; const i = yanlisYeri(e, O.ayirRef(s.ref)[1], s.hedefSoru), m = e.mistakes?.[i];
+  return m && (s.hedefSoru || !s.konu || konuAnahtari(e.kind === "AYT" ? "AYT" : "TYT", m.ders, m.grup || m.konu || "") === s.konu) ? i : -1;
+}
+const refDeneme = s => s.ref ? exams().find(e => e.id === O.ayirRef(s.ref)[0]) : null;
+const refSoru = s => { const e = refDeneme(s); return e?.mistakes?.[soruSirasi(s, e)] || null };
+/** Kopyasız başlamış oturum: ekran ilk çizildiğinde kopya alınır */
+const kopyaAl = s => { if (s.ref && !s.hedefSoru) { const m = refSoru(s); if (m) v2Yaz(d => d.sayac?.id === s.id && !d.sayac.hedefSoru ? { sayac: { ...d.sayac, hedefSoru: kopya(m) } } : {}) } };
+const kopya = m => Object.fromEntries(["id", "ders", "grup", "konu", "durum", "soruNo", "img"].filter(k => m[k] != null).map(k => [k, m[k]]));
 /** [ad, ek]: "Optik", "TYT Fizik" · "Branş", "2 Bio + 1 Kim" */
 function adlar(s) {
-  const m = refSoru(s), konu = s.konu.split("|").slice(2).join("|") || (m && (m.grup || m.konu)) || "";
+  const m = refSoru(s) || s.hedefSoru, konu = s.konu.split("|").slice(2).join("|") || (m && (m.grup || m.konu)) || "";
   if (konu) return [konu, s.ders || s.konu.split("|").slice(0, 2).join(" ")]; const [a, b] = planAdi(s.ders); return [a || "Oturum", b];
 }
 const uzunAd = ad => ad.length > 26 ? "uzad" : ""; // uzun konu adı bir boy küçük, üç satır
@@ -67,7 +80,7 @@ export default {
     ek10() { const s = oku(); if (s) { O.hedefYap(O.sayilar(s).gecen + 10); dolduId = null; duyur("10 dakika eklendi") } },
     kucult() { git(donus(oku()), { yerine: true }) },
   },
-  sonra() { const s = oku(); goster = !!s; if (!s) { kilitle(); if (buradayim()) git("#/bugun", { yerine: true }); return } if (O.sayilar(s).bitti && dolduId == null) dolduId = s.id; kilitle(); if (defterde(s)) git("#/defter/tekrar", { yerine: true }) },
+  sonra() { const s = oku(); goster = !!s; if (!s) { kilitle(); if (buradayim()) git("#/bugun", { yerine: true }); return } kopyaAl(s); if (O.sayilar(s).bitti && dolduId == null) dolduId = s.id; kilitle(); if (defterde(s)) git("#/defter/tekrar", { yerine: true }) },
   kapat() { goster = false; dolduId = null; kilitle() },
   vur() { const s = oku(); if (s && dolduId !== s.id && O.sayilar(s).bitti) { dolduId = s.id; if (goster) duyur("Süre doldu") } yenile() },
 };
@@ -100,60 +113,103 @@ export function bransGir(ders) {
 
 /* ================= oturumu bitir ================= */
 /** Hangi alanlar sorulur. Ajandaya yazılamayan işte (Deneme, Diğer) soru sorulmaz: kaybolurdu. */
-function alanlar(s) { if (refSoru(s)) return ["d", "y", "b"]; if (s.tur === "analiz" || !O.ajandaSatiri(s, { dk: 1, soru: 1 })) return []; return s.tur === "defter" || s.tur === "konu" ? ["soru"] : ["soru", "y", "b"] }
+function alanlar(s) { if (s.ref) return ["d", "y", "b"]; if (s.tur === "analiz" || !O.ajandaSatiri(s, { dk: 1, soru: 1 })) return []; return s.tur === "defter" || s.tur === "konu" ? ["soru"] : ["soru", "y", "b"] }
 const ETIKET = { soru: "Soru", d: "Doğru", y: "Yanlış", b: "Boş", dk: "Dakika" }, BESLI = ["soru", "dk"];
 const DURUMLAR = KONU_DURUM.slice(0, 4);
 
+/** Oturumun kaydı: {gun, k} ya da null. Öteki cihazda bitirilmiş olabilir. */
+const kayitBul = s => { for (const g of seans()) { const k = g.list?.find(x => x.id === s.id); if (k) return { gun: g.date, k } } return null };
+/** Süresi şu an donmuş kopya */
+const dondur = s => { const c = structuredClone(s); if (!O.duruyor(c)) (c.duraklar ||= []).push([Date.now(), null]); return c };
+const sayiYaz = k => [k.dk + " dk", k.soru != null && k.soru + " soru", k.y && k.y + " yanlış", k.b && k.b + " boş"].filter(Boolean).join(", ");
+
 /** yarim: başka cihazdaki oturumun geride bıraktığı oturumun kimliği (Bugün > Bekleyenler). Verilmezse süren oturum. */
-export function oturumBitir({ yarim } = {}) {
-  const y = yarim && O.yarimlar().find(x => x.id === yarim), s = yarim ? y && { ...y, ders: y.ders || "", konu: y.konu || "", ref: y.ref || "", hedefDk: +y.hedefDk || O.VARSAYILAN_DK } : oku(); if (!s) return; const gecen = O.sayilar(s).gecen;
-  const cik = () => { if (buradayim()) git(donus(s), { yerine: true }) }, geriAc = () => !s.yarim && O.aktif() ? false : (O.geriKoy(s), true);
-  if (gecen < 1) { O.vazgec(); cik(); bildir("1 dakikadan kısa. Yazılmadı.", { geri: geriAc }); return }
+export function oturumBitir({ yarim } = {}) { const s = yarim ? O.yarimlar().find(x => x.id === yarim) : O.aktif(); if (s) bitirSayfasi(tam(s)) }
+
+function bitirSayfasi(s) {
+  const gecen = O.sayilar(s).gecen, cik = () => { if (buradayim()) git(donus(s), { yerine: true }) };
+  /** Oturum geri gelir. O sırada başka oturum başladıysa bu, süresi donmuş olarak Bekleyenler'e geçer. */
+  const geriAc = (x = s) => { const a = O.aktif(); if (!O.yarimlar().some(z => z.id === s.id)) O.geriKoy(a && a.id !== s.id && !s.yarim ? { ...x, yarim: true } : s); return true };
+  if (gecen < 1 && !kayitBul(s)) { const d = dondur(s); O.vazgec(s); cik(); bildir("1 dakikadan kısa. Yazılmadı.", { geri: () => geriAc(d) }); return }
   const U = uzun(s), A = alanlar(s), [ad, ek] = adlar(s), konulu = s.tur === "konu" && s.konu.split("|").length > 2, eskiDurum = () => (cfg().topics || {})[s.konu]?.s || "";
   const top = d => (d.y || 0) + (d.b || 0);
   const bugunTekrar = s.tur === "defter" ? defter().reduce((a, q) => a + (q.reviews || []).filter(r => r.date === (s.gun || bugun())).length, 0) : 0;
   const oneri = (k, d) => k === "dk" ? (U ? s.hedefDk : null) : k !== "soru" || s.tur === "konu" ? null : s.tur === "defter" ? bugunTekrar || null : O.soruOnerisi(s, d.dk || s.hedefDk);
+
+  /* Sayfanın altındaki değerler (d.alt): oturum daha yazılmadıysa saatteki süre, öteki cihazda yazıldıysa o kayıt.
+     Öğrencinin dokunmadığı alan alttaki değeri izler, dokunduğu alan onundur. Kaydet yalnız dokunulanı yazar. */
+  const altDeger = K => { const k = K?.k; return k ? { id: k.id, dk: k.dk, soru: k.soru ?? null, d: k.soru == null ? null : Math.max(0, k.soru - (k.y || 0) - (k.b || 0)), y: k.y ?? null, b: k.b ?? null } : { id: "", dk: U ? null : gecen, soru: null, d: null, y: null, b: null } };
+  const ALAN = ["dk", ...A], degisti = (d, k) => k === "dk" ? d.dkEl && d.dk !== d.alt.dk : (d[k] ?? null) !== (d.alt[k] ?? null);
+  const guncel = d => { const y = altDeger(kayitBul(s)), e = d.alt; for (const k of ALAN) if (!degisti(d, k)) { d[k] = y[k]; if (k === "dk") d.dkEl = false } if (JSON.stringify(e) !== JSON.stringify(y)) d.alt = y; return d };
+
   // Yanlış + boş soruyu geçemez; soru yazılmadan yanlış yazılamaz
   const satirHata = d => A.includes("soru") && top(d) ? (d.soru == null ? "Soru sayısını yaz." : top(d) > d.soru ? `Yanlış + boş en çok ${d.soru}.` : "") : A.includes("d") && d.d == null && (d.y != null || d.b != null) ? "Doğru sayısını yaz." : "";
   const koy = (z, k, v) => { z.d[k] = v; if (k === "dk") z.d.dkEl = true; const i = z.el.querySelector(`input[data-ad="${k}"]`); if (i) i.value = v ?? "" };
   const adim = (z, k, yon) => { const v = z.d[k], a = BESLI.includes(k) ? 5 : 1; if (v == null) return yon > 0 ? koy(z, k, k === "dk" && gecen < 5 ? 1 : a) : undefined; koy(z, k, Math.min(999, Math.max(k === "dk" ? 1 : 0, yon > 0 ? Math.floor(v / a) * a + a : Math.ceil(v / a) * a - a))) };
   const satir = (k, d) => sayac({ ad: k, etiket: ETIKET[k], deger: d[k], oneri: oneri(k, d) });
-  const S = sayfaAc({
-    ad: "oturum-" + s.id, baslik: "Oturumu bitir", durum: { dk: U ? null : gecen, dkEl: false, soru: null, d: null, y: null, b: null, durum: null },
-    dolu: d => d.dkEl || ["soru", "d", "y", "b", "durum"].some(k => d[k] != null),
-    gecerli: d => !d.dk ? "Dakikayı yaz." : satirHata(d) ? false : true,
-    ciz: d => { const h = satirHata(d), D = satir("dk", d), dSec = d.durum ?? eskiDurum(); return html`
-      <div class="ob-ust" ${dn(s.ders)}><i class="rk"></i><div><h3 class="t1 ${uzunAd(ad)}">${ad}</h3><p class="i2 num">${ek ? html`<span>${ek}</span>` : ""}<span class="tek">Başlangıç ${baslangic(s)}</span></p></div><button type="button" class="yuv" data-is="diger" aria-label="Diğer" aria-haspopup="menu">${simge("nokta3")}</button></div>
-      ${U ? html`<p class="ob-not" data-k="not"><b>Sayaç açık kalmış. Kaç dakika çalıştın?</b></p>${D}` : ""}
+  const kayip = () => !!s.ref && !refSoru(s); // sorusu denemeden silinmiş ya da değişmiş
+  const ipucu = K => !A.length ? "" : K ? "Yazdıkların o kayda eklenir." : kayip() ? "Soru denemede bulunamadı. Altıgen fethedilmez, süre ve sonuç kaydolur." : s.ref ? "Sonuç yazmasan da altıgen fethedilir." : "Soru yazmazsan yalnız süre kaydolur.";
+  let birak; const S = sayfaAc({
+    ad: "oturum-" + s.id, baslik: "Oturumu bitir", durum: { ...altDeger(null), id: undefined, alt: altDeger(null), dkEl: false, durum: null },
+    dolu: d => ALAN.some(k => degisti(d, k)) || d.durum != null,
+    gecerli: d => { d.alt ||= altDeger(null); guncel(d); return !d.dk ? "Dakikayı yaz." : satirHata(d) ? false : true },
+    ciz: d => { const h = satirHata(d), D = satir("dk", d), K = kayitBul(s), sor = U && !K, dSec = d.durum ?? eskiDurum(), not = ipucu(K), sus = !K && !kayip() && (d.soru != null || d.d != null); return html`
+      <div class="ob-ust" ${dn(s.ders)}><i class="rk"></i><div><h3 class="t1 ${uzunAd(ad)}">${ad}</h3><p class="i2 num">${ek ? html`<span>${ek}</span>` : ""}<span class="tek">Başlangıç ${baslangic(s)}</span></p></div>${K ? "" : html`<button type="button" class="yuv" data-is="diger" aria-label="Diğer" aria-haspopup="menu">${simge("nokta3")}</button>`}</div>
+      ${K ? html`<p class="ob-not num" data-k="kayit" role="status"><b>Öteki cihazda kaydedildi.</b> ${sayiYaz(K.k)}</p>` : ""}
+      ${sor ? html`<p class="ob-not" data-k="not"><b>Sayaç açık kalmış. Kaç dakika çalıştın?</b></p>${D}` : ""}
       ${konulu ? html`<fieldset class="ob-durum" data-k="durum"><legend>Konu nasıl?</legend><div>${DURUMLAR.map(x => html`<button type="button" class="cip" data-is="durum" data-v="${x}" aria-pressed="${String(x === dSec)}">${x}</button>`)}</div><p class="i2">${dSec ? KONU_DURUM_ACIKLAMA[KONU_DURUM.indexOf(dSec)] || "" : "Seçmezsen değişmez."}</p></fieldset>` : ""}
       ${A.map(k => satir(k, d))}${h ? html`<p class="ob-hata" data-k="hata" role="alert">${h}</p>` : ""}
-      ${U ? "" : D}
-      <p class="ob-alt i2" data-k="alt">${A.length ? html`<span class="${d.soru != null || d.d != null ? "sus" : ""}">${A.includes("d") ? "Sonuç yazmasan da altıgen fethedilir." : "Soru yazmazsan yalnız süre kaydolur."}</span>` : ""}${s.gun && s.gun !== bugun() ? html`<span>${tarihUzun(s.gun)} gününe yazılır.</span>` : ""}</p>` },
+      ${sor ? "" : D}
+      <p class="ob-alt i2" data-k="alt">${not ? html`<span class="${sus ? "sus" : ""}">${not}</span>` : ""}${!K && s.gun && s.gun !== bugun() ? html`<span>${tarihUzun(s.gun)} gününe yazılır.</span>` : ""}</p>` },
     isler: {
       eksi: (el, e, z) => adim(z, el.dataset.ad, -1), artir: (el, e, z) => adim(z, el.dataset.ad, 1), oneri: (el, e, z) => koy(z, el.dataset.ad, +el.dataset.v),
       durum: (el, e, z) => { z.d.durum = z.d.durum === el.dataset.v ? null : el.dataset.v },
-      diger: (el, e, z) => { menuAc(el, [{ ad: "Oturumdan vazgeç", simge: "sil", is: () => { z.kapat(); O.vazgec(s); cik(); bildir(`${kisa(ad)} yazılmadı`, { geri: geriAc }) } }]) },
+      diger: (el, e, z) => { menuAc(el, [{ ad: "Oturumdan vazgeç", simge: "sil", is: () => { if (kayitBul(s)) return z.ciz(); const d = dondur(s); z.kapat(); O.vazgec(s); cik(); bildir(`${kisa(ad)} yazılmadı`, { geri: () => geriAc(d) }) } }]) },
     },
     girdi: { sayi: (v, el, e, z) => { const t = v.replace(/\D/g, ""); if (t !== v) el.value = t; z.d[el.dataset.ad] = t === "" ? null : +t; if (el.dataset.ad === "dk") z.d.dkEl = true } },
     sonra: (el, z) => { if (el._hazir) return; el._hazir = true;
+      // Sayfa açıkken öteki cihaz oturumu yazarsa ya da soru denemeden silinirse sayfa bunu hemen gösterir
+      birak = db.dinle("*", () => { if (!z.acik) return; z.ciz(); const i = document.activeElement, k = i?.dataset?.ad; if (k && el.contains(i) && ALAN.includes(k) && i.value !== String(z.d[k] ?? "")) i.value = z.d[k] ?? "" });
       // Enter bir sonraki sayıya geçer, sonda klavyeyi kapatır
       el.addEventListener("keydown", e => { if (e.key !== "Enter" || e.target.nodeName !== "INPUT") return; e.preventDefault(); const I = [...el.querySelectorAll(".sy input")], n = I[I.indexOf(e.target) + 1]; if (n) { n.focus(); n.select() } else e.target.blur() });
       el.addEventListener("focusin", e => { if (e.target.nodeName === "INPUT") e.target.select() }) },
+    kapandi: () => birak?.(),
     kaydet: d => yaz(d),
   });
-  // Taslak eski süreyle geri gelmesin: elle yazılmadıysa saatteki süre geçerlidir
-  if (S.taslakti && !S.d.dkEl && !U && S.d.dk !== gecen) { S.d.dk = gecen; S.ciz() }
 
+  /** Formdaki sayılar. Sorulmayan alan kayıtta neyse o kalır. */
+  const sayilar = (d, k = {}) => { const n = { dk: d.dk, soru: A.includes("d") ? (d.d != null ? d.d + top(d) : null) : A.length ? d.soru : k.soru ?? null, y: A.includes("y") ? d.y : k.y ?? null, b: A.includes("b") ? d.b : k.b ?? null }; if (n.soru === 0) n.y = n.b = null; return n };
   function yaz(d) {
-    if (seans().some(g => g.list?.some(x => x.id === s.id))) { O.vazgec(s); cik(); bildir("Bu oturum başka cihazda kaydedilmiş."); return }
-    const m = refSoru(s), sonuc = d.d != null, n = { dk: d.dk, soru: A.includes("d") ? (sonuc ? d.d + top(d) : null) : A.length ? d.soru : null, y: A.includes("y") ? d.y : null, b: A.includes("b") ? d.b : null };
-    if (n.soru === 0) n.y = n.b = null; const durum = konulu && d.durum && d.durum !== eskiDurum() ? d.durum : ""; if (durum) n.konuDurum = durum;
-    const once = fetihOzeti(exams(), cfg(), bugun()).t; let g;
-    try { g = O.bitir(m ? s : { ...s, ref: "" }, n).geri }
-    catch (e) { console.error(e); bildir("Kaydedilemedi.", { eylem: ["Tekrar dene", () => { if (yaz(d) !== false) S.kapat() }] }); return false }
-    const fark = durum ? fetihOzeti(exams(), cfg(), bugun()).t - once : 0, K = kisa(ad);
-    const metin = `${K} ${m ? "fethedildi" : "kaydedildi"}${fark ? `. ${Math.abs(fark)} altıgen ${fark > 0 ? "açıldı" : "haritadan çıktı"}.` : ""}`;
-    const eylem = s.ders === "Deneme" ? ["Denemeyi gir", () => girisAc({})] : s.tur === "brans" ? ["Denemeyi gir", () => bransGir(s.ders)] : null;
-    cik(); bildir(metin, { eylem, geri: () => { const ok = db.geriAl(g); if (ok) geriAc(); return ok } });
+    guncel(d); const K = kayitBul(s), durum = konulu && d.durum && d.durum !== eskiDurum() ? d.durum : "", x = dondur(s), D = structuredClone(d);
+    if (K && !durum && !ALAN.some(k => degisti(d, k))) { O.vazgec(s); cik(); bildir("Öteki cihazda kaydedildi"); return }
+    const once = fetihOzeti(exams(), cfg(), bugun()).t, e = refDeneme(s), i = soruSirasi(s, e), yer = i >= 0; let g, not = "";
+    try {
+      if (K) ({ g, not } = kaydaEkle(K, sayilar(d, K.k), durum)); // öteki cihazdaki kayda yalnız değişenler
+      else { const n = sayilar(d); if (durum) n.konuDurum = durum; g = O.bitir({ ...s, ref: yer ? `${e.id}|${i}` : "" }, n).geri }
+    } catch (h) { console.error(h); bildir("Kaydedilemedi.", { eylem: ["Tekrar dene", () => { if (yaz(d) !== false) S.kapat() }] }); return false }
+    const fark = durum ? fetihOzeti(exams(), cfg(), bugun()).t - once : 0;
+    const metin = s.ref && !K ? yer ? `${kisa(ad)} fethedildi` : "Süre kaydedildi. Soru denemede bulunamadı." : not || (fark ? `Kaydedildi. ${Math.abs(fark)} altıgen ${fark > 0 ? "açıldı" : "haritadan çıktı"}.` : "Kaydedildi");
+    const eylem = K ? null : s.ders === "Deneme" ? ["Denemeyi gir", () => girisAc({})] : s.tur === "brans" ? ["Denemeyi gir", () => bransGir(s.ders)] : null;
+    /* Geri al: kayıt silinir, oturum geri gelir. Yazılmış sayılar taslakta bekler; öteki cihazın kaydına eklenmişse sayfa dolu açılır. */
+    cik(); bildir(metin, { eylem, geri: () => { if (!db.geriAl(g)) return false; if (S.def.dolu(D)) yerel.koy("taslak-oturum-" + s.id, D); K ? setTimeout(() => bitirSayfasi(x)) : geriAc(x); return true } });
+  }
+  /** Oturum yazılmış: kayıt, ajanda satırı, Fetih testi ve konu durumu yerinde güncellenir. → {g, not} */
+  function kaydaEkle({ gun, k }, n, durum) {
+    let not = ""; const g = db.toplu(kisa(ad) + " değişti", tx => {
+      tx.guncelle("seans", gun, y => ({ ...y, list: y.list.map(z => z.id === s.id ? { ...z, ...n } : z) }));
+      const L = tx.al("log", gun), pay = L?.oturum?.[s.id];
+      if (pay && (pay.dk !== n.dk || pay.soru !== (n.soru || 0) || pay.satir !== O.ajandaSatiri(s, n))) {
+        const y = gunCikar(L, s.id), soru = +n.soru || 0;
+        if (y) tx.yaz("log", gun, gunaEkle(y, gun, O.ajandaSatiri(s, n), { dk: n.dk, soru, konu: !soru, id: s.id })); else not = "Kaydedildi. Ajandadaki satır elle değiştirilmiş, aynı kaldı.";
+      }
+      if (s.ref) {
+        const eid = O.ayirRef(s.ref)[0], tid = "t" + s.id, t = { d: n.soru == null ? null : Math.max(0, n.soru - (n.y || 0) - (n.b || 0)), y: n.y ?? null, b: n.b ?? null };
+        const e = tx.al("exams", eid), var_ = e?.mistakes?.some(m => m.testler?.some(z => z.id === tid)), i = soruSirasi(s, e);
+        if (var_) tx.guncelle("exams", eid, e => ({ ...e, mistakes: e.mistakes.map(m => m.testler?.some(z => z.id === tid) ? { ...m, testler: m.testler.map(z => z.id === tid ? { ...z, ...t } : z) } : m) }));
+        else if (i >= 0) tx.guncelle("exams", eid, e => testEkle(e, i, { id: tid, date: gun, ...t })); else not = "Kaydedildi. Soru denemede bulunamadı.";
+      }
+      if (durum) tx.guncelle("meta", "config", c => konuYaz(c, s.konu, { s: durum }, bugun()), { taslak: {} });
+    });
+    O.vazgec(s); return { g, not };
   }
 }

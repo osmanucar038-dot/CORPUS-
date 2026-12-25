@@ -15,6 +15,7 @@ import { html, yama, simge } from "../ui.js"; import { db, yerel } from "../orta
 
 export const BOS_ORAN = .9, RENKLER = [["#111111", "Siyah"], ["#1d4ed8", "Mavi"], ["#dc2626", "Kırmızı"], ["#15803d", "Yeşil"]];
 const EN_COK_SAYFA = 8, EN_COK_ALAN = 15e6, PNG_G = 1200;
+const YAZ_ARA = 500, YAZ_EN_GEC = 1500; // ms: çizgi bitince beklenen süre · ara vermeden çizerken de bu kadarda bir yazılır
 
 /* ---------- araçlar: cihazda hatırlanır ---------- */
 export const araclar = { renk: RENKLER[0][0], silgi: false, kalin: false, parmak: false, ...yerel.al("kalem", {}), silgi: false };
@@ -70,8 +71,8 @@ export function kalemKur(kok, { defterId = "", img = "", t = "", surdur = false,
 
   /* ---------- kayıt ---------- */
   // Üç kopya ayrı ayrı izlenir: kirli = czs-…-t, pngKirli = cz-…-t, aynaKirli = eski uygulamanın okuduğu czs-<defterId>
-  let kirli = 0, pngKirli = false, aynaKirli = false, zaman = 0, sira = Promise.resolve();
-  const planla = () => { if (!defterId || salt) return; clearTimeout(zaman); zaman = setTimeout(() => sirala(cizgiYaz), 500) };
+  let kirli = 0, pngKirli = false, aynaKirli = false, zaman = 0, bekleyen = 0 /* yazılmamış ilk çizginin anı */, sira = Promise.resolve();
+  const planla = () => { if (!defterId || salt) return; clearTimeout(zaman); const t = performance.now(); bekleyen ||= t; zaman = setTimeout(() => { bekleyen = 0; sirala(cizgiYaz) }, Math.max(0, Math.min(YAZ_ARA, bekleyen + YAZ_EN_GEC - t))) };
   const sirala = f => sira = sira.then(f).catch(e => console.error("kalem", e));
   const defterAl = () => db.al("defter", defterId);
   const yedekle = () => yerel.koy(yedek, { L, foto, img });
@@ -106,7 +107,7 @@ export function kalemKur(kok, { defterId = "", img = "", t = "", surdur = false,
     if (!foto) { let S = []; if (once) try { S = await db.foto.json(once.cizgi) } catch { S = null } if (S) await db.foto.koy("czs-" + defterId, "application/json", S) }
   }
   async function kaydet() {
-    if (!defterId || salt) return {}; clearTimeout(zaman);
+    if (!defterId || salt) return {}; clearTimeout(zaman); bekleyen = 0;
     await sirala(async () => { if (!(kirli || pngKirli || aynaKirli) || fotoOran == null) return; await cizgiYaz(); if (L.length) { await pngYaz(); await aynala() } else { await cozumuCek(); pngKirli = aynaKirli = false } if (!kirli) aynaKirli ? yedekle() : yerel.koy(yedek, null) });
     const q = defterAl(); return q?.cozum ? { cozum: q.cozum, cozumAt: q.cozumAt } : {};
   }

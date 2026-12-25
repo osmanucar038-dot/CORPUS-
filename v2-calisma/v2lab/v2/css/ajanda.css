@@ -31,7 +31,7 @@
 .aj-f input[data-ad=soru]{width:calc(4ch + 8px)}
 .aj-ham{flex:1 1 0;min-width:0;min-height:44px;border:0;background:none;font-size:max(1rem,17px);border-radius:var(--r-f);padding:0 8px;margin-left:-8px}.aj-ham:focus{outline:3px solid #fff;outline-offset:-1px}
 .aj-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:16px;padding:10px 14px 10px 18px;min-height:64px;background:var(--s2);border-radius:var(--r-g)}.aj-top-e{flex:1 1 7rem;display:flex;flex-direction:column}.aj-top .oner{margin-left:auto}
-.aj-ozet{color:var(--tx2);margin:2px 4px 10px;min-height:1.3em}.sayfa .aj-y .alan.uzun{line-height:1.5}
+.aj-oz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:2px 4px 10px}.aj-ozet{flex:1 1 12rem;min-width:0;color:var(--tx2);min-height:1.3em}.sayfa .aj-y .alan.uzun{line-height:1.5;min-height:0}
 .aj-us{color:var(--tx)!important;margin-top:2px}
 @media (prefers-reduced-motion:reduce){.aj-c i{transition:none}}
 @media (max-width:359px){.aj-s{margin-right:33px}}

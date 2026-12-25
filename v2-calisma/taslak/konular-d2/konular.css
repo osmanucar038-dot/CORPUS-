@@ -12,13 +12,14 @@
 
 /* ---------- ayrıntı ---------- */
 #yan:has(.kn) .bas .lt,#yan:has(.kn) .bas h1{-webkit-line-clamp:none;display:block}
-#yan:has(.kn) .bas{flex-wrap:nowrap}body[data-genis="1"] #yan:has(.kn) .bas{max-width:780px}
-.kn>.gl,.kn>.kart,.kn>textarea,.kn>dl{max-width:780px}
-.kn-ust .d{min-height:52px;max-width:100%}.kn-ust .d .si{width:20px;height:20px}
-.kn-ust{max-width:780px}
+/* genişlik sınırı kabuktan gelir (#yan>* 960px), deneme ayrıntısıyla aynı kenar */
+#yan:has(.kn) .bas{flex-wrap:nowrap}
+/* iki düğme sığmazsa alt alta, eş genişlikte; uzun yazı satıra iner */
+.kn-ust{container-type:inline-size}.kn-ust .d{min-height:52px;max-width:100%;white-space:normal;padding-block:6px;line-height:1.25}.kn-ust .d .si{width:20px;height:20px;flex:none}
+@container (max-width:22rem){.kn-ust .d{flex:1 1 auto}}
 .kn-say{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.4rem,1fr));gap:16px 12px;margin:28px 0 0}.kn-say>div{display:flex;flex-direction:column;min-width:0}
 .kn-say dd{margin:0;font-size:min(1.647rem,58px);line-height:1.214;font-weight:700}.kn-say dd i{font-style:normal;color:var(--tx2);font-weight:600}.kn-say dt{font-size:.882rem;line-height:1.333;color:var(--tx2)}.kn-say small{display:block;color:var(--tx3)}
-.kn>.cips{max-width:780px}.kn-dac{margin:10px 0 0}
+.kn-dac{margin:10px 0 0}
 .kn-not{background:var(--s1);border-radius:var(--r-g);padding:14px 18px;min-height:52px;margin-top:16px;field-sizing:content}
 
 /* denemelerde: sütun = deneme, altıgen = kayıp */
@@ -48,3 +49,14 @@ button.kn-hex:active .hx{scale:.84}button.kn-hex.yeni .hx{animation:kn-fet .4s v
 
 @media (max-width:430px){.kn-ust .d{padding-inline:15px}}
 @media (max-width:359px){.kn-kod{grid-template-columns:minmax(0,7.6rem) minmax(0,1fr) auto;gap:10px}}
+
+/* büyük yazı, dar kutu: metin tam satırı alır, sayı ve tarih alta iner, hiçbir ad kesilmez */
+.kn-l,.kn>.gl{container-type:inline-size}
+@container (max-width:14rem){
+  :is(.kn-l,.kn) .st:has(>.st-s){flex-wrap:wrap;row-gap:4px}
+  :is(.kn-l,.kn) .st:has(>.st-s)>.st-o{flex:1 1 calc(100% - 60px)}
+  :is(.kn-l,.kn) .st-o>b{display:block;-webkit-line-clamp:none}:is(.kn-l,.kn) .st small{overflow-wrap:break-word}
+  :is(.kn-l,.kn) .st>.st-s{margin-left:auto}
+  .kn-sor .st:not(.st-h)>.st-o{flex-basis:100%}.kn-sor .st:not(.st-h)>.st-s{margin-left:0;margin-right:auto}
+  .kn-kod{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}.kn-kod>b:first-child{grid-column:1/-1}
+}
