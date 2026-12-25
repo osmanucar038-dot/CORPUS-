@@ -126,7 +126,7 @@ export function oturumBitir() {
     catch (e) { console.error(e); bildir("Kaydedilemedi.", { eylem: ["Tekrar dene", () => { if (yaz(d) !== false) S.kapat() }] }); return false }
     if (simdi && simdi.id !== s.id) O.geriKoy(simdi); // bu arada başka oturum başladıysa o sürer
     const fark = durum ? fetihOzeti(exams(), cfg(), bugun()).t - once : 0, K = kisa(ad);
-    const metin = `${K} ${m ? "fethedildi" : "kaydedildi"}${fark ? `. ${Math.abs(fark)} altıgen ${fark > 0 ? "açıldı" : "haritadan çıktı"}` : ""}`;
+    const metin = `${K} ${m ? "fethedildi" : "kaydedildi"}${fark ? `. ${Math.abs(fark)} altıgen ${fark > 0 ? "açıldı" : "haritadan çıktı"}.` : ""}`;
     const eylem = s.tur === "brans" || s.ders === "Deneme" ? ["Denemeyi gir", () => import("./deneme-giris.js").then(x => x.denemeGir(s.ders === "Deneme" ? {} : { tur: "BRANS" }))] : null;
     cik(); bildir(metin, { eylem, geri: () => { const ok = db.geriAl(g); if (ok) geriAc(); return ok } });
   }

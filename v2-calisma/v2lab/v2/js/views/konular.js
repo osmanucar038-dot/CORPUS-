@@ -198,7 +198,7 @@ const isler = {
   defterAl(el) {
     const g = konuBul(el.dataset.konu); if (!g) return; const T = tasinacak(g, el.dataset.kod), once = altigenSayisi(); let n = 0;
     const geri = db.toplu(`${T.length} soru deftere alındı`, tx => { for (const r of T) { const e = tx.al("exams", r.e.id), i = yanlisYeri(e, r.i, r.m), s = i >= 0 && deftereTasi(e, i, bugun()); if (s) { tx.yaz("defter", s.q.id, s.q); tx.yaz("exams", e.id, s.e); n++ } } }), f = once - altigenSayisi();
-    if (geri) bildir(`${n} soru deftere alındı${f > 0 ? `. Haritadan ${f} altıgen çıktı` : ""}`, { geri });
+    if (geri) bildir(`${n} soru deftere alındı${f > 0 ? `. Haritadan ${f} altıgen çıktı.` : ""}`, { geri });
   },
 };
 
