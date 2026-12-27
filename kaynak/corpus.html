@@ -1669,15 +1669,15 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("[data-hkb],[da
 
 /* ---------- PLAN & ŞİMDİ NE ÇALIŞAYIM ---------- */
 S.plans=[];S.nowPick=null;
-const PDERS=["Geometri","TYT Matematik","Problem","AYT Matematik","TYT Fizik","AYT Fizik","TYT Kimya","AYT Kimya","TYT Biyoloji","AYT Biyoloji","Branş (2 Bio + 1 Kim)","Sosyal branş","Türkçe / Paragraf","Dil bilgisi","Coğrafya","Deneme","Deneme analizi","Defter tekrarı","Fetih testi","Diğer"];
+const PDERS=["Geometri","TYT Matematik","Problem","AYT Matematik","TYT Fizik","AYT Fizik","TYT Kimya","AYT Kimya","TYT Biyoloji","AYT Biyoloji","Branş (2 Bio + 1 Kim + 1 Fiz)","Sosyal branş","Türkçe / Paragraf","Dil bilgisi","Coğrafya","Deneme","Deneme analizi","Defter tekrarı","Fetih testi","Diğer"];
 // Plan yoksa (bugün ve sonrası) son planın blokları şablon olur: rutin her gün aynı.
 const planOf=ds=>{const p=S.plans.find(p=>p.date===ds);if(p||ds<todayS())return p;const last=S.plans.filter(p=>p.date<ds&&p.blocks?.length).sort((a,b)=>b.date.localeCompare(a.date))[0];return last?{date:ds,blocks:last.blocks.map(b=>({...b,done:false})),ifthen:last.ifthen||"",auto:true}:undefined};
 const fhOpen=()=>{try{return fhList().reduce((a,e)=>a+e.mistakes.reduce((b,x)=>b+Math.max(0,fhN(x,e)-fhDone(x)),0),0)}catch(e){return 0}};
 function suggest(){
   const t=todayS();const done=new Set((S.log.find(d=>d.date===t)?.items||[]).map(i=>{const k=ajKey(i);return k>=0?AJD[k][0]:i.d}));
   const due=dfDue().length;
-  const L=[["Geometri","Korunan blok: günün ilk işi. Şu an üçgende benzerlikten devam."],["Defter tekrarı",due?`${due} soru bugün tekrar bekliyor.`:""],["Branş (2 Bio + 1 Kim)","Her günkü branş denemeleri."],["AYT Matematik","Trigonometri 2. kaynak."],["Problem","Bildiğin ama en çok kaçırdığın konu. 2 dakika kuralıyla."],["TYT Fizik","Optikte kırılma sonu, mercekler."],["AYT Fizik","Çembersel hareketten devam."],["AYT Kimya","Organikte alkinlerden devam."],["Coğrafya","Soru bankası yerine konan blok. Günün sonuna bırakma."],["AYT Biyoloji","En iyi dersin, enerji düşünce buraya."],["TYT Matematik","Temel kavram / sayı."],["Fetih testi",fhOpen()?`${fhOpen()} yanlış test bekliyor.`:""],["Sosyal branş","Sosyal branş denemesi."],["Dil bilgisi","Yazım ve noktalama, her yıl 4 soru."],["Türkçe / Paragraf","25 paragraf."]];
-  const map={"Geometri":"Geometri","AYT Matematik":"AYT Matematik","Problem":"TYT Matematik","TYT Fizik":"TYT Fizik","AYT Fizik":"AYT Fizik","AYT Kimya":"AYT Kimya","AYT Biyoloji":"AYT Biyoloji","TYT Matematik":"TYT Matematik","Coğrafya":"Sosyal","Sosyal branş":"Sosyal","Dil bilgisi":"Türkçe","Türkçe / Paragraf":"Türkçe","Branş (2 Bio + 1 Kim)":"TYT Biyoloji"};
+  const L=[["Geometri","Korunan blok: günün ilk işi. Şu an üçgende benzerlikten devam."],["Defter tekrarı",due?`${due} soru bugün tekrar bekliyor.`:""],["Branş (2 Bio + 1 Kim + 1 Fiz)","Her günkü branş denemeleri."],["AYT Matematik","Trigonometri 2. kaynak."],["Problem","Bildiğin ama en çok kaçırdığın konu. 2 dakika kuralıyla."],["TYT Fizik","Optikte kırılma sonu, mercekler."],["AYT Fizik","Çembersel hareketten devam."],["AYT Kimya","Organikte alkinlerden devam."],["Coğrafya","Soru bankası yerine konan blok. Günün sonuna bırakma."],["AYT Biyoloji","En iyi dersin, enerji düşünce buraya."],["TYT Matematik","Temel kavram / sayı."],["Fetih testi",fhOpen()?`${fhOpen()} yanlış test bekliyor.`:""],["Sosyal branş","Sosyal branş denemesi."],["Dil bilgisi","Yazım ve noktalama, her yıl 4 soru."],["Türkçe / Paragraf","25 paragraf."]];
+  const map={"Geometri":"Geometri","AYT Matematik":"AYT Matematik","Problem":"TYT Matematik","TYT Fizik":"TYT Fizik","AYT Fizik":"AYT Fizik","AYT Kimya":"AYT Kimya","AYT Biyoloji":"AYT Biyoloji","TYT Matematik":"TYT Matematik","Coğrafya":"Sosyal","Sosyal branş":"Sosyal","Dil bilgisi":"Türkçe","Türkçe / Paragraf":"Türkçe","Branş (2 Bio + 1 Kim + 1 Fiz)":"TYT Biyoloji"};
   const pl=planOf(t);const pd=new Set((pl?.blocks||[]).filter(b=>b.done).map(b=>b.ders));
   return L.filter(([d,why])=>(d!=="Defter tekrarı"||due)&&(d!=="Fetih testi"||fhOpen())&&!pd.has(d)&&!done.has(map[d]));
 }
@@ -1706,7 +1706,7 @@ ${blocks.length?`<div class="pll">${blocks.map(b=>`<label class="plb${b.done?" d
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm ${h>=20&&!tm?"pri":"ghost"}" id="planTm">${tm?"Yarının planını düzenle":"Yarını planla"}</button>${blocks.length?"":`<button class="btn sm ghost" id="planTd">Bugünü planla</button>`}</div></div>`;
 }
 function planEdit(ds){
-  const p=planOf(ds)||{date:ds,blocks:[{id:uid(),ders:"Geometri",is:""},{id:uid(),ders:"Branş (2 Bio + 1 Kim)",is:""},{id:uid(),ders:"AYT Matematik",is:""}],ifthen:""};
+  const p=planOf(ds)||{date:ds,blocks:[{id:uid(),ders:"Geometri",is:""},{id:uid(),ders:"Branş (2 Bio + 1 Kim + 1 Fiz)",is:""},{id:uid(),ders:"AYT Matematik",is:""}],ifthen:""};
   $("dtitle").textContent=(ds===todayS()?"Bugün":fd(ds))+" · plan";
   const row=(b,i)=>`<div class="fg plr"><select data-pd="${i}">${PDERS.map(d=>`<option ${d===b.ders?"selected":""}>${esc(d)}</option>`).join("")}</select><input data-pi="${i}" value="${esc(b.is||"")}" placeholder="Ne? ör. 3D Geometri s. 40–60"></div>`;
   $("dbody").innerHTML=`<p class="note">Sırayla çalışacağın blokları yaz. İlk blok korunan blok: en zor ya da en çok kaçtığın iş. Varsayılan Geometri.</p><div id="plRows">${p.blocks.map(row).join("")}</div><button type="button" class="btn ghost sm" id="plAdd">+ Blok</button>
