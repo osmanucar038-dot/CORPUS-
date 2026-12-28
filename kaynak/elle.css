@@ -1,0 +1,24 @@
+/* --- elle düzenleme --- */
+.lnk{all:unset;cursor:pointer;color:var(--link,var(--acc));font-size:14px;font-weight:500;padding:12px 8px;margin:-12px 0}.lnk:focus-visible{outline:2px solid var(--acc);border-radius:8px}
+.toast{align-items:center;gap:6px;max-width:calc(100vw - 32px);width:max-content;box-sizing:border-box}.toast button{all:unset;cursor:pointer;color:var(--link,var(--acc));font-weight:700;padding:12px 10px;margin:-12px -10px -12px 4px;white-space:nowrap}
+.yks{display:grid;gap:8px}.yk{background:var(--bg3);border-radius:16px;padding:0 14px}
+.yk>summary{list-style:none;cursor:pointer;min-height:56px;display:flex;align-items:center;gap:12px;padding:8px 0}.yk>summary::-webkit-details-marker{display:none}
+.yk>summary>div{flex:1;min-width:0}.yk>summary b{display:block;font-weight:600}.yk>summary::after{content:"";width:8px;height:8px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px;flex:none}.yk[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.yk .yf{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.yk .yf img,.dfe .yf img{max-width:100%;max-height:300px;border-radius:12px;background:#fff;display:block;flex-basis:auto}
+.ykb{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.yk .ykb{border-top:1px solid var(--line);padding-top:12px}
+.yt{display:grid;grid-template-columns:minmax(130px,1.6fr) repeat(3,minmax(48px,1fr)) 44px;gap:6px;align-items:center;margin-bottom:6px}.yt input{width:100%;min-width:0;box-sizing:border-box}
+.onay{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.onay input{width:22px;height:22px;min-height:0!important;flex:none}
+.ek{border-top:1px solid var(--line);margin-top:14px}.ek>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mut);font-size:15px}
+.sil{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--mut);font-size:20px;flex:none}.sil:focus-visible{outline:2px solid var(--acc)}.sil[disabled]{opacity:.25}
+.sr{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.sr .al{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));align-items:center}.sr .al :is(input,select){width:100%;min-width:0;box-sizing:border-box}.sr .al input[type=checkbox]{width:22px}.sr .dg{display:flex}
+.yl{display:grid;background:var(--bg2);border-radius:var(--rad,16px);padding:0 18px;margin-bottom:22px}
+.yl>:is(a,button){all:unset;cursor:pointer;display:flex;align-items:center;gap:14px;min-height:60px;padding:6px 0;box-sizing:border-box;color:var(--ink)!important}.yl>*+*{border-top:1px solid var(--line)}.yl>:is(a,button):focus-visible{outline:2px solid var(--acc)}
+.yl>*>div{flex:1;min-width:0}.yl b{display:block;font-weight:600}.yl span{display:block;color:var(--mut);font-size:14px;line-height:19px}.yl>:is(a,button)::after{content:"";width:8px;height:8px;border:solid var(--mut);border-width:2px 2px 0 0;transform:rotate(45deg);flex:none}
+.ybas{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 16px}.ybas input[type=search]{flex:1;min-width:200px;min-height:44px}
+.ygeri{display:inline-flex!important;align-items:center;min-height:44px;color:var(--link,var(--acc))!important;text-decoration:none;font-weight:500}
+.ham{width:100%;box-sizing:border-box;font:14px/1.5 ui-monospace,Menlo,monospace!important;white-space:pre;overflow:auto}
+#authGate [hidden]{display:none!important}#authGate .ana{background:var(--acc,#22d3ee)!important;color:var(--accInk,#04121c)!important}#authGate button:not([type=submit]):not(.ana){background:none;color:var(--link,#9fb4d0);border:0}#authGate a{color:var(--link,#9fb4d0);text-align:center;min-height:44px;display:grid;place-items:center}#bgD{display:grid;gap:12px}
+@media(max-width:760px){.yt{grid-template-columns:1fr 1fr 1fr 44px}.yt input[type=date]{grid-column:1/-1}.trow .lnk{margin-left:-8px}}
+.yl>:is(a,button)+:is(a,button){border-top:1px solid var(--line)}.yl a b,.yl a{color:var(--ink)!important}
+.yk :is(input:not([type=checkbox]),select){background:var(--fill,var(--bg))!important}
+.ygeri{display:flex!important;width:max-content}main>h1+.card{margin-top:16px}

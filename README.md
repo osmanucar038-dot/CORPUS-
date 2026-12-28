@@ -1,5 +1,17 @@
-# CORPUS
+# CORPUS Solo
 
-YKS deneme takip uygulaması. Veriler Supabase'de, sadece sahibinin girişiyle açılır.
+YKS (TYT/AYT Sayısal) takip uygulaması. CORPUS'un elle yönetilen sürümü: her kayıt uygulamanın içinden eklenir, değiştirilir, silinir ve geri alınır. Yapay zekâ gerekmez.
 
-Kaynak `kaynak/`, görünüm `tema/`. Üretme ve yayın: `bash kaynak/yayinla.sh`. Ayrıntı CLAUDE.md içinde.
+iPad ve iPhone için tasarlandı. Düz HTML/CSS/JS, derleyici yok. Veri senin Supabase projende durur.
+
+## Belgeler
+- [Kurulum](docs/KURULUM.md): Supabase, yayın, ana ekrana ekleme, sorun çözme
+- [Kullanım](docs/KULLANIM.md): hangi işlem nerede yapılır
+- [Veri yapısı](docs/VERI.md): kayıtlar ve alanlar
+- [Geliştirme](CLAUDE.md): dosyalar ve kurallar
+
+## Kurmadan bak
+```bash
+python3 -m http.server 8000
+```
+`http://localhost:8000/app.html?ornek=1` adresi uydurma veriyle açılır, hiçbir şey kaydetmez.

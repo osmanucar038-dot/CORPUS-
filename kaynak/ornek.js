@@ -1,0 +1,23 @@
+// Örnek veri: hepsi uydurma. "Örnek veriyle dene" ve testler kullanır, hiçbir yere kaydedilmez.
+window.soloOrnek=()=>{
+  const g=n=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+  const blobs=[],docs=[],D=(coll,id,data)=>docs.push({coll,id,data});
+  const foto=(id,t,r)=>{const s=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="520"><rect width="720" height="520" fill="#fff"/><rect x="40" y="44" width="54" height="54" rx="10" fill="${r}"/><g fill="#33363d">${[640,600,470].map((w,i)=>`<rect x="${i?40:112}" y="${56+i*44}" width="${w-(i?0:110)}" height="14" rx="7"/>`).join("")}</g><text x="360" y="270" font-family="sans-serif" font-size="34" font-weight="700" text-anchor="middle" fill="#111">${t}</text><g fill="#c9ccd3">${[0,1,2,3,4].map(i=>`<circle cx="${70+i*140}" cy="410" r="18"/><rect x="${98+i*140}" y="402" width="66" height="14" rx="7"/>`).join("")}</g></svg>`;blobs.push({id,mime:"image/svg+xml",b64:btoa(unescape(encodeURIComponent(s)))})};
+  const TYT=[["Türkçe",40],["Tarih",5],["Coğrafya",5],["Felsefe",5],["Din Kültürü",5],["Matematik",30],["Geometri",10],["Fizik",7],["Kimya",7],["Biyoloji",6]],AYT=[["Matematik",30],["Geometri",10],["Fizik",14],["Kimya",13],["Biyoloji",13]];
+  const puan=(L,M)=>L.map(([ders,soru])=>{const y=M.filter(m=>m.ders===ders&&m.durum==="Yanlış").length,b=M.filter(m=>m.ders===ders&&m.durum==="Boş").length;return{ders,soru,d:soru-y-b,y,b}});
+  let n=0;const R={Matematik:"#0091ff",Geometri:"#db34f2",Fizik:"#ff375f",Kimya:"#ff9230",Biyoloji:"#30d158",Türkçe:"#ffd600"};
+  const M=(ders,grup,konu,hk,durum="Yanlış",tip="Konu / Soru Tipi")=>{n++;const img="ornek"+n;foto(img,"Örnek soru "+n,R[ders]||"#b78a66");return{ders,grup,konu,tip,durum,adet:1,calisma:"Tekrar / Çalışma Bekliyor",soruNo:String(3+n*2%28),img,...(hk?{hk}:{})}};
+  const E=(id,kind,name,gun,L,m,x={})=>D("exams",id,{id,kind,series:"",publisher:"Örnek Yayın",name,date:g(gun),note:"",scores:puan(L,m),mistakes:m,...x});
+  E("tyt-ornek-1","TYT","Örnek 1",-20,TYT,[M("Matematik","Problemler: Hız","Hız problemi, karşılaşma","Y"),M("Matematik","Olasılık","Bağımsız olaylar","K"),M("Geometri","Üçgende Benzerlik","Temel benzerlik","K"),M("Türkçe","Paragraf","Paragraf Ulaşılamaz","O"),M("Fizik","Optik","Kırılma","K","Boş")]);
+  E("tyt-ornek-2","TYT","Örnek 2",-6,TYT,[M("Matematik","Problemler: Hız","Hız problemi, yakalama","İ"),M("Geometri","Üçgende Benzerlik","Kelebek benzerliği","Y"),M("Biyoloji","Kalıtım","Soyağacı","Y"),M("Kimya","Asitler ve Bazlar","Nötrleşme","İ")]);
+  E("ayt-ornek-1","AYT","Örnek 1",-10,AYT,[M("Matematik","Trigonometri","Toplam fark formülleri","K","Boş","BİLİNMEYEN KONU"),M("Fizik","Çembersel Hareket","Virajda dönme","Y"),M("Kimya","Organik Kimya","Alkin tepkimeleri","K")]);
+  for(let i=1;i<4;i++)E(`br-biyo-0${i}`,"BRANS",i+". Deneme",-15+i*3,[["Biyoloji",13]],i===2?[M("Biyoloji","Kalıtım","Kan grupları","İ")]:[],{series:"biyo",no:i});
+  docs.find(d=>d.id==="tyt-ornek-1").data.mistakes[0].testler=[{date:g(-12),d:10,y:2,b:0}];
+  D("tipler","t1",{id:"t1",sinav:"TYT",ders:"Matematik",tip:"Hız problemlerinde denklem kurma",hk:"Y",neden:"",ipucu:"Önce tablo çiz",ornekler:["tyt-ornek-1|0","tyt-ornek-2|0"],durum:"acik",created:g(-6)});
+  foto("ornekd","Örnek defter sorusu","#db34f2");
+  D("defter","d1",{id:"d1",img:"ornekd",soruNo:"12",sinav:"TYT",ders:"Geometri",unite:"Üçgenler",konu:"Açıortay",sinif:"",grup:"Üçgende Açıortay",durum:"Yanlış",kaynak:"Soru bankası",not:"",hk:"Y",created:g(-3),box:1,next:g(0),reviews:[{date:g(-2),ok:true}],done:false});
+  D("plan",g(0),{date:g(0),blocks:[["Geometri","Benzerlik, 20 soru",1],["AYT Matematik","Trigonometri",0],["TYT Fizik","Optik",0],["Türkçe / Paragraf","25 paragraf",0]].map(([ders,is,done],i)=>({id:"b"+i,ders,is,done:!!done})),ifthen:""});
+  for(let i=1;i<9;i++)D("log",g(-i),{date:g(-i),lines:["45 Ayt Fizik","20 Paragraf (17dk 2Y)","6 Saat"],items:[{raw:"45 Ayt Fizik",tur:"soru",s:"AYT",d:"Fizik",soru:45,dk:0,sure:0,brans:0,sonuc:""},{raw:"20 Paragraf (17dk 2Y)",tur:"soru",s:"TYT",d:"Paragraf",soru:20,dk:0,sure:17,brans:0,sonuc:"2Y"}],min:360,soruTop:null,videoTop:null,off:false,note:"",soruCalc:65,dkCalc:0,enerji:2+i%4});
+  D("meta","config",{skin:"apple",temaV:1,series:[{id:"biyo",label:"Biyoloji",publisher:"Örnek Yayın",soru:13,parts:[{ders:"Biyoloji",soru:13}],fillGaps:false}],topics:{"TYT|Matematik|Olasılık":{s:"Bilmiyorum",u:g(-3)},"TYT|Geometri|Üçgende Benzerlik":{s:"Çalışıyorum",n:"Kelebeğe geldim",u:g(-3)},"TYT|Biyoloji|Kalıtım":{s:"Biliyorum",u:g(-3)}},reminders:[{id:"h1",at:g(1)+"T18:00:00+03:00",text:"Deneme analizini bitir",done:false}],pending:[],fetihStart:g(-30)});
+  return{docs,blobs};
+};
