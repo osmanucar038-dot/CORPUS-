@@ -1193,7 +1193,9 @@ const fhDone=m=>(m.testler||[]).length;
 const fhUnk=(m,e)=>{const t=tget(e.kind==="AYT"?"AYT":"TYT",m.ders,m.grup);return t?.s?t.s==="Bilmiyorum":m.tip==="BİLİNMEYEN KONU"};
 // Kullanıcının kaldırttığı konular (meta/config gizli): Fetihte ve panoda görünmez, kayıt durur
 const gizliMi=(m,e)=>(S.cfg.gizli||[]).includes(tk(e.kind==="AYT"?"AYT":"TYT",m.ders,m.grup));
-const fhN=(m,e)=>gizliMi(m,e)||m.defter||(!fhDone(m)&&fhUnk(m,e))?0:(+m.adet||1);const fhHas=e=>e.mistakes.some(m=>fhN(m,e)>0);
+// Sosyal Fetihe girmez, Yanlış Defterinde tekrar edilir
+const sosMu=d=>["Sosyal","Tarih","Coğrafya","Felsefe","Din Kültürü"].includes(d);
+const fhN=(m,e)=>sosMu(m.ders)||gizliMi(m,e)||m.defter||(!fhDone(m)&&fhUnk(m,e))?0:(+m.adet||1);const fhHas=e=>e.mistakes.some(m=>fhN(m,e)>0);
 function fhStats(list){let t=0,d=0;list.forEach(e=>e.mistakes.forEach(m=>{const a=fhN(m,e);t+=a;d+=Math.min(a,fhDone(m))}));return{t,d}}
 function fhList(){const st=S.cfg.fetihStart||"";return S.exams.filter(e=>(e.date||"")>=st&&!!e.date).filter(e=>S.fh.src==="hepsi"?true:S.fh.src==="brans"?e.kind==="BRANS":e.kind!=="BRANS").filter(fhHas).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.no||0)-(a.no||0))}
 function fetihCard(){const st=S.cfg.fetihStart||"";const L=S.exams.filter(e=>(e.date||"")>=st&&!!e.date&&fhHas(e));const {t,d}=fhStats(L);

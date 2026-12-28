@@ -33,6 +33,7 @@ Supabase `docs(coll, id, data jsonb)`: `exams`, `log` (ajanda), `plan`, `defter`
 
 ## Kurallar
 - **Depo herkese açık.** Şifre, gizli anahtar, e-posta, gerçek deneme sonucu ya da soru fotoğrafı ekleme. `shim.js` içindeki `sb_publishable_` anahtarı herkese açık olabilir, o normal.
+- Sosyal yanlışları (Tarih, Coğrafya, Felsefe, Din) Fetihe girmez, Yanlış Defterine eklenir (branş ve genel deneme). `next` günleri dağıtılır, bir güne 4-5 sorudan fazla yığılmaz.
 - Fetih haritasına defterdeki ve durumu "Bilmiyorum" olan konulardaki yanlışlar girmez. Her bölge bir ders, altıgenler bitişik.
 - Problemler tek konu değildir: Sayı, Hız, Yüzde, Yaş gibi türüyle durur.
 - Planda ders satırının altına konu yazılmaz.
