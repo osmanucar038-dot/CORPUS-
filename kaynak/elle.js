@@ -1,0 +1,210 @@
+/* ---------- ELLE DÜZENLEME (CORPUS Solo) ----------
+   Uygulamadaki her kaydın elle eklenip değiştirildiği, silindiği ekranlar. */
+const simdi=()=>new Date().toISOString();
+const kapat=()=>{$("dlg").close();$("dfoot").onclick=null};
+const yaz=(p,d)=>S.db.doc(p).set({...d,updatedAt:simdi(),updatedBy:"solo"});
+const cfgYaz=patch=>S.db.doc("meta/config").set({...S.cfg,...patch,updatedAt:simdi()});
+async function islem(ad,fn,mesaj){try{const r=await solo.grup(ad,fn);if(mesaj)toast(mesaj);return r!==false}catch(e){console.error(e);toast("Kaydedilemedi: "+(e?.message||"hata"));return false}}
+// Ortak pencere. kaydet() false dönerse açık kalır.
+function pencere(baslik,govde,{kaydet,sil,etiket="Kaydet",silEtiket="Sil"}={}){
+  $("dtitle").textContent=baslik;$("dbody").innerHTML=govde;
+  $("dfoot").innerHTML=`${sil?`<button type="button" class="btn danger" id="pnSil">${silEtiket}</button>`:""}<span style="flex:1"></span><button type="button" class="btn ghost" id="pnVaz">${kaydet?"Vazgeç":"Kapat"}</button>${kaydet?`<button type="button" class="btn pri" id="pnKay">${etiket}</button>`:""}`;
+  $("dfoot").onclick=async ev=>{const t=ev.target.closest("button");if(!t)return;
+    if(t.id==="pnVaz"){kapat();return}
+    if(t.id==="pnSil"){if(!t.dataset.sure){t.dataset.sure=1;t.textContent="Emin misin?";return}t.disabled=true;if(await sil()!==false)kapat();else t.disabled=false;return}
+    if(t.id==="pnKay"){t.disabled=true;const r=await kaydet();t.disabled=false;if(r!==false)kapat()}};
+  if(!$("dlg").open)$("dlg").showModal();$("dbody").scrollTop=0;
+}
+async function geriAl(g){
+  const yap=async()=>{try{await solo.geriAl(g);$("toast").style.display="none";solo.son=null;toast("Geri alındı");render()}catch(e){toast("Geri alınamadı: "+(e?.message||""));return false}};
+  if(!solo.cakisir(g))return yap();
+  pencere("Bu kayıt sonra yine değişti",`<p>Geri alırsan, bu işlemden sonra aynı kayıtta yaptığın değişiklikler de silinir.</p>`,{kaydet:yap,etiket:"Yine de geri al"});
+}
+const secenek=(L,v)=>L.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
+const dersler=(...ek)=>[...new Set([...Object.keys(DCOL).filter(d=>!["Problemler","Sosyal"].includes(d)),...S.exams.flatMap(e=>e.mistakes.map(m=>m.ders)),...ek].filter(Boolean))];
+async function fotoYukle(f){const a=await claude.use("assets");if(!a)throw new Error("Fotoğraf yüklenemiyor");return(await a.upload(f)).id}
+
+/* --- deneme penceresindeki yanlış kartları --- */
+function ykart(x,i){
+  const al=(k,l,ek="")=>`<label class="f">${l}<input data-m="${i}" data-k="${k}" value="${esc(x[k]??"")}" ${ek}></label>`;
+  return `<details class="yk" data-yi="${i}" ${x._ac?"open":""}><summary><div><b>${esc(x.konu||x.grup||"Yeni yanlış")}</b><span class="note">${esc([x.ders,x.soruNo&&"Soru "+x.soruNo,x.durum,+x.adet>1&&"×"+x.adet,x.img&&"fotoğraflı",x.defter&&"defterde"].filter(Boolean).join(" · "))}</span></div>${hkB(x.hk)}</summary>
+<div class="yf">${x.img?`<img ${x._ac?`src="/_blob/${esc(x.img)}"`:`data-ysrc="${esc(x.img)}"`} alt="Soru fotoğrafı">`:""}<label class="btn ghost sm">${x.img?"Fotoğrafı değiştir":"Fotoğraf ekle"}<input type="file" accept="image/*" data-yf="${i}" hidden></label>${x.img?`<button type="button" class="btn ghost sm" data-yfs="${i}">Fotoğrafı kaldır</button>`:""}</div>
+<div class="fg">${al("ders","Ders",'list="dlD"')}<label class="f">Konu grubu<input list="dlG${i}" data-m="${i}" data-k="grup" value="${esc(x.grup)}"><datalist id="dlG${i}">${groupsFor(x.ders).map(g=>`<option value="${esc(g)}">`).join("")}</datalist></label>${al("konu","Konu")}${al("soruNo","Soru no",'inputmode="numeric"')}
+<label class="f">Durum<select data-m="${i}" data-k="durum">${secenek(["Yanlış","Boş"],x.durum)}</select></label>
+<label class="f">Adet<input type="number" min="1" data-m="${i}" data-k="adet" value="${esc(x.adet)}"></label>
+<label class="f">Hata kodu ${hkSel(`data-m="${i}" data-k="hk"`,x.hk)}</label>
+<label class="f">Hata tipi<select data-m="${i}" data-k="tip"><option value="">Yok</option>${secenek(TIPS,x.tip)}</select></label>
+<label class="f">Çalışma<select data-m="${i}" data-k="calisma">${secenek(CAL,x.calisma||CAL[0])}</select></label></div>
+<p style="margin:0 0 6px"><b>Çözülen testler</b> <span class="note">Fetihte bir kare = bir test</span></p>
+${(x.testler||[]).map((t,j)=>`<div class="yt"><input type="date" data-yt="${i}|${j}|date" value="${esc(t.date||"")}" aria-label="Test tarihi">${[["d","Doğru"],["y","Yanlış"],["b","Boş"]].map(([k,l])=>`<input type="number" min="0" data-yt="${i}|${j}|${k}" value="${esc(t[k]??"")}" placeholder="${l[0]}" aria-label="${l}">`).join("")}<button type="button" class="sil" data-yts="${i}|${j}" aria-label="Testi sil">×</button></div>`).join("")}
+<button type="button" class="btn ghost sm" data-yte="${i}">+ Test ekle</button>
+<div class="ykb"><button type="button" class="btn ghost sm" data-yy="${i}|-1" ${i?"":"disabled"}>Yukarı</button><button type="button" class="btn ghost sm" data-yy="${i}|1" ${i<ED.mistakes.length-1?"":"disabled"}>Aşağı</button>${x.defter?`<button type="button" class="btn ghost sm" data-ydf="${i}">Defterden Fetihe geri al</button>`:""}<span style="flex:1"></span><button type="button" class="btn danger sm" data-mdel="${i}">Sil</button></div></details>`}
+function ykTik(t){const M=ED.mistakes,d=t.dataset;const ciz=()=>{readEd();drawEd()};
+  if(d.yfs!=null){delete M[+d.yfs].img;ciz();return true}
+  if(d.yte!=null){const m=M[+d.yte];(m.testler=m.testler||[]).push({date:todayS(),d:null,y:null,b:null});ciz();return true}
+  if(d.yts!=null){const[i,j]=d.yts.split("|");M[+i].testler.splice(+j,1);ciz();return true}
+  if(d.ydf!=null){delete M[+d.ydf].defter;ciz();return true}
+  if(d.yy!=null){const[i,y]=d.yy.split("|").map(Number);const[m]=M.splice(i,1);M.splice(i+y,0,m);ciz();$("dbody").querySelector(`[data-yi="${i+y}"]`)?.scrollIntoView({block:"nearest"});return true}
+  return false}
+$("dlg").addEventListener("toggle",ev=>{const k=ev.target.dataset?.yi;if(k==null||!ED)return;const m=ED.mistakes[+k];if(m)m._ac=ev.target.open?1:0;const im=ev.target.querySelector("img[data-ysrc]");if(ev.target.open&&im){const y=document.createElement("img");y.alt=im.alt;y.src="/_blob/"+im.dataset.ysrc;im.replaceWith(y)}},true);
+$("dlg").addEventListener("input",ev=>{const v=ev.target.dataset.yt;if(!v||!ED)return;const[i,j,k]=v.split("|");ED.mistakes[+i].testler[+j][k]=k==="date"?ev.target.value:ev.target.value===""?null:+ev.target.value});
+$("dlg").addEventListener("change",async ev=>{const t=ev.target;if(!ED||t.type!=="file"||!t.files.length)return;const ed=ED,F=[...t.files],k=t.dataset.yf;if(k==null&&t.id!=="yToplu")return;
+  let n=0;for(const f of F){toast(F.length>1?`${++n}/${F.length} yükleniyor…`:"Yükleniyor…");
+    try{const id=await fotoYukle(f);if(ED!==ed)return;if(k!=null){const m=ed.mistakes[+k];if(m){m.img=id;delete m.cozum;delete m.cozumAt;delete m.czid}}else{const s=ed.mistakes.at(-1);ed.mistakes.push({ders:s?.ders||ed.scores[0]?.ders||"",grup:"",konu:"",soruNo:"",tip:"",durum:"Yanlış",adet:1,calisma:CAL[0],img:id,_ac:1})}}
+    catch(e){toast("Yüklenemedi: "+(e?.message||""));if(ED!==ed)return}}
+  readEd();drawEd();toast(F.length>1?F.length+" fotoğraf eklendi":"Fotoğraf eklendi")});
+function yanlisAc(eid,i){if(!S.exams.some(e=>e.id===eid))return;openExam(eid);const m=ED.mistakes[+i];if(!m)return;m._ac=1;drawEd();requestAnimationFrame(()=>$("dbody").querySelector(`[data-yi="${+i}"]`)?.scrollIntoView({block:"start"}))}
+
+/* --- defter --- */
+function dfEkHTML(q,var_){return `<div class="yf ykb"><label class="btn ghost sm">${q.img?"Fotoğrafı değiştir":"Fotoğraf ekle"}<input type="file" accept="image/*" data-dff hidden></label>${q.img?`<button type="button" class="btn ghost sm" data-dffs>Fotoğrafı kaldır</button>`:""}<span class="note" data-dfst></span></div>${var_?`<div class="fg"><label class="f">Sıradaki tekrar<input type="date" data-dfx="next" value="${esc(q.next||"")}"></label><label class="f">Doğru tekrar sayısı<select data-dfx="box">${[0,1,2,3,4].map(n=>`<option ${n===(q.box||0)?"selected":""}>${n}</option>`).join("")}</select></label></div><label class="onay"><input type="checkbox" data-dfx="done" ${q.done?"checked":""}> Öğrenildi, tekrar sorma</label>`:""}`}
+function dfEkOku(el,q,var_){if(el.dataset.img!=null){const y=el.dataset.img;if(y!==(q.img||"")){q.img=y;if(var_){delete var_.cozum;delete var_.cozumAt}delete q.cozum;delete q.cozumAt}}
+  if(!var_)return;const v=k=>el.querySelector(`[data-dfx="${k}"]`);q.done=v("done").checked;q.box=+v("box").value;q.next=q.done?null:v("next").value||addDays(todayS(),1)}
+$("dlg").addEventListener("change",async ev=>{const t=ev.target;if(t.dataset.dff==null||!t.files?.length)return;const el=t.closest(".dfe"),st=el.querySelector("[data-dfst]");st.textContent="Yükleniyor…";
+  try{const id=await fotoYukle(t.files[0]);el.dataset.img=id;el.querySelector(":scope>img")?.remove();const im=document.createElement("img");im.alt="Soru görseli";im.src="/_blob/"+id;el.prepend(im);st.textContent="Kaydet'e basınca değişir"}catch(e){st.textContent="Yüklenemedi: "+(e?.message||"")}});
+$("dlg").addEventListener("click",ev=>{const t=ev.target.closest("[data-dffs]");if(!t)return;const el=t.closest(".dfe");el.dataset.img="";el.querySelector(":scope>img")?.remove();el.querySelector("[data-dfst]").textContent="Kaydet'e basınca kalkar"});
+// Defterden silinen soru denemedeyse Fetihte yeniden görünür
+async function dfSil(id){await solo.grup("Defterden silme",async()=>{for(const e of S.exams)if(e.mistakes.some(m=>m.defter===id)){const c=structuredClone(e);c.mistakes.forEach(m=>{if(m.defter===id)delete m.defter});await yaz("exams/"+e.id,c)}await S.db.doc("defter/"+id).delete()})}
+
+/* --- ajanda günü: okunan değerleri elle düzeltme --- */
+const AJE=[["min","Toplam süre (dk)"],["soruTop","Toplam soru"],["videoTop","Konu / video (dk)"]];
+function ajElleHTML(d){let e=d?.elle;
+  if(d&&!e){const o=parseAgenda(`${fmtHead(d.date)}\n${(d.lines||[]).join("\n")}`,+d.date.slice(0,4))[0]||{};e={};AJE.forEach(([k])=>{if(d[k]!=null&&d[k]!==(o[k]??null))e[k]=d[k]});if((d.note||"")!==(o.note||""))e.note=d.note||"";if(!!d.off!==!!o.off)e.off=!!d.off}
+  e=e||{};return `<details class="ek" ${Object.keys(e).length?"open":""}><summary>Elle düzelt</summary><p class="note">Boş bıraktığın alan yukarıdaki satırlardan hesaplanır.</p><div class="fg">${AJE.map(([k,l])=>`<label class="f">${l}<input type="number" min="0" id="aje-${k}" value="${esc(e[k]??"")}"></label>`).join("")}
+<label class="f">Enerji<select id="aje-en"><option value="">Girilmedi</option>${[1,2,3,4,5].map(n=>`<option value="${n}" ${d?.enerji===n?"selected":""}>${n} · ${ENL[n]}</option>`).join("")}</select></label>
+<label class="f">Çalışılmayan gün<select id="aje-off"><option value="">Satırlardan</option><option value="1" ${e.off===true?"selected":""}>Evet</option><option value="0" ${e.off===false?"selected":""}>Hayır</option></select></label>
+<label class="f">Gün notu<input id="aje-note" value="${esc(e.note||"")}"></label></div></details>`}
+function ajElleUygula(x,e){for(const k in e)x[k]=e[k];x.elle=e}
+function ajElleOku(x){const e={};AJE.forEach(([k])=>{const v=$("aje-"+k).value;if(v!=="")e[k]=+v});const n=$("aje-note").value.trim(),o=$("aje-off").value;if(n)e.note=n;if(o)e.off=o==="1";if(Object.keys(e).length)ajElleUygula(x,e);const en=+$("aje-en").value;if(en)x.enerji=en;else delete x.enerji}
+
+/* --- konu: ad, durum, not, gizleme, birleştirme --- */
+function konuAc(key){
+  const[sc,ders,grup]=key?key.split("|"):[S.kScope,"",""];const t=key?tget(sc,ders,grup)||{}:{};
+  const ilgili=(d,g)=>S.exams.filter(e=>(e.kind==="AYT")===(sc==="AYT")&&e.mistakes.some(m=>m.ders===d&&m.grup===g));
+  const L=key?ilgili(ders,grup):[],n=L.reduce((a,e)=>a+e.mistakes.filter(m=>m.ders===ders&&m.grup===grup).length,0);
+  const temiz=()=>{const T={...(S.cfg.topics||{})};delete T[key];return{topics:T,gizli:(S.cfg.gizli||[]).filter(x=>x!==key)}};
+  pencere(key?grup:"Yeni konu",`<datalist id="kdG">${groupsFor(ders).map(g=>`<option value="${esc(g)}">`).join("")}</datalist><div class="fg">
+<label class="f">Ders<select id="kdD">${key?"":'<option value="">Seç</option>'}${secenek(dersler(ders),ders)}</select></label><label class="f">Konu adı<input id="kdA" list="kdG" value="${esc(grup)}"></label>
+<label class="f">Durum<select id="kdS"><option value="">Durum yok</option>${secenek(ST,t.s)}</select></label></div><label class="f">Not<input id="kdN" value="${esc(t.n||"")}"></label>
+<label class="onay"><input type="checkbox" id="kdH" ${(S.cfg.gizli||[]).includes(key)?"checked":""}> Fetihte ve panoda gösterme</label>
+${key?`<p class="note">${n?`${n} yanlış bu konuda. Adı değişince hepsi taşınır. Var olan bir konunun adını yazarsan ikisi birleşir.`:"Bu konuda kayıtlı yanlış yok."}</p>`:""}`,
+  {kaydet:()=>{const d=$("kdD").value,g=$("kdA").value.trim().replace(/\|/g,"/");if(!d||!g){toast("Ders ve konu adı gerekli");return false}
+    const y=tk(sc,d,g),c=temiz(),eski=y!==key?(S.cfg.topics||{})[y]:null;const s=$("kdS").value||eski?.s,no=$("kdN").value.trim()||eski?.n;if(s||no)c.topics[y]={...(s?{s}:{}),...(no?{n:no}:{}),u:todayS()};else if(!key)c.topics[y]={s:"Bilmiyorum",u:todayS()};
+    c.gizli=c.gizli.filter(x=>x!==y);if($("kdH").checked)c.gizli.push(y);
+    return islem("Konu düzenleme",async()=>{if(key&&y!==key){for(const e of L){const k=structuredClone(e);k.mistakes.forEach(m=>{if(m.ders===ders&&m.grup===grup){m.ders=d;m.grup=g}});await yaz("exams/"+e.id,k)}
+        for(const q of S.defter.filter(q=>q.ders===ders&&q.grup===grup&&(q.sinav==="AYT")===(sc==="AYT")))await yaz("defter/"+q.id,{...structuredClone(q),ders:d,grup:g})}await cfgYaz(c)},"Kaydedildi")},
+   sil:key&&!n?()=>islem("Konu silme",()=>cfgYaz(temiz()),"Silindi"):null});
+}
+
+/* --- plan --- */
+const ONERI=[["Geometri",""],["Defter tekrarı",""],["AYT Matematik",""],["Problem",""],["TYT Fizik",""],["AYT Fizik",""],["AYT Kimya",""],["Coğrafya",""],["AYT Biyoloji",""],["TYT Matematik",""],["Fetih testi",""],["Türkçe / Paragraf",""]];
+const oneriL=()=>S.cfg.oneri?S.cfg.oneri.map(o=>[o.d,o.w||""]):ONERI;
+const pDers=(...ek)=>[...new Set([...(S.cfg.planDers||PDERS),...ek].filter(Boolean))];
+function planEdit(ds){
+  const kayit=S.plans.find(p=>p.date===ds),p=structuredClone(planOf(ds)||{date:ds,blocks:[],ifthen:""});let B=p.blocks||[];
+  const satir=(b,i)=>`<div class="sr"><div class="al"><select data-pb="${i}|ders" aria-label="Ders">${secenek(pDers(b.ders),b.ders)}</select><input data-pb="${i}|is" value="${esc(b.is||"")}" placeholder="Ne? ör. s. 40–60" aria-label="Yapılacak iş"><label class="onay"><input type="checkbox" data-pb="${i}|done" ${b.done?"checked":""}> Bitti</label></div><div class="dg"><button type="button" class="sil" data-pv="${i}|-1" ${i?"":"disabled"} aria-label="Yukarı al">↑</button><button type="button" class="sil" data-pv="${i}|1" ${i<B.length-1?"":"disabled"} aria-label="Aşağı al">↓</button><button type="button" class="sil" data-pv="${i}|0" aria-label="Dersi çıkar">×</button></div></div>`;
+  const ciz=()=>{$("plRows").innerHTML=B.map(satir).join("")||'<p class="empty">Henüz ders yok.</p>'};
+  pencere("Plan",`<label class="f">Gün<input type="date" id="plG" value="${esc(ds)}"></label><div id="plRows"></div><button type="button" class="btn ghost sm" id="plAdd" style="margin-top:10px">+ Ders</button>
+<label class="f" style="margin-top:14px">Eğer–o zaman<input id="plIf" value="${esc(p.ifthen||"")}" placeholder="ör. Kahvaltıdan sonra önce geometri kitabını açarım"></label>${kayit?"":p.auto?'<p class="note">Bu günün planı yok. Son planın kopyası gösteriliyor.</p>':""}`,
+  {kaydet:()=>{const y=$("plG").value;if(!y){toast("Gün seç");return false}if(y!==ds&&S.plans.some(x=>x.date===y)&&!planEdit.emin){planEdit.emin=1;toast("O günün planı var. Üzerine yazmak için yine Kaydet'e bas");return false}planEdit.emin=0;const{auto,...k}=p;
+    return islem("Plan",()=>S.db.doc("plan/"+y).set({...k,date:y,blocks:B.map(b=>({...b,id:b.id||uid(),is:(b.is||"").trim(),done:!!b.done})),ifthen:$("plIf").value.trim(),updatedAt:simdi()}),"Plan kaydedildi")},
+   sil:kayit?()=>islem("Plan silme",()=>S.db.doc("plan/"+ds).delete(),"Plan silindi"):null});
+  planEdit.emin=0;ciz();
+  $("plAdd").onclick=()=>{B.push({id:uid(),ders:pDers().find(d=>!B.some(b=>b.ders===d))||pDers()[0],is:"",done:false});ciz()};
+  $("plRows").oninput=ev=>{const v=ev.target.dataset.pb;if(!v)return;const[i,k]=v.split("|");B[+i][k]=k==="done"?ev.target.checked:ev.target.value};
+  $("plRows").onclick=ev=>{const v=ev.target.closest("[data-pv]")?.dataset.pv;if(!v)return;const[i,y]=v.split("|").map(Number);const[b]=B.splice(i,1);if(y)B.splice(i+y,0,b);ciz()};
+}
+
+/* --- YÖNETİM --- */
+const YON={denemeler:["Denemeler","Netler, yanlışlar, fotoğraflar"],ajanda:["Ajanda günleri","Satırlar, süre, enerji"],planlar:["Planlar","Her günün dersleri"],defter:["Defter soruları","Tekrar tarihi, fotoğraf, not"],tipler:["Soru tipleri","Neden, ipucu, örnek sorular"],
+seriler:["Branş serileri","Ekle, sırala, sil"],hatirlatma:["Hatırlatmalar","Ekle, düzenle, takvime aktar"],bekleyen:["Eklenecek denemeler","Çözdüğün, henüz girmediğin"],liste:["Çalışma listesi","Plandaki dersler ve öneriler"],fetih:["Fetih ayarı","Başlangıç tarihi, gizli konular"],
+gecmis:["Son işlemler","Geri al"],yedek:["Yedek","İndir, geri yükle"],ham:["Ham kayıtlar","Verinin kendisini düzenle"],hesap:["Hesap ve bağlantı","Şifre, çıkış, veritabanı"]};
+const satirL=(L,bos)=>L.length?`<div class="yl">${L.join("")}</div>`:`<p class="empty">${bos}</p>`;
+const satirB=(attr,b,s)=>`<button type="button" ${attr}><div><b>${b}</b><span>${s}</span></div></button>`;
+const YCOL={exams:"Denemeler",log:"Ajanda",plan:"Planlar",defter:"Defter",tipler:"Soru tipleri",meta:"Ayarlar"};
+const ad=(c,id,v)=>c==="exams"?(v?label({...v,id}):id):c==="log"?"Ajanda "+fd(id):c==="plan"?"Plan "+fd(id):c==="defter"?"Defter: "+(v?.konu||"soru"):c==="tipler"?"Soru tipi: "+(v?.tip||""):id==="config"?"Ayarlar":c+"/"+id;
+function vYonet(m){
+  const y=YON[S.yon]?S.yon:"";const ara=S.yAra||"";const uy=t=>!ara||t.toLocaleLowerCase("tr").includes(ara.toLocaleLowerCase("tr"));
+  if(!y){const g=(b,L)=>`<h2>${b}</h2><div class="yl">${L.map(k=>`<a class="ylb" href="#yonet/${k}"><div><b>${YON[k][0]}</b><span>${YON[k][1]}</span></div></a>`).join("")}</div>`;
+    m.innerHTML=`<h1>Yönetim</h1><p class="sub">Buradaki her şeyi elle ekleyebilir, değiştirebilir, silebilirsin.</p>${g("Kayıtlar",["denemeler","ajanda","planlar","defter","tipler"])}${g("Ayarlar",["hatirlatma","bekleyen","liste","seriler","fetih"])}${g("Güvenlik",["gecmis","yedek","ham","hesap"])}`;return}
+  let h="",bas="";const arama=`<input type="search" id="yAra" value="${esc(ara)}" placeholder="Ara" aria-label="Ara">`;
+  if(y==="denemeler"){bas=`<button class="btn pri" id="yYeni">+ Deneme ekle</button>${arama}`;h=satirL([...S.exams].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).filter(e=>uy(label(e)+" "+(e.publisher||""))).map(e=>satirB(`data-open="${esc(e.id)}"`,esc(label(e)),`${f2(exNet(e))} net · ${e.mistakes.length} yanlış kaydı`)),"Deneme yok.")}
+  if(y==="ajanda"){bas=`<button class="btn pri" id="yYeni">+ Gün ekle</button><button class="btn ghost" id="yToplu2">Metin yapıştır</button>${arama}`;h=satirL([...S.log].sort((a,b)=>b.date.localeCompare(a.date)).filter(d=>uy(fd(d.date)+" "+(d.lines||[]).join(" "))).map(d=>satirB(`data-yaj="${esc(d.date)}"`,`${fd(d.date)} ${dayName(d.date)}`,`${daySoru(d)} soru · ${hm(d.min)}${d.enerji?" · enerji "+d.enerji:""}`)),"Gün yok.")}
+  if(y==="planlar"){bas=`<button class="btn pri" id="yYeni">+ Plan ekle</button>`;h=satirL([...S.plans].sort((a,b)=>b.date.localeCompare(a.date)).map(p=>satirB(`data-ypl="${esc(p.date)}"`,`${fd(p.date)} ${dayName(p.date)}`,`${(p.blocks||[]).length} ders, ${(p.blocks||[]).filter(b=>b.done).length} bitti`)),"Kayıtlı plan yok.")}
+  if(y==="defter"){bas=`<button class="btn pri" id="yYeni">+ Soru ekle</button>${arama}`;h=satirL([...S.defter].sort((a,b)=>(b.created||"").localeCompare(a.created||"")).filter(q=>uy([q.konu,q.ders,q.kaynak,q.not].join(" "))).map(q=>satirB(`data-ydq="${esc(q.id)}"`,esc(q.konu||"Konu yok"),esc([q.ders,q.done?"öğrenildi":q.next?"tekrar "+fd(q.next):"",q.kaynak].filter(Boolean).join(" · ")))),"Defterde soru yok.")}
+  if(y==="tipler"){bas=`<button class="btn pri" id="yYeni">+ Soru tipi ekle</button>${arama}`;h=satirL([...S.tipler].filter(t=>uy(t.tip+" "+t.ders)).map(t=>satirB(`data-ytp="${esc(t.id)}"`,esc(t.tip),esc([t.sinav,t.ders].join(" ")+` · ${(t.ornekler||[]).length} soru`+(t.durum==="tamam"?" · artık yapıyorum":"")))),"Soru tipi yok.")}
+  if(y==="seriler"){const L=S.cfg.series||[];bas=`<button class="btn pri" id="yYeni">+ Seri ekle</button>`;h=L.length?`<div class="card">${L.map((s,i)=>`<div class="sr"><div><b>${esc(s.label)}</b><div class="note">${esc(s.publisher||"")} · ${brOf(s.id).length} deneme · ${s.soru} soru</div></div><div class="dg"><button class="sil" data-ysr="${i}|-1" ${i?"":"disabled"} aria-label="Yukarı al">↑</button><button class="sil" data-ysr="${i}|1" ${i<L.length-1?"":"disabled"} aria-label="Aşağı al">↓</button><button class="btn sm ghost" data-yse="${esc(s.id)}">Düzenle</button></div></div>`).join("")}</div>`:'<p class="empty">Seri yok.</p>'}
+  if(y==="hatirlatma"){const L=(S.cfg.reminders||[]).map((r,i)=>({r,i})).sort((a,b)=>(a.r.done?1:0)-(b.r.done?1:0)||(a.r.at||"").localeCompare(b.r.at||""));bas=`<button class="btn pri" id="yYeni">+ Hatırlatma ekle</button>`;
+    h=`<p class="note">Bugün ekranında görünür. Uygulama bildirim göndermez. Telefonun uyarsın istersen hatırlatmayı açıp takvime ekle.</p>`+satirL(L.map(({r,i})=>satirB(`data-yh="${i}"`,esc(r.text),`${r.at?fd(new Date(r.at).toLocaleDateString("sv"))+" "+new Date(r.at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):"Zaman yok"}${r.done?" · tamamlandı":""}`)),"Hatırlatma yok.")}
+  if(y==="bekleyen")h=pendCard().replace(/^<h2>.*?<\/h2>/,"");
+  if(y==="liste"){const O=new Map(oneriL().map(([d,w])=>[d,w])),L=[...O.keys(),...pDers().filter(d=>!O.has(d))];S.yListe=S.yListe||L.map(d=>({d,w:O.get(d)||"",o:O.has(d)}));
+    h=`<p class="note">Plan yaparken bu dersler çıkar. İşaretli olanlar, plan yokken "Ne çalışayım?" sorusunda bu sırayla önerilir.</p><div class="card" id="yListe">${S.yListe.map((x,i)=>`<div class="sr"><div class="al"><input data-yl="${i}|d" value="${esc(x.d)}" placeholder="Ders" aria-label="Ders"><input data-yl="${i}|w" value="${esc(x.w)}" placeholder="Not: ör. optikten devam" aria-label="Not"><label class="onay"><input type="checkbox" data-yl="${i}|o" ${x.o?"checked":""}> Öner</label></div><div class="dg"><button class="sil" data-ylv="${i}|-1" ${i?"":"disabled"} aria-label="Yukarı al">↑</button><button class="sil" data-ylv="${i}|1" ${i<S.yListe.length-1?"":"disabled"} aria-label="Aşağı al">↓</button><button class="sil" data-ylv="${i}|0" aria-label="Sil">×</button></div></div>`).join("")}<div class="ykb"><button class="btn ghost" id="ylEkle">+ Ders</button><button class="btn pri" id="ylKaydet">Kaydet</button></div></div>`}
+  if(y==="fetih"){const G=S.cfg.gizli||[];h=`<div class="card"><label class="f">Fetih hangi tarihten sonraki denemeleri saysın?<input type="date" id="yFs" value="${esc(S.cfg.fetihStart||"")}"></label><p class="note">Boş bırakırsan tarihi olan bütün denemeler girer.</p></div><h2>Gizli konular</h2><p class="note">Fetihte ve panoda görünmezler. Kayıtları durur. Gizlemek için Konular > Konu durumu'nda konuyu aç.</p>${G.length?`<div class="card">${G.map((k,i)=>`<div class="sr"><div>${esc(k.split("|").join(" · "))}</div><button class="btn sm ghost" data-ygz="${i}">Göster</button></div>`).join("")}</div>`:'<p class="empty">Gizli konu yok.</p>'}`}
+  if(y==="gecmis"){const L=solo.gecmis();h=`<p class="note">Bu cihazda yaptığın son işlemler. Fotoğraf dosyaları burada tutulmaz.</p>${L.length?`<div class="card">${L.map((g,i)=>{const k=g.L[0],v=k.yeni??k.eski,ne=g.L.every(x=>x.yeni==null)?"silindi":g.L.every(x=>x.eski==null)?"eklendi":"değişti";return `<div class="sr"><div><b>${esc(ad(k.c,k.id,v))}${g.L.length>1?` ve ${g.L.length-1} kayıt daha`:""}</b><div class="note">${ne} · ${new Date(g.t).toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</div></div><button class="btn sm ghost" data-ygr="${i}">Geri al</button></div>`}).join("")}</div>`:'<p class="empty">Henüz işlem yok.</p>'}`}
+  if(y==="yedek"){h=`<div class="card"><h3>Yedek al</h3><p>Bütün kayıtlar tek dosyada iner. Dosyayı iCloud Drive gibi güvenli bir yere koy.</p><label class="onay"><input type="checkbox" id="yBf" checked> Fotoğraflar da olsun</label><div class="ykb"><button class="btn pri" id="yBal">Yedeği hazırla</button></div><p class="note" id="yBs">${S.cfg.sonYedek?"Son yedek: "+fd(S.cfg.sonYedek):""}</p></div>
+<div class="card" style="margin-top:16px"><h3>Yedekten geri yükle</h3><p>Dosyayı seç. Yazmadan önce içinde ne olduğunu görürsün.</p><label class="btn ghost">Dosya seç<input type="file" id="yGf" accept=".json,application/json" hidden></label></div>`}
+  if(y==="ham"){const c=S.yCol||"exams";const L=solo.kayitlar().filter(k=>k.coll===c).sort((a,b)=>b.id.localeCompare(a.id)).filter(k=>uy(k.id+" "+ad(c,k.id,k.data)));bas=`<button class="btn pri" id="yYeni">+ Kayıt ekle</button>${arama}`;
+    h=`<p class="note">Verinin veritabanındaki hali. Diğer ekranlarda bulamadığın bir alanı buradan değiştir.</p><div class="chips">${Object.entries(YCOL).map(([k,l])=>`<button class="chip" data-yc="${k}" aria-pressed="${k===c}">${l}</button>`).join("")}</div>`+satirL(L.map(k=>satirB(`data-yham="${esc(k.coll+"/"+k.id)}"`,esc(ad(c,k.id,k.data)),esc(k.id))),"Kayıt yok.")}
+  if(y==="hesap"){h=`<div class="card"><h3>Hesap</h3><p id="yEp">${solo.ornek?"Örnek veriyle bakıyorsun. Hiçbir şey kaydedilmez.":""}</p><div class="ykb">${solo.ornek?"":`<button class="btn ghost" id="ySif">Şifre değiştir</button>`}<button class="btn ghost" id="yCik">${solo.ornek?"Örnek veriden çık":"Çıkış yap"}</button></div></div>${solo.ornek?"":`<div class="card" style="margin-top:16px"><h3>Veritabanı</h3><p style="overflow-wrap:anywhere">${esc(solo.bag?.url||"")}</p>${solo.bag?.sabit?'<p class="note">Adres ayar.js dosyasında yazılı. Oradan değişir.</p>':`<p class="note">Bağlantıyı değiştirmek veriyi silmez, bu cihaz başka bir veritabanına bakar.</p><div class="ykb"><button class="btn ghost" id="yBag">Bağlantıyı değiştir</button></div>`}</div>`}`;
+    if(!solo.ornek)solo.eposta().then(e=>{const p=$("yEp");if(p)p.textContent=e}).catch(()=>{})}
+  m.innerHTML=`<a class="ygeri" href="#yonet">‹ Yönetim</a><h1>${YON[y][0]}</h1>${bas?`<div class="ybas" style="margin-top:14px">${bas}</div>`:""}${h}`;
+}
+function hatirAc(i){const L=S.cfg.reminders||[],r=i==null?{id:uid(),text:"",at:"",done:false}:L[i];const yerel=r.at?new Date(new Date(r.at)-new Date(r.at).getTimezoneOffset()*6e4).toISOString().slice(0,16):todayS()+"T20:00";
+  pencere(i==null?"Yeni hatırlatma":"Hatırlatma",`<label class="f">Ne hatırlatılsın?<input id="hT" value="${esc(r.text)}"></label><label class="f" style="margin-top:12px">Zaman<input type="datetime-local" id="hZ" value="${yerel}"></label><label class="onay"><input type="checkbox" id="hD" ${r.done?"checked":""}> Tamamlandı</label><button type="button" class="btn ghost sm" id="hTk">Takvime ekle</button>`,
+  {kaydet:()=>{const t=$("hT").value.trim(),z=$("hZ").value;if(!t||!z){toast("Metin ve zaman gerekli");return false}const y={...r,text:t,at:new Date(z).toISOString(),done:$("hD").checked};return islem("Hatırlatma",()=>cfgYaz({reminders:i==null?[...L,y]:L.map((x,j)=>j===i?y:x)}),"Kaydedildi")},
+   sil:i==null?null:()=>islem("Hatırlatma silme",()=>cfgYaz({reminders:L.filter((_,j)=>j!==i)}),"Silindi")});
+  $("hTk").onclick=()=>{const t=$("hT").value.trim(),z=$("hZ").value;if(!t||!z){toast("Önce metin ve zaman yaz");return}const f=d=>d.toISOString().replace(/[-:]|\.\d+/g,""),b=new Date(z);const k=t.replace(/[\\;,]/g,x=>"\\"+x).replace(/\n/g,"\\n");
+    dosyaVer(new File([["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//CORPUS Solo//TR","BEGIN:VEVENT","UID:"+r.id+"@corpus-solo","DTSTAMP:"+f(new Date()),"DTSTART:"+f(b),"DTEND:"+f(new Date(+b+15*6e4)),"SUMMARY:"+k,"BEGIN:VALARM","ACTION:DISPLAY","TRIGGER:PT0M","DESCRIPTION:"+k,"END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")],"hatirlatma.ics",{type:"text/calendar"}))}}
+async function dosyaVer(f){if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==="AbortError")return false}}const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return true}
+
+/* --- yedek --- */
+async function yedekHazirla(){const b=$("yBal"),st=t=>{const s=$("yBs");if(s)s.textContent=t};b.disabled=true;const foto=$("yBf").checked;
+  try{st("Kayıtlar okunuyor…");await solo.yenile();const docs=solo.kayitlar(),blobs=[];
+    if(foto){const A=await claude.use("assets"),ids=await solo.blobIdler();for(let i=0;i<ids.length;i+=10){st(`Fotoğraflar: ${Math.min(i+10,ids.length)}/${ids.length}`);blobs.push(...await A.many(ids.slice(i,i+10)))}if(blobs.length!==ids.length)throw new Error("bazı fotoğraflar okunamadı")}
+    const par=[`{"tur":"corpus-yedek","surum":1,"tarih":${JSON.stringify(simdi())},"docs":${JSON.stringify(docs)},"blobs":[`];blobs.forEach((x,i)=>par.push((i?",":"")+JSON.stringify(x)));par.push("]}");
+    S.yDosya=new File(par,`corpus-yedek-${todayS()}.json`,{type:"application/json"});const n=$("yBal");if(!n)return;n.disabled=false;n.textContent=`Dosyayı kaydet (${(S.yDosya.size/1048576).toFixed(1)} MB)`;st(`${docs.length} kayıt${foto?`, ${blobs.length} fotoğraf`:""} hazır.`)}
+  catch(e){if($("yBal"))$("yBal").disabled=false;st("Yedek alınamadı: "+(e?.message||""))}}
+const kontrol=(c,id,d)=>{if(!d||typeof d!=="object"||Array.isArray(d))return"Kayıt { } içinde olmalı";if(!YCOL[c])return"Bilinmeyen koleksiyon: "+c;
+  if(c==="exams"&&(!["TYT","AYT","BRANS"].includes(d.kind)||!Array.isArray(d.scores)||!Array.isArray(d.mistakes)))return"Denemede kind (TYT, AYT, BRANS), scores ve mistakes olmalı";
+  if((c==="log"||c==="plan")&&!/^\d{4}-\d\d-\d\d$/.test(id))return"Kimlik 2027-01-31 gibi bir tarih olmalı";if(c==="log"&&!Array.isArray(d.items))return"Ajanda gününde items listesi olmalı";if(c==="plan"&&!Array.isArray(d.blocks))return"Planda blocks listesi olmalı";if(id==="config"&&d.series&&!Array.isArray(d.series))return"series bir liste olmalı";return""};
+async function yedekOku(f){let j;try{j=JSON.parse(await f.text())}catch(e){toast("Dosya okunamadı");return}
+  if(j?.tur!=="corpus-yedek"||!Array.isArray(j.docs)){toast("Bu bir CORPUS yedeği değil");return}
+  const iyi=j.docs.filter(d=>d?.coll&&d.id&&!kontrol(d.coll,d.id,d.data)),B=(j.blobs||[]).filter(b=>b?.id&&b.b64),var_=new Map(solo.kayitlar().map(k=>[k.coll+"/"+k.id,k])),yeni=iyi.filter(d=>!var_.has(d.coll+"/"+d.id)).length,say=c=>iyi.filter(d=>d.coll===c).length;
+  pencere("Yedekten geri yükle",`<p>${fd((j.tarih||"").slice(0,10))} tarihli yedek: ${say("exams")} deneme, ${say("log")} ajanda günü, ${say("plan")} plan, ${say("defter")} defter sorusu, ${say("tipler")} soru tipi, ${B.length} fotoğraf.</p>${iyi.length<j.docs.length?`<p class="warn">${j.docs.length-iyi.length} bozuk kayıt atlanacak.</p>`:""}
+<label class="onay"><input type="radio" name="yM" value="ek" checked> Yalnız eksikleri ekle (${yeni} yeni kayıt)</label><label class="onay"><input type="radio" name="yM" value="uz"> Hepsini yedekteki haliyle yaz (${iyi.length-yeni} kaydın üzerine yazar)</label><p class="note">Yedekte olmayan kayıtların silinmez.</p><p class="note" id="yGs"></p>`,
+  {etiket:"Geri yükle",kaydet:async()=>{const uz=document.querySelector("[name=yM]:checked").value==="uz",st=t=>{$("yGs").textContent=t};
+    return islem("Yedekten geri yükleme",async()=>{const vb=new Set(await solo.blobIdler()),bb=B.filter(b=>uz||!vb.has(b.id));for(let i=0;i<bb.length;i+=5){st(`Fotoğraflar: ${i}/${bb.length}`);await solo.blobYaz(bb.slice(i,i+5).map(({id,mime,b64})=>({id,mime,b64})))}
+      const L=iyi.filter(d=>uz||!var_.has(d.coll+"/"+d.id));let n=0;for(const d of L){if(n++%10===0)st(`Kayıtlar: ${n}/${L.length}`);await S.db.doc(d.coll+"/"+d.id).set(d.data)}},"Geri yüklendi")}})}
+
+/* --- ham kayıt --- */
+function hamAc(yol){const c=yol?yol.split("/")[0]:S.yCol||"exams",id=yol?yol.slice(c.length+1):"";const v=yol?solo.kayitlar().find(k=>k.coll===c&&k.id===id)?.data:{};
+  pencere(yol?ad(c,id,v):"Yeni kayıt",`<div class="fg"><label class="f">Koleksiyon<select id="hmC" ${yol?"disabled":""}>${Object.keys(YCOL).map(k=>`<option ${k===c?"selected":""}>${k}</option>`).join("")}</select></label><label class="f">Kimlik<input id="hmI" value="${esc(id)}" ${yol?"disabled":""} autocapitalize="none" spellcheck="false"></label></div><textarea class="ham" id="hmV" rows="18" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Kayıt içeriği">${esc(JSON.stringify(v,null,2))}</textarea><p class="note" id="hmH">Alan adlarını değiştirme, uygulama onları bu adlarla arar.</p>`,
+  {kaydet:()=>{const k=$("hmC").value,i=$("hmI").value.trim();const hata=t=>{$("hmH").textContent=t;$("hmH").style.color="var(--bad)";return false};let d;
+      // iPad klavyesinin kıvrık tırnakları yalnız metin böyle okunamıyorsa düzeltilir
+      const m=$("hmV").value;try{d=JSON.parse(m)}catch(e){try{d=JSON.parse(m.replace(/[“”„]/g,'"'))}catch(_){return hata("Yazım hatası: "+e.message)}}
+      if(!i||i.includes("/"))return hata("Kimlik gerekli, içinde / olamaz");const h=kontrol(k,i,d);if(h)return hata(h);if(!yol&&solo.kayitlar().some(x=>x.coll===k&&x.id===i))return hata("Bu kimlikte kayıt var");
+      return islem("Ham kayıt",()=>S.db.doc(k+"/"+i).set(d),"Kaydedildi")},
+   sil:yol&&yol!=="meta/config"?()=>islem("Ham silme",()=>S.db.doc(yol).delete(),"Silindi"):null})}
+
+/* --- olaylar --- */
+document.addEventListener("click",async ev=>{const t=ev.target.closest("button");if(!t||t.closest("dialog"))return;const d=t.dataset;
+  if(d.yd){const k=d.yd.lastIndexOf("|");yanlisAc(d.yd.slice(0,k),d.yd.slice(k+1));return}
+  if(d.kd){konuAc(d.kd);return}if(t.id==="kdYeni"){konuAc();return}
+  if(S.view!=="yonet")return;const y=S.yon;
+  if(t.id==="yYeni"){({denemeler:()=>{openExam(null)},ajanda:()=>ajOpen(null),planlar:()=>planEdit(todayS()),defter:()=>dfEdit([{id:uid()+uid(),img:"",soruNo:"",sinav:"",ders:"",unite:"",konu:"",sinif:"",grup:"",durum:"Yanlış",kaynak:"",not:""}]),tipler:()=>tpEdit(),seriler:()=>openSeries(),hatirlatma:()=>hatirAc(),ham:()=>hamAc()})[y]?.();return}
+  if(t.id==="yToplu2"){ajOpen(null,true);return}
+  if(d.yaj)ajOpen(d.yaj);else if(d.ypl)planEdit(d.ypl);else if(d.ydq){const q=S.defter.find(x=>x.id===d.ydq);if(q)dfEdit([q],q)}else if(d.ytp){const q=S.tipler.find(x=>x.id===d.ytp);if(q)tpEdit(q)}else if(d.yse)openSeries(d.yse);
+  else if(d.yh!=null)hatirAc(+d.yh);else if(d.yham)hamAc(d.yham);else if(d.yc){S.yCol=d.yc;render()}
+  else if(d.ysr){const[i,k]=d.ysr.split("|").map(Number),L=[...S.cfg.series],[s]=L.splice(i,1);L.splice(i+k,0,s);islem("Seri sırası",()=>cfgYaz({series:L}),"Sıra değişti")}
+  else if(d.ylv){const[i,k]=d.ylv.split("|").map(Number),L=S.yListe,[s]=L.splice(i,1);if(k)L.splice(i+k,0,s);render()}
+  else if(t.id==="ylEkle"){S.yListe.push({d:"",w:"",o:false});render();[...document.querySelectorAll('[data-yl$="|d"]')].at(-1)?.focus()}
+  else if(t.id==="ylKaydet"){const L=S.yListe.map(x=>({...x,d:x.d.trim(),w:x.w.trim()})).filter(x=>x.d);if(!L.length){toast("En az bir ders gerekli");return}if(await islem("Çalışma listesi",()=>cfgYaz({planDers:[...new Set(L.map(x=>x.d))],oneri:L.filter(x=>x.o).map(({d,w})=>({d,w}))}),"Kaydedildi")){S.yListe=null;render()}}
+  else if(d.ygz!=null)islem("Konu gösterme",()=>cfgYaz({gizli:(S.cfg.gizli||[]).filter((_,i)=>i!==+d.ygz)}),"Yeniden görünür");
+  else if(d.ygr!=null){const g=solo.gecmis()[+d.ygr];if(g)geriAl(g)}
+  else if(t.id==="yBal"){if(S.yDosya){const f=S.yDosya;if(await dosyaVer(f)){S.yDosya=null;try{await cfgYaz({sonYedek:todayS()});solo.son=null}catch(e){}toast("Yedek dosyası verildi")}}else yedekHazirla()}
+  else if(t.id==="ySif")pencere("Şifre değiştir",`<label class="f">Yeni şifre<input type="password" id="sfY" autocomplete="new-password" minlength="6"></label>`,{kaydet:async()=>{const v=$("sfY").value;if(v.length<6){toast("En az 6 karakter");return false}try{await solo.sifre(v);toast("Şifre değişti")}catch(e){toast("Değişmedi: "+e.message);return false}}});
+  else if(t.id==="yCik")solo.cikis();else if(t.id==="yBag")solo.bagSil();
+});
+document.addEventListener("input",ev=>{const t=ev.target;if(t.dataset.yl&&S.yListe){const[i,k]=t.dataset.yl.split("|");S.yListe[+i][k]=k==="o"?t.checked:t.value}
+  if(t.id==="yAra"){S.yAra=t.value;const p=t.selectionStart;render();const n=$("yAra");n.focus();try{n.setSelectionRange(p,p)}catch(e){}}});
+document.addEventListener("change",ev=>{const t=ev.target;if(t.id==="yFs")islem("Fetih başlangıcı",()=>cfgYaz({fetihStart:t.value}),"Kaydedildi");if(t.id==="yGf"&&t.files.length){yedekOku(t.files[0]);t.value=""}});
+addEventListener("hashchange",()=>{S.yAra="";S.yListe=null;S.yDosya=null});

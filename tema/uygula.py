@@ -29,15 +29,15 @@ ekle(kapat, '/* TEMA BAŞ */\n'+js+'/* TEMA SON */\n'+kapat)
 cfg = 'S.cfg={series:[],topicStatus:{},...structuredClone(snap.data())};'
 ekle(cfg, cfg+'k2Goc();')
 # ilk kare: kayıtlı görünüm yoksa ya da eskiyse koyu Apple ile aç
-bas = r'<script>try\{(?:const|let) k=localStorage\.getItem\("corpus-skin"\);.*?</script>'
+bas = r'<script>try\{(?:const|let) k=localStorage\.getItem\("solo-skin"\);.*?</script>'
 assert len(re.findall(bas, s)) == 1
-s = re.sub(bas, lambda m: '<script>try{let k=localStorage.getItem("corpus-skin");if(!localStorage.getItem("corpus-tema1")){k="apple";localStorage.setItem("corpus-skin",k);localStorage.setItem("corpus-tema1","1")}if(k)document.documentElement.dataset.skin=k}catch(e){document.documentElement.dataset.skin="apple"}</script>', s)
+s = re.sub(bas, lambda m: '<script>try{let k=localStorage.getItem("solo-skin");if(!localStorage.getItem("solo-tema1")){k="apple";localStorage.setItem("solo-skin",k);localStorage.setItem("solo-tema1","1")}if(k)document.documentElement.dataset.skin=k}catch(e){document.documentElement.dataset.skin="apple"}</script>', s)
 s = s.replace('html,body{background:#050b18}', 'html,body{background:#000}').replace('<meta name="theme-color" content="#050b18">', '<meta name="theme-color" content="#000000">')
 p.write_text(s)
 for ad in ("index.html", "manifest.webmanifest"):
     q = KOK/ad; q.write_text(q.read_text().replace("#050b18", "#000000"))
 # logo: tema/logo içindekiler; ?v= eski simgenin önbellekten gelmesini önler
-LOGO = "2"
+LOGO = "s1"
 for ad in ("apple-touch-icon.png", "icon-192.png", "icon-512.png"):
     shutil.copyfile(KOK/"tema/logo"/ad, KOK/ad)
     for f in ("app.html", "index.html", "manifest.webmanifest"):

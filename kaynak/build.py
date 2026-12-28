@@ -2,11 +2,14 @@
 import json,re,pathlib,shutil
 K=pathlib.Path(__file__).resolve().parent;R=K.parent
 src=open(K/'corpus.html',encoding='utf-8').read()
+for im,ad in (('/*ELLE_CSS*/','elle.css'),('/*ELLE_JS*/','elle.js')):
+    assert src.count(im)==1,im
+    src=src.replace(im,(K/ad).read_text(encoding='utf-8'))
 head='''<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="CORPUS">
+<meta name="apple-mobile-web-app-title" content="Solo">
 <meta name="theme-color" content="#050b18">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -24,18 +27,18 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #agIn{background:#22d3ee;color:#04121c}#agUp{background:transparent;color:#9fb4d0;border:1px solid #ffffff22!important}
 </style>
 <script src="supabase.js"></script>
+<script src="ayar.js"></script>
+<script src="ornek.js"></script>
 <script src="shim.js"></script>'''
 src=src.replace('<meta name="viewport" content="width=device-width,initial-scale=1">',head,1)
 assert 'shim.js' in src
 src=re.sub(r'<meta name="claude:search"[^>]*>','',src)
 V=str(int(__import__('time').time()))
-src=src.replace('src="supabase.js"','src="supabase.js?v='+V+'"').replace('src="shim.js"','src="shim.js?v='+V+'"')
+for ad in ('supabase','ayar','ornek','shim'):src=src.replace(f'src="{ad}.js"',f'src="{ad}.js?v={V}"')
 open(R/'app.html','w',encoding='utf-8').write(src)
 head2=head.split('<style>')[0]
-open(R/'index.html','w',encoding='utf-8').write('<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>CORPUS</title>'+head2+'<style>html,body{background:#050b18}</style><script>location.replace("app.html?v="+Date.now()+location.hash)</script></head><body></body></html>')
-json.dump({"name":"CORPUS","short_name":"CORPUS","start_url":"./","scope":"./","display":"standalone","background_color":"#050b18","theme_color":"#050b18","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},open(R/'manifest.webmanifest','w',encoding='utf-8'))
+open(R/'index.html','w',encoding='utf-8').write('<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>CORPUS Solo</title>'+head2+'<style>html,body{background:#050b18}</style><script>location.replace("app.html?v="+Date.now()+location.search.replace("?","&")+location.hash)</script></head><body></body></html>')
+json.dump({"name":"CORPUS Solo","short_name":"Solo","start_url":"./","scope":"./","display":"standalone","background_color":"#050b18","theme_color":"#050b18","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},open(R/'manifest.webmanifest','w',encoding='utf-8'))
 print("ok")
 
-# yeni tasarım reddedildi (21 Ara); açık kalan sayfa eskiye yönlensin
-open(R/'yeni.html','w',encoding='utf-8').write('<!DOCTYPE html><meta charset="utf-8"><script>try{localStorage.removeItem("corpus-ui")}catch(e){}location.replace("app.html?v="+Date.now())</script>')
-shutil.copy(K/'shim.js',R/'shim.js')
+for a,b in (('shim.js','shim.js'),('ayar.js','ayar.js'),('ornek.js','ornek.js'),('kurulum.sql','kurulum.sql')):shutil.copy(K/a,R/b)

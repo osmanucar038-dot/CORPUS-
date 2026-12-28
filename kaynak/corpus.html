@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CORPUS — YKS konsolu</title>
+<title>CORPUS Solo</title>
 <meta name="claude:search" content="Kişisel YKS deneme takip konsolu. TYT genel, TYT branş ve AYT denemelerinin netleri, ders bazlı karşılaştırmaları ve yanlış/boş konu analizi tek ekranda. Deneme eklenir, düzenlenir, konuların çalışma durumu işaretlenir. Lacivert başlıklı, rozetli bir analiz paneli.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&family=VT323&family=Space+Grotesk:wght@400;600;700&family=Archivo:wght@400;600;800&family=Archivo+Black&family=Syne:wght@500;700;800&display=swap" rel="stylesheet">
@@ -401,13 +401,14 @@ details.analiz>summary::-webkit-details-marker{display:none}
 .pnl{position:absolute;z-index:5;left:12px;bottom:12px;color:#fff;border-radius:22px;padding:12px 18px;font-size:13px;line-height:20px;display:flex;gap:4px 14px;flex-wrap:wrap;max-width:calc(100% - 190px);pointer-events:none}.pnl span{white-space:nowrap}
 .pnl i{display:inline-block;width:24px;height:0;border-top:4px solid #ff4245;border-radius:2px;vertical-align:middle;margin-right:8px}.pnl i.h{height:3px;border:0;border-radius:0;background:linear-gradient(90deg,#db34f2 0 6px,transparent 6px 9px,#0091ff 9px 15px,transparent 15px 18px,#ff9230 18px)}.pnl i.k{border-top:3px dotted #c7c7cc;border-radius:0}.pnl b{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
 @media(max-width:700px){.pnl{bottom:calc(92px + env(safe-area-inset-bottom));flex-direction:column;gap:2px;padding:9px 16px;font-size:13px;line-height:18px}.pnl .rk{display:none}}
+/*ELLE_CSS*/
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<script>try{const k=localStorage.getItem("corpus-skin");if(k)document.documentElement.dataset.skin=k}catch(e){}</script>
+<script>try{const k=localStorage.getItem("solo-skin");if(k)document.documentElement.dataset.skin=k}catch(e){}</script>
 </head>
 <body>
 <header><div class="bar">
-<div class="logo"><i></i>CORPUS</div>
+<div class="logo"><i></i>CORPUS Solo</div>
 <nav id="nav">
 <a href="#panel" data-g="panel"><i class="ni">◉</i>Bugün</a><a href="#tyt" data-g="tyt"><i class="ni">▤</i>Denemeler</a><a href="#konular" data-g="konular"><i class="ni">◈</i>Konular</a><a href="#fetih" data-g="fetih"><i class="ni">⬢</i>Fetih</a><a href="#ajanda" data-g="ajanda"><i class="ni">▦</i>Ajanda</a><a href="#defter" data-g="more" class="morelink"><i class="ni">⋯</i>Daha</a>
 </nav>
@@ -444,7 +445,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const f2=n=>(Math.round(n*100)/100).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const pct=n=>"%"+(Math.round(n*1000)/10).toLocaleString("tr-TR",{minimumFractionDigits:1});
 const fd=s=>{if(!s)return"";const[y,m,d]=s.split("-");return `${+d} ${["","Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"][+m]} ${y}`};
-const toast=t=>{const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2200)};
+const toast=t=>{const e=$("toast"),g=window.solo?.son;e.textContent=t;if(g){solo.son=null;const b=document.createElement("button");b.type="button";b.textContent="Geri al";b.onclick=()=>geriAl(g);e.appendChild(b)}e.style.display="flex";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",g?7000:2600)};
 const uid=()=>Math.random().toString(36).slice(2,9);
 
 const exNet=e=>e.scores.reduce((a,s)=>a+NET(s.d,s.y),0);
@@ -508,15 +509,15 @@ function lineChart(svg,series,max){
 }
 
 /* ---------- views ---------- */
-function kodAuto(){try{if(!S.ready||S.view==="kodla")return;const L=kodList();if(!L.length)return;const seen=JSON.parse(localStorage.getItem("corpus-kodseen")||"[]");const ex=[...new Set(L.map(x=>x.e.id))].filter(id=>!seen.includes(id));if(!ex.length)return;localStorage.setItem("corpus-kodseen",JSON.stringify([...seen,...ex]));location.hash="kodla"}catch(e){}}
+function kodAuto(){try{if(!S.ready||S.view!=="panel"||$("dlg").open)return;const L=kodList();if(!L.length)return;const seen=JSON.parse(localStorage.getItem("solo-kodseen")||"[]");const ex=[...new Set(L.map(x=>x.e.id))].filter(id=>!seen.includes(id));if(!ex.length)return;localStorage.setItem("solo-kodseen",JSON.stringify([...seen,...ex]));location.hash="kodla"}catch(e){}}
 function render(){setTimeout(kodAuto,0);
   charts.splice(0).forEach(r=>r.disconnect());
-  const GRP={tyt:"tyt",brans:"tyt",ayt:"tyt",konular:"konular",harita:"konular",tipler:"konular",defter:"more"};const g=GRP[S.view]||S.view;
+  const GRP={tyt:"tyt",brans:"tyt",ayt:"tyt",konular:"konular",harita:"konular",tipler:"konular",defter:"more",yonet:"more"};const g=GRP[S.view]||S.view;
   document.querySelectorAll("#nav a").forEach(a=>{if(a.dataset.g===g)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(!S.ready)return;
   const m=$("main");m.classList.toggle("full",S.view==="fetih"||(S.view==="tipler"&&S.pn.mode==="pano"));m.classList.toggle("fmfull",S.view==="fetih"&&S.fm.mode==="map");
-  ({kodla:vKodla,panel:vPanel,tyt:vTYT,brans:vBrans,ayt:vAYT,konular:vKonu,harita:vMap,tipler:vTipler,ajanda:vAjanda,defter:vDefter,fetih:vFetih}[S.view]||vPanel)(m);
-  const SUB={tyt:[["tyt","TYT Genel"],["brans","TYT Branş"],["ayt","AYT"]],konular:[["konular","Kayıp özeti"],["harita","Konu durumu"],["tipler","Soru tipleri"]],more:[["defter","Yanlış defteri"],["ayar","Görünüm"]]}[g];
+  ({kodla:vKodla,panel:vPanel,tyt:vTYT,brans:vBrans,ayt:vAYT,konular:vKonu,harita:vMap,tipler:vTipler,yonet:vYonet,ajanda:vAjanda,defter:vDefter,fetih:vFetih}[S.view]||vPanel)(m);
+  const SUB={tyt:[["tyt","TYT Genel"],["brans","TYT Branş"],["ayt","AYT"]],konular:[["konular","Kayıp özeti"],["harita","Konu durumu"],["tipler","Soru tipleri"]],more:[["defter","Yanlış defteri"],["yonet","Yönetim"],["ayar","Görünüm"]]}[g];
   if(SUB)m.insertAdjacentHTML("afterbegin",`<div class="subnav">${SUB.map(([h,l])=>h==="ayar"?`<label class="subsel">Görünüm <span id="skinSlot"></span></label>`:`<a href="#${h}" ${h===S.view?'aria-current="page"':""}>${l}</a>`).join("")}</div>`);
   const sl=document.getElementById("skinSlot");if(sl){const k=$("skin");k.hidden=false;sl.appendChild(k)}else{const k=$("skin");if(k.parentNode!==document.querySelector("header .bar")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}
 }
@@ -582,9 +583,10 @@ function vMap(m){
   const order=Object.entries(D).sort((a,b)=>b[1].reduce((x,g)=>x+g.tot,0)-a[1].reduce((x,g)=>x+g.tot,0));
   m.innerHTML=`<h1>Konu haritası</h1><p class="sub">Her konunun bilgi durumu. Bildiğin konudaki yanlış soru pratiği eksiğidir. Bilmediğin konudaki yanlış konu eksiğidir.</p>
 <div class="chips"><button class="chip" data-scope="TYT" aria-pressed="${sc==="TYT"}">TYT</button><button class="chip" data-scope="AYT" aria-pressed="${sc==="AYT"}">AYT</button></div>
+<p><button type="button" class="btn ghost" id="kdYeni">+ Konu ekle</button></p>
 <div class="legend" style="margin-bottom:14px">${ST.map((x,i)=>`<span><i class="dot" style="background:${STC[i]}"></i>${x} <span class="note">${STD[i]}</span></span>`).join("")}</div>
 <div class="tmap">${order.map(([d,L])=>`<div class="card"><h3>${esc(d)} <span class="note">· ${L.reduce((a,g)=>a+g.tot,0)} kayıp</span></h3>
-${L.sort((a,b)=>b.tot-a.tot).map(g=>{const k=tk(sc,g.ders,g.grup),i=sidx(g.t);return `<div class="trow"><div><div class="tn">${esc(g.grup)}</div><div class="tc">${g.tot?g.tot+" soru kaçtı":"kayıp yok"}</div></div>
+${L.sort((a,b)=>b.tot-a.tot).map(g=>{const k=tk(sc,g.ders,g.grup),i=sidx(g.t);return `<div class="trow"><div><div class="tn">${esc(g.grup)}${(S.cfg.gizli||[]).includes(k)?' <span class="note">· gizli</span>':""} <button type="button" class="lnk" data-kd="${esc(k)}">Düzenle</button></div><div class="tc">${g.tot?g.tot+" soru kaçtı":"kayıp yok"}</div></div>
 <select class="stsel ${i<0?"st-x":"st-"+i}" data-tst="${esc(k)}" aria-label="Konu durumu"><option value="">Durum yok</option>${ST.map((x,j)=>`<option ${j===i?"selected":""}>${x}</option>`).join("")}</select>
 <input data-tnote="${esc(k)}" value="${esc(g.t?.n||"")}" placeholder="Not: ör. benzerliğin sonundayım"></div>`}).join("")}
 <div style="display:flex;gap:6px;margin-top:8px"><input data-tnew="${esc(d)}" placeholder="Yeni konu ekle" style="flex:1;min-height:34px;font-size:14px"><button class="btn sm ghost" data-tadd="${esc(d)}">Ekle</button></div></div>`).join("")}</div>`;
@@ -596,7 +598,7 @@ function remCard(){
   const row=(r,done)=>`<div class="mrow rem${done?" done":""}${!done&&new Date(r.at)<now?" late":""}"><div><b>${esc(r.text)}</b><div class="src">${rel(r.at)}${!done&&new Date(r.at)<now?" · zamanı geçti":""}</div></div>${done?`<button class="btn sm ghost" data-rundo="${r.i}">Geri al</button>`:`<button class="btn sm ghost" data-rdone="${r.i}">Tamamlandı</button>`}</div>`;
   return `<h2>Hatırlatmalar</h2><div class="card">${act.length?act.map(r=>row(r)).join(""):'<p class="empty" style="padding:4px 0">Bekleyen hatırlatma yok.</p>'}
 ${old.length?`<details style="margin-top:6px"><summary class="note" style="cursor:pointer">Tamamlananlar (${old.length})</summary>${old.map(r=>row(r,1)).join("")}</details>`:""}
-<p class="note" style="margin:8px 0 0">Yeni hatırlatma için bana yaz. Zamanı gelince sohbette mesaj atarım. Burada "Tamamlandı" dersen o hatırlatmayı göndermem.</p></div>`;
+<a class="btn ghost sm" href="#yonet/hatirlatma" style="margin-top:8px;text-decoration:none">Hatırlatmaları düzenle</a></div>`;
 }
 function pendCard(){
   const P=S.cfg.pending||[];
@@ -676,7 +678,7 @@ function groupList(G){
 function mrow({e,m,i}){
   const tk=tipKey(m.tip);
   return `<div class="mrow"><div>${esc(m.konu)} ${bdg(m.durum)} ${tk?bdg(m.tip,tk):""}${+m.adet>1?` <b>×${m.adet}</b>`:""}<div class="src">${esc(label(e))}${m.tip&&!tk?" · "+esc(m.tip):""}</div></div>
-<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${hkSel(`data-hk="${esc(e.id)}|${i}"`,m.hk)}<select data-cal="${esc(e.id)}|${i}" aria-label="Çalışma durumu" style="min-height:34px;font-size:14px">${CAL.map(c=>`<option ${c===(m.calisma||CAL[0])?"selected":""}>${esc(c)}</option>`).join("")}</select></span></div>`;
+<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${hkSel(`data-hk="${esc(e.id)}|${i}"`,m.hk)}<select data-cal="${esc(e.id)}|${i}" aria-label="Çalışma durumu" style="min-height:34px;font-size:14px">${CAL.map(c=>`<option ${c===(m.calisma||CAL[0])?"selected":""}>${esc(c)}</option>`).join("")}</select><button type="button" class="btn sm ghost" data-yd="${esc(e.id)}|${i}">Düzenle</button></span></div>`;
 }
 function vKonu(m){
   const all=agg(S.kScope);
@@ -687,7 +689,7 @@ function vKonu(m){
     .filter(g=>g.tot&&(!S.kDers||g.ders===S.kDers)).sort((a,b)=>b.tot-a.tot);
   const tot=G.reduce((a,g)=>a+g.tot,0);
   const byD={};G.forEach(g=>{byD[g.ders]=(byD[g.ders]||0)+g.tot});
-  m.innerHTML=`<h1>${S.kScope==="TYT"?"Tüm denemeler konu özeti":"AYT konu özeti"}</h1><p class="sub">${S.kScope==="TYT"?"5 genel TYT ve tüm branş denemeleri birleşik. ":""}${tot} eksik soru, ${G.length} konu grubu. Grubu aç, çalışma durumunu işaretle.</p>
+  m.innerHTML=`<h1>${S.kScope==="TYT"?"Tüm denemeler konu özeti":"AYT konu özeti"}</h1><p class="sub">${S.kScope==="TYT"?"Genel TYT ve branş denemeleri birleşik. ":""}${tot} eksik soru, ${G.length} konu grubu. Grubu aç, çalışma durumunu işaretle.</p>
 <div class="chips"><button class="chip" data-scope="TYT" aria-pressed="${S.kScope==="TYT"}">TYT (genel + branş)</button><button class="chip" data-scope="AYT" aria-pressed="${S.kScope==="AYT"}">AYT</button></div>
 <div class="filters">
 <label class="f">Ders<select id="kD"><option value="">Tümü</option>${ders.map(d=>`<option ${d===S.kDers?"selected":""}>${esc(d)}</option>`).join("")}</select></label>
@@ -707,10 +709,12 @@ let ED=null;
 function openExam(id,preset){
   const src=id?S.exams.find(e=>e.id===id):null;
   ED=src?structuredClone(src):Object.assign({id:"",kind:"TYT",series:"",publisher:"",name:"",date:new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),scores:TPL.TYT.map(([d,q])=>({ders:d,soru:q,d:"",y:"",b:""})),mistakes:[]},preset||{});
-  ED.isNew=!src;ED.fill=true;if(src)ED.mistakes.forEach((m,i)=>m._i=i);
+  ED.isNew=!src;ED.fill=true;if(src)ED.mistakes.forEach((m,i)=>m._i=i);$("dfoot").onclick=null;
   drawEd();$("dlg").showModal();
 }
 function setKind(k,sid){
+  if(!ED.isNew){// kayıtlı denemede sonuçlar ve yanlışlar korunur
+    ED.kind=k;if(k==="BRANS"){const s=ser(sid||ED.series||S.cfg.series[0]?.id);ED.series=s?.id||"";ED.publisher=s?.publisher||ED.publisher;ED.no=ED.no||(brOf(ED.series).at(-1)?.no||0)+1}else{ED.series="";ED.no=undefined}return}
   ED.kind=k;
   if(k==="BRANS"){const s=ser(sid||ED.series||S.cfg.series[0]?.id);ED.series=s?.id||"";ED.publisher=s?.publisher||"";const L=brOf(ED.series);const n=(L.at(-1)?.no||0)+1;ED.no=n;ED.name=n+". Deneme";ED.date=todayS();ED.scores=(s?.parts||[]).map(p=>({ders:p.ders,soru:p.soru,d:"",y:"",b:""}))}
   else{ED.series="";ED.no=undefined;ED.scores=TPL[k].map(([d,q])=>({ders:d,soru:q,d:"",y:"",b:""}))}
@@ -724,8 +728,8 @@ function drawEd(){
   $("dtitle").textContent=e.isNew?"Yeni deneme":label(e);
   $("dbody").innerHTML=`
 <div class="fg">
-<label class="f">Tür<select id="eKind" ${e.isNew?"":"disabled"}><option value="TYT" ${e.kind==="TYT"?"selected":""}>TYT genel</option><option value="BRANS" ${e.kind==="BRANS"?"selected":""}>TYT branş</option><option value="AYT" ${e.kind==="AYT"?"selected":""}>AYT</option></select></label>
-${e.kind==="BRANS"?`<label class="f">Seri<select id="eSer" ${e.isNew?"":"disabled"}>${S.cfg.series.map(x=>`<option value="${esc(x.id)}" ${x.id===e.series?"selected":""}>${esc(x.label)} (${esc(x.publisher)})</option>`).join("")}</select></label>
+<label class="f">Tür<select id="eKind"><option value="TYT" ${e.kind==="TYT"?"selected":""}>TYT genel</option><option value="BRANS" ${e.kind==="BRANS"?"selected":""}>TYT branş</option><option value="AYT" ${e.kind==="AYT"?"selected":""}>AYT</option></select></label>
+${e.kind==="BRANS"?`<label class="f">Seri<select id="eSer">${S.cfg.series.map(x=>`<option value="${esc(x.id)}" ${x.id===e.series?"selected":""}>${esc(x.label)} (${esc(x.publisher)})</option>`).join("")}</select></label>
 <label class="f">Deneme no<input id="eNo" type="number" min="1" value="${esc(e.no??"")}"></label>`:`<label class="f">Yayın<input id="ePub" value="${esc(e.publisher)}"></label><label class="f">Kısa ad<input id="eName" value="${esc(e.name)}" placeholder="ör. Orijinal"></label>`}
 <label class="f">Tarih<input id="eDate" type="date" value="${esc(e.date||"")}"></label>
 </div>
@@ -737,17 +741,10 @@ ${e.scores.map((x,i)=>`<tr><td><input data-s="${i}" data-k="ders" value="${esc(x
 </tbody></table></div>
 ${e.scores.some(x=>x.kayitNet!=null)?'<p class="note">Bu denemede Excel\'den gelen eski net değeri var. Kaydedince net D−Y×0,25 ile hesaplanır ve uyarı kalkar.</p>':""}
 <h3 style="margin-top:18px">Yanlış ve boş konular <span class="note" id="mcount">(${exMiss(e)} / Y+B ${exYB(e)})</span></h3>
-<datalist id="dlD">${allDers.map(d=>`<option value="${esc(d)}">`).join("")}</datalist>
-<div class="scroll"><table class="etab"><thead><tr><th>Ders</th><th>Ortak konu grubu</th><th>Orijinal konu</th><th>Hata tipi</th><th>Durum</th><th class="n">Adet</th><th>Kod</th><th>Çalışma</th><th></th></tr></thead><tbody>
-${e.mistakes.map((x,i)=>`<tr><td><input list="dlD" data-m="${i}" data-k="ders" value="${esc(x.ders)}" style="min-width:110px"></td><td><input list="dlG${i}" data-m="${i}" data-k="grup" value="${esc(x.grup)}" style="min-width:200px"><datalist id="dlG${i}">${groupsFor(x.ders).map(g=>`<option value="${esc(g)}">`).join("")}</datalist></td><td><input data-m="${i}" data-k="konu" value="${esc(x.konu)}" style="min-width:180px"></td>
-<td><select data-m="${i}" data-k="tip"><option value="">—</option>${TIPS.map(t=>`<option ${t===x.tip?"selected":""}>${t}</option>`).join("")}</select></td>
-<td><select data-m="${i}" data-k="durum">${["Yanlış","Boş"].map(t=>`<option ${t===x.durum?"selected":""}>${t}</option>`).join("")}</select></td>
-<td><input class="num" type="number" min="1" data-m="${i}" data-k="adet" value="${esc(x.adet)}" style="width:56px"></td>
-<td>${hkSel(`data-m="${i}" data-k="hk"`,x.hk)}</td>
-<td><select data-m="${i}" data-k="calisma">${CAL.map(t=>`<option ${t===(x.calisma||CAL[0])?"selected":""}>${t}</option>`).join("")}</select></td>
-<td><button type="button" class="btn sm ghost" data-mdel="${i}" aria-label="Konuyu sil">−</button></td></tr>`).join("")}
-</tbody></table></div>
-<button type="button" class="btn ghost" id="mAdd" style="margin-top:8px">+ Konu ekle</button>
+<datalist id="dlD">${[...new Set([...allDers,...Object.keys(DCOL).filter(d=>!["Problemler","Sosyal"].includes(d))])].map(d=>`<option value="${esc(d)}">`).join("")}</datalist>
+<div class="yks">${e.mistakes.map(ykart).join("")}</div>
+<div class="ykb"><button type="button" class="btn ghost" id="mAdd">+ Yanlış ekle</button><label class="btn ghost">+ Fotoğraflardan ekle<input type="file" id="yToplu" accept="image/*" multiple hidden></label></div>
+<label class="onay"><input type="checkbox" id="eEksik" ${e.ignoreMissCheck?"checked":""}> Yanlış listesi eksik kalabilir, uyarma</label>
 <label class="f" style="margin-top:14px">Not<textarea id="eNote" rows="2">${esc(e.note||"")}</textarea></label>`;
   $("dfoot").innerHTML=`${e.isNew?"":`<button type="button" class="btn danger" id="eDel">Sil</button>`}<span style="flex:1"></span><button type="button" class="btn ghost" id="eCancel">Vazgeç</button><button type="button" class="btn pri" id="eSave">Kaydet</button>`;
 }
@@ -758,12 +755,12 @@ function readEd(){
   if(g("eName"))e.name=g("eName").value.trim();
   if(g("eNo")){e.no=+g("eNo").value||e.no;e.name=e.no+". Deneme"}
   e.date=g("eDate").value;e.note=g("eNote").value;
-  if(g("eFill"))e.fill=g("eFill").checked;
+  if(g("eFill"))e.fill=g("eFill").checked;if(g("eEksik"))e.ignoreMissCheck=g("eEksik").checked;
 }
 $("dlg").addEventListener("input",ev=>{
   const t=ev.target;
   if(t.dataset.s!=null){const r=ED.scores[+t.dataset.s];r[t.dataset.k]=t.type==="number"?(t.value===""?"":+t.value):t.value;const i=+t.dataset.s;const n=$("net"+i);if(n)n.textContent=f2(NET(r.d,r.y));$("netT").textContent=f2(exNet(ED));$("mcount").textContent=`(${exMiss(ED)} / Y+B ${exYB(ED)})`}
-  if(t.dataset.m!=null){const r=ED.mistakes[+t.dataset.m];r[t.dataset.k]=t.dataset.k==="adet"?(+t.value||1):t.value;if(t.dataset.k==="adet")$("mcount").textContent=`(${exMiss(ED)} / Y+B ${exYB(ED)})`}
+  if(t.dataset.m!=null&&t.dataset.k){const r=ED.mistakes[+t.dataset.m];r[t.dataset.k]=t.dataset.k==="adet"?(+t.value||1):t.value;if(t.dataset.k==="adet")$("mcount").textContent=`(${exMiss(ED)} / Y+B ${exYB(ED)})`}
 });
 $("dlg").addEventListener("change",ev=>{
   const t=ev.target;
@@ -775,26 +772,29 @@ $("dlg").addEventListener("change",ev=>{
 $("dlg").addEventListener("click",async ev=>{
   const t=ev.target.closest("button");if(!t)return;
   if(t.id==="dclose"||t.id==="eCancel"){$("dlg").close();return}
-  if(t.id==="mAdd"){readEd();const last=ED.mistakes.at(-1);ED.mistakes.push({ders:last?.ders||ED.scores[0]?.ders||"",grup:"",konu:"",tip:ED.kind==="BRANS"?"":"Konu Eksiği",durum:"Yanlış",adet:1,calisma:CAL[0]});drawEd();const ins=$("dbody").querySelectorAll(`[data-m="${ED.mistakes.length-1}"][data-k="grup"]`);ins[0]?.focus();return}
+  if(t.id==="mAdd"){readEd();const last=ED.mistakes.at(-1);ED.mistakes.push({ders:last?.ders||ED.scores[0]?.ders||"",grup:"",konu:"",tip:ED.kind==="BRANS"?"":"Konu Eksiği",durum:"Yanlış",adet:1,calisma:CAL[0],_ac:1});drawEd();const ins=$("dbody").querySelectorAll(`[data-m="${ED.mistakes.length-1}"][data-k="grup"]`);ins[0]?.focus();return}
+  if(ED&&ykTik(t))return;
   if(t.dataset.mdel!=null){readEd();ED.mistakes.splice(+t.dataset.mdel,1);drawEd();return}
   if(t.id==="sAdd"){readEd();ED.scores.push({ders:"",soru:0,d:"",y:"",b:""});drawEd();return}
   if(t.dataset.sdel!=null){readEd();ED.scores.splice(+t.dataset.sdel,1);drawEd();return}
   if(t.id==="eDel"){if(t.dataset.sure){await delExam(ED.id);$("dlg").close()}else{t.dataset.sure=1;t.textContent="Emin misin? Tekrar bas"}return}
   if(t.id==="eSave"){readEd();await saveEd()}
 });
-async function saveEd(){
+async function saveEd(){return solo.grup("Deneme",saveEdIc)}
+async function saveEdIc(){
   const e=ED;
   if(e.kind!=="BRANS"&&!e.name){toast("Kısa ad gerekli");return}
   if(e.scores.some(s=>s.d===""||s.y===""||s.b==="")){
     // boşlar: Y/B boşsa 0, D boşsa soru-Y-B
     e.scores.forEach(s=>{s.y=s.y===""?0:s.y;s.b=s.b===""?0:s.b;if(s.d==="")s.d=Math.max(0,(+s.soru||0)-s.y-s.b)});
   }
-  const out={...(e.ignoreMissCheck?{ignoreMissCheck:true}:{}),kind:e.kind,series:e.series||"",publisher:e.publisher||"",name:e.name,date:e.date||"",note:e.note||"",
+  const{isNew,fill,ignoreMissCheck,...diger}=e;
+  const out={...diger,...(ignoreMissCheck?{ignoreMissCheck:true}:{}),kind:e.kind,series:e.series||"",publisher:e.publisher||"",name:e.name,date:e.date||"",note:e.note||"",
     scores:e.scores.filter(s=>s.ders).map(s=>({ders:s.ders,soru:+s.soru||0,d:+s.d||0,y:+s.y||0,b:+s.b||0})),
-    mistakes:e.mistakes.filter(m=>m.grup||m.konu).map(m=>({...m,ders:m.ders,grup:m.grup||m.konu,konu:m.konu||m.grup,tip:m.tip||"",durum:m.durum||"Yanlış",adet:+m.adet||1,calisma:m.calisma||CAL[0],...(m.hk?{hk:m.hk}:{}),...(m.testler?{testler:m.testler}:{})})),
+    mistakes:e.mistakes.filter(m=>m.grup||m.konu).map(m=>({...m,ders:m.ders,grup:m.grup||m.konu,konu:m.konu||m.grup,tip:m.tip||"",durum:m.durum||"Yanlış",adet:+m.adet||1,calisma:m.calisma||CAL[0],...(m.hk?{hk:m.hk}:{}),...(m.testler?.length?{testler:m.testler}:{testler:undefined})})),
     updatedBy:"konsol",updatedAt:new Date().toISOString()};
-  if(e.kind==="BRANS")out.no=+e.no;
-  const sira=new Map();out.mistakes.forEach((m,i)=>{if(m._i!=null)sira.set(m._i,i);delete m._i});
+  if(e.kind==="BRANS")out.no=+e.no;else delete out.no;
+  const sira=new Map();out.mistakes.forEach((m,i)=>{if(m._i!=null)sira.set(m._i,i);delete m._i;delete m._ac});
   let id=e.id;
   if(!id){id=e.kind==="BRANS"?`br-${e.series}-${String(e.no).padStart(2,"0")}`:`${e.kind.toLowerCase()}-${(e.name||"x").toLowerCase().replace(/[^a-z0-9ğüşıöç]+/gi,"-")}-${e.date||uid()}`;
     if(S.exams.some(x=>x.id===id)){toast("Bu deneme zaten var");return}}
@@ -817,15 +817,16 @@ function openSeries(id){
   $("dtitle").textContent=id?"Seriyi düzenle":"Yeni branş serisi";
   $("dbody").innerHTML=`<div class="fg"><label class="f">Ad<input id="sLab" value="${esc(s.label)}" placeholder="ör. Fizik"></label><label class="f">Yayın<input id="sPub" value="${esc(s.publisher)}"></label></div>
 <h3>Bölümler (ders ve soru)</h3><div id="sParts">${s.parts.map((p,i)=>`<div class="fg"><input data-pd="${i}" value="${esc(p.ders)}" placeholder="Ders"><input data-pq="${i}" type="number" value="${esc(p.soru)}" placeholder="Soru"></div>`).join("")}</div>
-<button type="button" class="btn ghost sm" id="pAdd">+ Bölüm</button>
+<button type="button" class="btn ghost sm" id="pAdd">+ Bölüm</button> <span class="note">Bir bölümü silmek için ders adını boşalt.</span>
 <p><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sFill" ${s.fillGaps?"checked":""} style="width:20px;height:20px;min-height:auto"> Atlanan deneme numaraları Full sayılsın</label></p>`;
-  $("dfoot").innerHTML=`<span style="flex:1"></span><button type="button" class="btn ghost" id="sCancel">Vazgeç</button><button type="button" class="btn pri" id="sSave">Kaydet</button>`;
+  $("dfoot").innerHTML=`${id?`<button type="button" class="btn danger" id="sSil">Sil</button>`:""}<span style="flex:1"></span><button type="button" class="btn ghost" id="sCancel">Vazgeç</button><button type="button" class="btn pri" id="sSave">Kaydet</button>`;
   $("dlg").showModal();
   $("dfoot").onclick=async ev=>{const t=ev.target.closest("button");if(!t)return;if(t.id==="sCancel"){$("dlg").close();$("dfoot").onclick=null;return}
+    if(t.id==="sSil"){const n=brOf(id).length;if(n){toast(`Bu seride ${n} deneme var. Önce onları sil ya da başka seriye taşı.`);return}if(!t.dataset.sure){t.dataset.sure=1;t.textContent="Emin misin?";return}await saveCfg({series:S.cfg.series.filter(x=>x.id!==id)});S.brans=null;$("dlg").close();$("dfoot").onclick=null;return}
     if(t.id==="sSave"){const parts=[...$("sParts").querySelectorAll("[data-pd]")].map((x,i)=>({ders:x.value.trim(),soru:+$("sParts").querySelector(`[data-pq="${i}"]`).value||0})).filter(p=>p.ders);
       const lab=$("sLab").value.trim();if(!lab||!parts.length){toast("Ad ve en az bir bölüm gerekli");return}
       const nid=id||lab.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+uid().slice(0,3);
-      const row={id:nid,label:lab,publisher:$("sPub").value.trim(),soru:parts.reduce((a,p)=>a+p.soru,0),parts,fillGaps:$("sFill").checked};
+      const row={...(id?ser(id):{}),id:nid,label:lab,publisher:$("sPub").value.trim(),soru:parts.reduce((a,p)=>a+p.soru,0),parts,fillGaps:$("sFill").checked};
       const list=S.cfg.series.filter(x=>x.id!==nid);if(id){const i=S.cfg.series.findIndex(x=>x.id===id);list.splice(i,0,row)}else list.push(row);
       await saveCfg({series:list});S.brans=nid;$("dlg").close();$("dfoot").onclick=null}};
   $("pAdd").onclick=()=>{const i=$("sParts").children.length;$("sParts").insertAdjacentHTML("beforeend",`<div class="fg"><input data-pd="${i}" placeholder="Ders"><input data-pq="${i}" type="number" placeholder="Soru"></div>`)};
@@ -1008,10 +1009,10 @@ function ajOpen(date,bulk){
   const today=new Date();const td=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
   $("dtitle").textContent=bulk?"Ajanda metni yapıştır":d?fd(d.date)+" · düzenle":"Yeni gün";
   $("dbody").innerHTML=bulk?`<p class="note">Defterdeki gibi yaz: önce gün başlığı ("20 Aralık Pazar:"), altında satırlar, en sonda toplam süre ("7 Saat 30 Dakika"). Birden fazla gün olabilir. Aynı tarih varsa üzerine yazılır.</p><textarea id="ajTxt" rows="16" style="width:100%;font-family:inherit"></textarea>`
-   :`<label class="f">Tarih<input type="date" id="ajDate" value="${esc(d?.date||td)}" ${d?"disabled":""}></label>
+   :`<label class="f">Tarih<input type="date" id="ajDate" value="${esc(d?.date||td)}" ></label>
 <p class="note" style="margin:10px 0 4px">Her satır bir kayıt. Örnek: "45 Ayt Fizik", "64 Tyt Bio + 20dk", "Tyt Kim + 7 (1Y)", "25 Paragraf (17dk 2Y)", "Koçluk + 30dk". Son satıra toplam süreyi yaz: "8 Saat 15 Dakika".</p>
 <textarea id="ajTxt" rows="14" style="width:100%;font-family:inherit">${esc((d?.lines||[]).join("\n"))}</textarea>
-<p class="note" id="ajPrev"></p>`;
+<p class="note" id="ajPrev"></p>${ajElleHTML(d)}`;
   $("dfoot").innerHTML=`${d?`<button type="button" class="btn danger" id="ajDel">Sil</button>`:""}<span style="flex:1"></span><button type="button" class="btn ghost" id="ajCancel">Vazgeç</button><button type="button" class="btn pri" id="ajSave">Kaydet</button>`;
   $("dlg").showModal();
   const prev=()=>{const p=$("ajPrev");if(!p)return;const dd=parseAgenda(`${fmtHead($("ajDate").value)}\n${$("ajTxt").value}`)[0];if(dd)p.textContent=`Okunan: ${dd.items.length} kayıt, ${dd.soruTop??dd.soruCalc} soru, ${hm(dd.min)}`};
@@ -1023,7 +1024,8 @@ function ajOpen(date,bulk){
       const txt=bulk?$("ajTxt").value:`${fmtHead($("ajDate").value)}\n${$("ajTxt").value}`;
       const days=parseAgenda(txt,+((bulk?null:$("ajDate").value)||td).slice(0,4));
       if(!days.length){toast("Gün başlığı bulunamadı");return}
-      try{for(const x of days){const old=S.log.find(o=>o.date===x.date);if(old?.enerji)x.enerji=old.enerji;x.updatedBy="konsol";x.updatedAt=new Date().toISOString();await S.db.doc("log/"+x.date).set(x)}toast(days.length+" gün kaydedildi");$("dlg").close();$("dfoot").onclick=null}catch(e){toast("Kaydedilemedi")}}};
+      const cak=!bulk&&(!d||days[0].date!==d.date)&&S.log.some(o=>o.date===days[0].date&&(o.lines?.length||d));if(cak&&!t.dataset.sure){t.dataset.sure=1;t.textContent="Bu gün dolu, üzerine yaz";return}
+      await solo.grup("Ajanda",async()=>{try{for(const x of days){const old=S.log.find(o=>o.date===x.date);if(old?.enerji)x.enerji=old.enerji;if(bulk){if(old?.elle)ajElleUygula(x,old.elle)}else ajElleOku(x);x.updatedBy="konsol";x.updatedAt=new Date().toISOString();await S.db.doc("log/"+x.date).set(x)}if(!bulk&&d&&!days.some(x=>x.date===d.date))await S.db.doc("log/"+d.date).delete();toast(days.length+" gün kaydedildi");$("dlg").close();$("dfoot").onclick=null}catch(e){toast("Kaydedilemedi")}})}};
 }
 function fmtHead(ds){if(!ds)return"";const[y,m,d]=ds.split("-");return `${+d} ${["","Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"][+m]}:`}
 document.addEventListener("click",ev=>{if(S.view!=="ajanda")return;const t=ev.target.closest("button");if(!t)return;if(t.id==="ajNew")ajOpen(null);else if(t.id==="ajBulk")ajOpen(null,true);else if(t.dataset.ajed)ajOpen(t.dataset.ajed)});
@@ -1060,7 +1062,7 @@ ${q.not?`<p style="margin:6px 0 0;font-size:14px">${esc(q.not)}</p>`:""}
 <div class="dqs">${DFI.map((d,i)=>`<i class="${i<(q.box||0)?"on":""}" title="${d}. gün"></i>`).join("")}<span class="note">${q.done?"Öğrenildi":q.next?(q.next<=todayS()?"Bugün tekrar":"Sıradaki: "+fd(q.next)):""}</span></div>
 ${rev?`<div class="dqa"><button class="btn sm pri" data-dfok="${esc(q.id)}">Doğru çözdüm</button><button class="btn sm danger" data-dfno="${esc(q.id)}">Yine yanlış</button></div>`:`<div class="dqa"><button class="btn sm ghost" data-dfed="${esc(q.id)}">Düzenle</button></div>`}${q.img?`<div class="dqa"><button class="btn sm ${q.cozum?"ghost":"pri"}" data-pen="${esc(q.id)}">✎ ${q.cozum?"Çözümü aç":"Kalemle çöz"}</button></div>`:""}</div></div>`;
   m.innerHTML=`<h1>${due.length?`Bugün ${due.length} soru tekrar bekliyor`:"Yanlış soru defteri"}</h1>
-<p class="sub">Yanlış ya da boş bıraktığın soruyu ekle. Konu otomatik çıkar. Soru 1, 3, 7 ve 21 gün sonra yeniden karşına gelir. Dördünü de doğru çözersen öğrenilmiş sayılır.</p>
+<p class="sub">Yanlış ya da boş bıraktığın soruyu ekle. Soru 1, 3, 7 ve 21 gün sonra yeniden karşına gelir. Dördünü de doğru çözersen öğrenilmiş sayılır.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn pri" style="cursor:pointer">+ Fotoğraf ekle<input type="file" id="dfFile" accept="image/*" multiple hidden></label><button class="btn ghost" id="dfManual">Fotoğrafsız ekle</button></div>
 <p class="note" id="dfStat" style="min-height:1.4em"></p>
 ${due.length?`<h2>Bugünkü tekrar</h2><div class="dqg">${due.map(q=>card(q,1)).join("")}</div>`:""}
@@ -1086,7 +1088,7 @@ async function dfUpload(files){
   const drafts=[];let i=0;
   for(const f of files){i++;st.textContent=`${i}/${files.length} yükleniyor…`;
     let a;try{a=await assets.upload(f)}catch(e){toast("Yüklenemedi: "+(e?.message||""));continue}
-    st.textContent=`${i}/${files.length} · konu çıkarılıyor…`;
+    st.textContent=`${i}/${files.length} · yüklendi`;
     const res=await dfClassify(f);
     (res&&res.length?res:[{}]).forEach(r=>drafts.push({id:uid()+uid(),img:a.id,soruNo:r.soruNo||"",sinav:r.sinav||"",ders:r.ders||"",unite:r.unite||"",konu:r.konu||"",sinif:r.sinif||"",grup:r.grup||"",durum:r.durum||"Yanlış",kaynak:"",not:""}));
   }
@@ -1105,15 +1107,16 @@ ${list.map((q,i)=>`<div class="dfe" data-i="${i}">${q.img?`<img src="/_blob/${es
 <label class="f">Konu / kazanım<input data-k="konu" value="${esc(q.konu)}"></label>
 <label class="f">Ortak konu grubu<input data-k="grup" value="${esc(q.grup)}"></label>
 <label class="f">Hata kodu ${hkSel('data-k="hk"',q.hk)}</label>
+<label class="f">Sınıf<input data-k="sinif" value="${esc(q.sinif||"")}" placeholder="ör. 10. Sınıf"></label>
 <label class="f">Kaynak<input data-k="kaynak" list="dfK" value="${esc(q.kaynak)}" placeholder="Deneme, kitap…"></label>
-</div><label class="f">Not<input data-k="not" value="${esc(q.not)}" placeholder="Neden yanlış yaptım? ör. işlem hatası, formülü bilmiyordum"></label></div>`).join("")}`;
+</div><label class="f">Not<input data-k="not" value="${esc(q.not)}" placeholder="Neden yanlış yaptım? ör. işlem hatası, formülü bilmiyordum"></label>${dfEkHTML(q,existing)}</div>`).join("")}`;
   $("dfoot").innerHTML=`${existing?`<button type="button" class="btn danger" id="dfDel">Sil</button>`:""}<span style="flex:1"></span><button type="button" class="btn ghost" id="dfCancel">Vazgeç</button><button type="button" class="btn pri" id="dfSave">Kaydet</button>`;
   $("dlg").showModal();
   $("dfoot").onclick=async ev=>{const t=ev.target.closest("button");if(!t)return;
     if(t.id==="dfCancel"){$("dlg").close();$("dfoot").onclick=null;return}
-    if(t.id==="dfDel"){if(!t.dataset.sure){t.dataset.sure=1;t.textContent="Emin misin?";return}await S.db.doc("defter/"+existing.id).delete();$("dlg").close();$("dfoot").onclick=null;toast("Silindi");return}
+    if(t.id==="dfDel"){if(!t.dataset.sure){t.dataset.sure=1;t.textContent="Emin misin?";return}await dfSil(existing.id);$("dlg").close();$("dfoot").onclick=null;toast("Silindi");return}
     if(t.id==="dfSave"){
-      const rows=[...document.querySelectorAll(".dfe")].map(el=>{const q={...list[+el.dataset.i]};el.querySelectorAll("[data-k]").forEach(x=>q[x.dataset.k]=x.value.trim());return q});
+      const rows=[...document.querySelectorAll(".dfe")].map(el=>{const q={...list[+el.dataset.i]};el.querySelectorAll("[data-k]").forEach(x=>q[x.dataset.k]=x.value.trim());dfEkOku(el,q,existing);return q});
       try{for(const q of rows){const o=existing?{...existing,...q}:{...q,created:todayS(),box:0,next:addDays(todayS(),1),reviews:[],done:false};o.updatedAt=new Date().toISOString();await S.db.doc("defter/"+o.id).set(o)}toast(rows.length+" soru kaydedildi");$("dlg").close();$("dfoot").onclick=null}catch(e){toast("Kaydedilemedi")}}};
 }
 async function dfReview(id,ok){const q=S.defter.find(x=>x.id===id);if(!q)return;const c=structuredClone(q);c.reviews=[...(c.reviews||[]),{date:todayS(),ok}];
@@ -1226,10 +1229,11 @@ function fhPop(eid,mi,k){
 <label class="f" style="margin:6px 0 10px">Hata kodu ${hkSel('id="fhHk"',x.hk)}</label>
 <p>${on?`Bu kare fethedildi${x.testler[+k]?.date?` (${fd(x.testler[+k].date)})`:""}.`:"Bu konudan bir test çözdün mü?"}</p>
 ${on?"":`<div class="fg"><label class="f">Doğru<input type="number" id="fhD" min="0"></label><label class="f">Yanlış<input type="number" id="fhY" min="0"></label><label class="f">Boş<input type="number" id="fhB" min="0"></label></div><p class="note">Sonucu girmek isteğe bağlı.</p>`}`;
-  $("dfoot").innerHTML=`<span style="flex:1"></span><button type="button" class="btn ghost" id="fhC">Kapat</button><button type="button" class="btn ghost" id="fhDf">Deftere taşı</button><button type="button" class="btn ghost" id="fhSv">Kodu kaydet</button>${on?`<button type="button" class="btn danger" id="fhU">Fethi geri al</button>`:`<button type="button" class="btn pri" id="fhOk">Test çözüldü</button>`}`;
+  $("dfoot").innerHTML=`<span style="flex:1"></span><button type="button" class="btn ghost" id="fhC">Kapat</button><button type="button" class="btn ghost" id="fhDz">Soruyu düzenle</button><button type="button" class="btn ghost" id="fhDf">Deftere taşı</button><button type="button" class="btn ghost" id="fhSv">Kodu kaydet</button>${on?`<button type="button" class="btn danger" id="fhU">Fethi geri al</button>`:`<button type="button" class="btn pri" id="fhOk">Test çözüldü</button>`}`;
   $("dlg").showModal();
   $("dfoot").onclick=async ev=>{const t=ev.target.closest("button");if(!t)return;if(t.id==="fhC"){$("dlg").close();$("dfoot").onclick=null;return}
-    if(t.id==="fhDf"){try{await toDefter(eid,mi);toast("Deftere taşındı, Fetihten çıktı");$("dlg").close();$("dfoot").onclick=null}catch(err){toast("Taşınamadı")}return}
+    if(t.id==="fhDz"){$("dlg").close();$("dfoot").onclick=null;yanlisAc(eid,mi);return}
+    if(t.id==="fhDf"){try{await solo.grup("Deftere taşıma",()=>toDefter(eid,mi));toast("Deftere taşındı, Fetihten çıktı");$("dlg").close();$("dfoot").onclick=null}catch(err){toast("Taşınamadı")}return}
     const c=structuredClone(e);const mx=c.mistakes[+mi];mx.testler=mx.testler||[];const hv=$("fhHk")?.value;if(hv)mx.hk=hv;else delete mx.hk;
     if(t.id==="fhOk"){const v=i=>$(i).value===""?null:+$(i).value;mx.testler.push({date:todayS(),d:v("fhD"),y:v("fhY"),b:v("fhB")});if(mx.testler.length>=(+mx.adet||1)&&(!mx.calisma||mx.calisma===CAL[0]))mx.calisma="Soru Çözümü Yapıldı"}
     if(t.id==="fhU"){mx.testler.splice(+k,1)}
@@ -1269,7 +1273,7 @@ function vTipler(m){
   const card=({t,O})=>`<section class="card"><div class="tpu"><div><h3>${esc(t.tip)}</h3><span class="note">${esc([t.sinav,t.ders].filter(Boolean).join(" "))}${O[0]?.e.date?" · son "+fd(O[0].e.date):""}</span></div>${O.length?`<b>${O.length} kez</b>`:""}</div>
 <div class="tpb">${tpKod(t,O).map(([k,n])=>hkB(k)+(n>1?`<span class="note">${n} kez</span>`:"")).join("")||'<span class="note">Hata kodu yok</span>'}</div>
 ${t.neden?`<p><b>Neden:</b> ${esc(t.neden)}</p>`:""}${t.ipucu?`<p><b>Sonraki sefere:</b> ${esc(t.ipucu)}</p>`:""}
-${O.length?`<details><summary class="note">▸ Soruları gör</summary>${O.map(x=>`<div class="tpo"><div>${esc(x.m.konu)}</div><span class="note">${esc(tpAd(x.e))}${x.e.date?" · "+fd(x.e.date):""}${x.m.soruNo?" · Soru "+esc(x.m.soruNo):""}</span>${x.m.img?`<img src="/_blob/${esc(x.m.img)}" alt="Soru görseli" loading="lazy">`:""}</div>`).join("")}</details>`:""}
+${O.length?`<details><summary class="note">▸ Soruları gör</summary>${O.map(x=>`<div class="tpo"><div>${esc(x.m.konu)} <button type="button" class="lnk" data-yd="${esc(x.o)}">Düzenle</button></div><span class="note">${esc(tpAd(x.e))}${x.e.date?" · "+fd(x.e.date):""}${x.m.soruNo?" · Soru "+esc(x.m.soruNo):""}</span>${x.m.img?`<img src="/_blob/${esc(x.m.img)}" alt="Soru görseli" loading="lazy">`:""}</div>`).join("")}</details>`:""}
 <div class="dqa"><button class="btn sm ghost" data-tped="${esc(t.id)}">Düzenle</button><button class="btn sm ghost" data-tpok="${esc(t.id)}">${t.durum==="tamam"?"Geri al":"Artık yapıyorum"}</button></div></section>`;
   m.innerHTML=`<h1>Soru tipleri</h1><p class="sub">Hangi soru tipini neden kaçırdığın. En çok tekrar eden en üstte.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"><div class="seg"><button data-pnm="pano">Pano</button><button data-pnm="liste" aria-pressed="true">Liste</button></div><button class="btn pri" id="tpYeni">+ Soru tipi ekle</button></div>
@@ -1311,7 +1315,7 @@ document.addEventListener("click",async ev=>{if(S.view!=="tipler")return;const b
   try{await S.db.doc("tipler/"+t.id).set(c);toast(c.durum==="tamam"?"Yapıyorum'a taşındı":"Geri alındı")}catch(e){toast("Kaydedilemedi")}});
 
 /* ---------- MANTAR PANO: yanlış soruların fotoğrafları, iplerle bağlı ---------- */
-S.pn={mode:"pano",x:0,y:0,k:1,init:false};try{if(localStorage.getItem("corpus-pano")==="liste")S.pn.mode="liste"}catch(e){}
+S.pn={mode:"pano",x:0,y:0,k:1,init:false};try{if(localStorage.getItem("solo-pano")==="liste")S.pn.mode="liste"}catch(e){}
 const PNW=200,PNH=206,PNT=112;const pnTh=new Map();
 const pnEg=k=>{let h=7;for(const c of k)h=(h*31+c.charCodeAt(0))%997;return (h%61-30)/10};
 function pnSorular(){const L=[];S.exams.forEach(e=>e.mistakes.forEach((m,i)=>{if(gizliMi(m,e))return;const d=m.defter&&S.defter.find(x=>x.id===m.defter);if(m.img||S.tipler.some(t=>(t.ornekler||[]).includes(e.id+"|"+i)))L.push({k:e.id+"|"+i,ders:m.ders||"Diğer",grup:m.grup||m.konu||"",konu:m.konu||m.grup||"",img:m.img||"",hk:m.hk,cz:!!(d?d.cozum:m.cozum),t:e.date||"",yer:tpAd(e)})}));
@@ -1422,12 +1426,12 @@ function pnBit(ev){if(!pnP.has(ev.pointerId))return;pnP.delete(ev.pointerId);if(
 document.addEventListener("pointerup",pnBit);document.addEventListener("pointercancel",pnBit);
 document.addEventListener("wheel",ev=>{if(!pnAcik()||!ev.target.closest("#pnv"))return;ev.preventDefault();const r=$("pnv").getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;if(ev.ctrlKey||ev.metaKey)pnZum(Math.exp(-ev.deltaY*.01),x,y);else if(ev.deltaX===0&&Math.abs(ev.deltaY)>=50&&Number.isInteger(ev.deltaY))pnZum(ev.deltaY<0?1.15:1/1.15,x,y);else{S.pn.x-=ev.deltaX;S.pn.y-=ev.deltaY;pnUyg()}},{passive:false});
 document.addEventListener("click",ev=>{if(S.view!=="tipler")return;const t=ev.target.closest("button");if(!t)return;
-  if(t.dataset.pnm){S.pn.mode=t.dataset.pnm;S.pn.init=false;try{localStorage.setItem("corpus-pano",S.pn.mode)}catch(e){}render();scrollTo(0,0)}
+  if(t.dataset.pnm){S.pn.mode=t.dataset.pnm;S.pn.init=false;try{localStorage.setItem("solo-pano",S.pn.mode)}catch(e){}render();scrollTo(0,0)}
   else if(t.dataset.pnd!=null)pnSig(t.dataset.pnd);else if(t.id==="pnIn")pnZum(1.3);else if(t.id==="pnOut")pnZum(1/1.3);else if(t.id==="pnFit")pnSig()});
 let pnG=innerWidth;addEventListener("resize",()=>{if(!pnAcik()||$("dlg").open||document.getElementById("pen")){if(innerWidth!==pnG){pnG=innerWidth;S.pn.init=false}return}if(innerWidth!==pnG){pnG=innerWidth;S.pn.init=false;render()}else pnBoy()});
 
 /* ---------- FETİH HARİTASI (Civilization tarzı) ---------- */
-S.fm={x:0,y:0,k:.9,mode:(()=>{try{return localStorage.getItem("corpus-fhmode")||"map"}catch(e){return"map"}})(),init:false};
+S.fm={x:0,y:0,k:.9,mode:(()=>{try{return localStorage.getItem("solo-fhmode")||"map"}catch(e){return"map"}})(),init:false};
 const HXR=26,SQ3=Math.sqrt(3);
 const HDIR=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]]; // E,SE,SW,W,NW,NE
 const HEDGE=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]];
@@ -1549,7 +1553,7 @@ document.addEventListener("wheel",ev=>{if(S.view!=="fetih"||S.fm.mode!=="map"||!
   const mul=ev.deltaMode===1?16:ev.deltaMode===2?400:1;const dx=ev.deltaX*mul,dy=ev.deltaY*mul;const notch=ev.deltaMode!==0||(ev.deltaX===0&&Math.abs(dy)>=50&&Number.isInteger(ev.deltaY));
   if(ev.ctrlKey||ev.metaKey)fmZoom(Math.exp(-dy*.01),cx,cy);else if(notch)fmZoom(dy<0?1.15:1/1.15,cx,cy);else{S.fm.x-=dx;S.fm.y-=dy;fmApply()}},{passive:false});
 document.addEventListener("click",ev=>{if(S.view!=="fetih")return;const t=ev.target.closest("button");if(!t)return;
-  if(t.dataset.fhm){S.fm.mode=t.dataset.fhm;try{localStorage.setItem("corpus-fhmode",S.fm.mode)}catch(e){}S.fm.init=false;render()}
+  if(t.dataset.fhm){S.fm.mode=t.dataset.fhm;try{localStorage.setItem("solo-fhmode",S.fm.mode)}catch(e){}S.fm.init=false;render()}
   else if(t.id==="fmIn")fmZoom(1.2);else if(t.id==="fmOut")fmZoom(1/1.2);else if(t.id==="fmFit")fmFit();else if(t.id==="fmLbl"){S.fh.lbl=S.fh.lbl===false;t.setAttribute("aria-pressed",S.fh.lbl);fmApply()}});
 
 /* ---------- HATA KODU ---------- */
@@ -1562,8 +1566,8 @@ const kodList=()=>{const st=S.cfg.fetihStart||"";const L=[];S.exams.filter(e=>(e
 function kodBanner(){const L=kodList();if(!L.length)return "";const ex=[...new Set(L.map(x=>x.e.name))];
   return `<a class="kodban" href="#kodla"><b>${L.length} soru kod bekliyor</b><span>${esc(ex.join(", "))}</span><i>Kodla →</i></a>`}
 // Geri al: son kodlar cihazda tutulur, yalnız hâlâ geçerli olanlar geri alınabilir
-const kodGec=()=>{try{return JSON.parse(localStorage.getItem("corpus-kodgec")||"[]")}catch(e){return[]}};
-const kodGecYaz=a=>{try{localStorage.setItem("corpus-kodgec",JSON.stringify(a.slice(-40)))}catch(e){}};
+const kodGec=()=>{try{return JSON.parse(localStorage.getItem("solo-kodgec")||"[]")}catch(e){return[]}};
+const kodGecYaz=a=>{try{localStorage.setItem("solo-kodgec",JSON.stringify(a.slice(-40)))}catch(e){}};
 function kodSon(){const G=kodGec();for(let j=G.length-1;j>=0;j--){const g=G[j];const[a,b]=g.k.split("|");const m=S.exams.find(e=>e.id===a)?.mistakes[+b];
   if(m&&(g.c?m.hk===g.c:!m.hk&&(S.kodSkip||[]).includes(g.k)))return{j,g,m}}return null}
 function kodGeriBtn(){const s=kodSon();if(!s)return "";const l=s.g.c?(HK.find(h=>h[0]===s.g.c)||[])[1]:"Atlandı";
@@ -1619,7 +1623,7 @@ const fhOpen=()=>{try{return fhList().reduce((a,e)=>a+e.mistakes.reduce((b,x)=>b
 function suggest(){
   const t=todayS();const done=new Set((S.log.find(d=>d.date===t)?.items||[]).map(i=>{const k=ajKey(i);return k>=0?AJD[k][0]:i.d}));
   const due=dfDue().length;
-  const L=[["Geometri","Korunan blok: günün ilk işi. Şu an üçgende benzerlikten devam."],["Defter tekrarı",due?`${due} soru bugün tekrar bekliyor.`:""],["Branş (2 Bio + 1 Kim + 1 Fiz)","Her günkü branş denemeleri."],["AYT Matematik","Trigonometri 2. kaynak."],["Problem","Bildiğin ama en çok kaçırdığın konu. 2 dakika kuralıyla."],["TYT Fizik","Optikte kırılma sonu, mercekler."],["AYT Fizik","Çembersel hareketten devam."],["AYT Kimya","Organikte alkinlerden devam."],["Coğrafya","Soru bankası yerine konan blok. Günün sonuna bırakma."],["AYT Biyoloji","En iyi dersin, enerji düşünce buraya."],["TYT Matematik","Temel kavram / sayı."],["Fetih testi",fhOpen()?`${fhOpen()} yanlış test bekliyor.`:""],["Sosyal branş","Sosyal branş denemesi."],["Dil bilgisi","Yazım ve noktalama, her yıl 4 soru."],["Türkçe / Paragraf","25 paragraf."]];
+  const L=oneriL().map(([d,w])=>[d,d==="Defter tekrarı"?(due?`${due} soru bugün tekrar bekliyor.`:""):d==="Fetih testi"?(fhOpen()?`${fhOpen()} yanlış test bekliyor.`:""):w]);
   const map={"Geometri":"Geometri","AYT Matematik":"AYT Matematik","Problem":"TYT Matematik","TYT Fizik":"TYT Fizik","AYT Fizik":"AYT Fizik","AYT Kimya":"AYT Kimya","AYT Biyoloji":"AYT Biyoloji","TYT Matematik":"TYT Matematik","Coğrafya":"Sosyal","Sosyal branş":"Sosyal","Dil bilgisi":"Türkçe","Türkçe / Paragraf":"Türkçe","Branş (2 Bio + 1 Kim + 1 Fiz)":"TYT Biyoloji"};
   const pl=planOf(t);const pd=new Set((pl?.blocks||[]).filter(b=>b.done).map(b=>b.ders));
   return L.filter(([d,why])=>(d!=="Defter tekrarı"||due)&&(d!=="Fetih testi"||fhOpen())&&!pd.has(d)&&!done.has(map[d]));
@@ -1627,7 +1631,7 @@ function suggest(){
 function addMenu(){
   $("dtitle").textContent="Ne eklemek istiyorsun?";
   $("dbody").innerHTML=`<div class="addm">
-<button type="button" data-am="ex"><b>Deneme sonucu</b><span>TYT, AYT ya da branş. İstersen fotoğrafları bana at, ben işlerim.</span></button>
+<button type="button" data-am="ex"><b>Deneme sonucu</b><span>TYT, AYT ya da branş.</span></button>
 <button type="button" data-am="aj"><b>Bugünün ajandası</b><span>Soru sayıları ve çalışma süresi.</span></button>
 <button type="button" data-am="pl"><b>Bugünün planı</b><span>Dersleri ve sırayı değiştir.</span></button>
 <button type="button" data-am="pt"><b>Yarının planı</b><span>Akşam yaz, sabah düşünme.</span></button></div>`;
@@ -1645,21 +1649,8 @@ function planCard(){
   const pick=S.nowPick;
   return `<div class="card plan"><div class="plh"><h3>Bugünün planı</h3><button class="btn pri" id="nowBtn">Şimdi ne çalışayım?</button></div>
 ${pick?`<div class="nowbox"><span class="note">Şimdi</span><b>${esc(pick.ders)}</b>${pick.is?`<span>${esc(pick.is)}</span>`:""}${pick.why?`<span class="note">${esc(pick.why)}</span>`:""}<div style="display:flex;gap:6px;margin-top:8px">${pick.bid?`<button class="btn sm pri" data-pdone="${esc(pick.bid)}">Bitti</button>`:""}<button class="btn sm ghost" id="nowNext">Başka öner</button></div></div>`:""}
-${blocks.length?`<div class="pll">${blocks.map(b=>`<label class="plb${b.done?" done":""}"><input type="checkbox" data-pchk="${esc(b.id)}" ${b.done?"checked":""}><b>${esc(b.ders)}</b><span>${esc(b.is||"")}</span></label>`).join("")}</div>${p.ifthen?`<p class="note" style="margin:8px 0 0">Eğer–o zaman: ${esc(p.ifthen)}</p>`:""}`:`<p class="note">Bugün için plan yok. "Şimdi ne çalışayım?" senin alışkanlıklarına göre öneri verir. Akşam yarını planlarsan sabah karar vermeye gerek kalmaz.</p>`}
+${blocks.length?`<div class="pll">${blocks.map(b=>`<label class="plb${b.done?" done":""}"><input type="checkbox" data-pchk="${esc(b.id)}" ${b.done?"checked":""}><b>${esc(b.ders)}</b><span>${esc(b.is||"")}</span></label>`).join("")}</div>${p.ifthen?`<p class="note" style="margin:8px 0 0">Eğer–o zaman: ${esc(p.ifthen)}</p>`:""}`:`<p class="note">Bugün için plan yok. "Şimdi ne çalışayım?" Yönetim'deki çalışma listene göre öneri verir. Akşam yarını planlarsan sabah karar vermeye gerek kalmaz.</p>`}
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm ${h>=20&&!tm?"pri":"ghost"}" id="planTm">${tm?"Yarının planını düzenle":"Yarını planla"}</button>${blocks.length?"":`<button class="btn sm ghost" id="planTd">Bugünü planla</button>`}</div></div>`;
-}
-function planEdit(ds){
-  const p=planOf(ds)||{date:ds,blocks:[{id:uid(),ders:"Geometri",is:""},{id:uid(),ders:"Branş (2 Bio + 1 Kim + 1 Fiz)",is:""},{id:uid(),ders:"AYT Matematik",is:""}],ifthen:""};
-  $("dtitle").textContent=(ds===todayS()?"Bugün":fd(ds))+" · plan";
-  const row=(b,i)=>`<div class="fg plr"><select data-pd="${i}">${PDERS.map(d=>`<option ${d===b.ders?"selected":""}>${esc(d)}</option>`).join("")}</select><input data-pi="${i}" value="${esc(b.is||"")}" placeholder="Ne? ör. 3D Geometri s. 40–60"></div>`;
-  $("dbody").innerHTML=`<p class="note">Sırayla çalışacağın blokları yaz. İlk blok korunan blok: en zor ya da en çok kaçtığın iş. Varsayılan Geometri.</p><div id="plRows">${p.blocks.map(row).join("")}</div><button type="button" class="btn ghost sm" id="plAdd">+ Blok</button>
-<label class="f" style="margin-top:12px">Eğer–o zaman kartı<input id="plIf" value="${esc(p.ifthen||"")}" placeholder="ör. Kahvaltıdan sonra masaya oturunca önce geometri kitabını açarım"></label>`;
-  $("dfoot").innerHTML=`<span style="flex:1"></span><button type="button" class="btn ghost" id="plC">Vazgeç</button><button type="button" class="btn pri" id="plS">Kaydet</button>`;
-  $("dlg").showModal();
-  $("plAdd").onclick=()=>{const i=$("plRows").children.length;$("plRows").insertAdjacentHTML("beforeend",row({ders:"TYT Matematik",is:""},i))};
-  $("dfoot").onclick=async ev=>{const t=ev.target.closest("button");if(!t)return;if(t.id==="plC"){$("dlg").close();$("dfoot").onclick=null;return}
-    if(t.id==="plS"){const blocks=[...$("plRows").children].map((r,i)=>{const old=p.blocks[i];return{id:old?.id||uid(),ders:r.querySelector("select").value,is:r.querySelector("input").value.trim(),done:old?.done||false}});
-      try{await S.db.doc("plan/"+ds).set({date:ds,blocks,ifthen:$("plIf").value.trim(),updatedAt:new Date().toISOString()});toast("Plan kaydedildi");$("dlg").close();$("dfoot").onclick=null}catch(e){toast("Kaydedilemedi")}}};
 }
 async function planToggle(bid,val){const t=todayS();const p=planOf(t);if(!p)return;const c=structuredClone(p);const b=c.blocks.find(x=>x.id===bid);if(!b)return;b.done=val;c.updatedAt=new Date().toISOString();if(S.nowPick?.bid===bid)S.nowPick=null;try{await S.db.doc("plan/"+t).set(c)}catch(e){toast("Kaydedilemedi")}}
 let nowIdx=0;
@@ -1671,11 +1662,12 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t
   if(t.id==="nowBtn")nowPick(false);else if(t.id==="nowNext")nowPick(true);else if(t.id==="planTm")planEdit(addDays(todayS(),1));else if(t.id==="planTd")planEdit(todayS());else if(t.dataset.pdone)planToggle(t.dataset.pdone,true)});
 document.addEventListener("change",ev=>{const t=ev.target;if(t.dataset.pchk)planToggle(t.dataset.pchk,t.checked);else if(t.dataset.hk!=null&&!t.closest("dialog")){const[a,b]=t.dataset.hk.split("|");setHk(a,b,t.value)}});
 
+/*ELLE_JS*/
 $("dlg").addEventListener("close",()=>{ED=null;render()});
-function applySkin(k,save){k=k||"";if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;try{localStorage.setItem("corpus-skin",k)}catch(e){}if(save&&S.db&&S.ready&&(S.cfg.skin||"")!==k)saveCfg({skin:k});render()}
+function applySkin(k,save){k=k||"";if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;try{localStorage.setItem("solo-skin",k)}catch(e){}if(save&&S.db&&S.ready&&(S.cfg.skin||"")!==k)saveCfg({skin:k});render()}
 $("skin").addEventListener("change",e=>applySkin(e.target.value,true));
-try{$("skin").value=localStorage.getItem("corpus-skin")||""}catch(e){}
-function route(){const h=location.hash.slice(1);S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler"].includes(h)?h:"panel";render();scrollTo(0,0)}
+try{$("skin").value=localStorage.getItem("solo-skin")||""}catch(e){}
+function route(){const[h,alt]=location.hash.slice(1).split("/");S.yon=alt||"";S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler","yonet"].includes(h)?h:"panel";render();scrollTo(0,0)}
 addEventListener("hashchange",route);
 
 /* ---------- data ---------- */
@@ -1688,11 +1680,11 @@ addEventListener("hashchange",route);
   S.db=db;
   const done=()=>{if(gotE&&gotC){S.ready=true;clearTimeout(timer);$("sync").textContent="Senkron · "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});if(!$("dlg").open)render();}};
   db.collection("exams").onSnapshot(snap=>{S.exams=snap.docs.map(d=>{const x=structuredClone(d.data());x.id=d.id;x.scores=x.scores||[];x.mistakes=x.mistakes||[];return x});if(!snap.metadata.fromCache)gotE=true;if(S.exams.length)gotE=true;done()},err=>{$("sync").textContent="Bağlantı hatası";clearTimeout(timer)});
-  db.collection("plan").onSnapshot(snap=>{S.plans=snap.docs.map(d=>({...structuredClone(d.data()),date:d.id}));if(S.view==="panel"&&S.ready&&!$("dlg").open)render()},()=>{});
-  db.collection("tipler").onSnapshot(snap=>{S.tipler=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));if(S.view==="tipler"&&S.ready&&!$("dlg").open)render()},()=>{});
-  db.collection("defter").onSnapshot(snap=>{S.defter=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));if(["defter","panel","tipler"].includes(S.view)&&S.ready&&!$("dlg").open)render()},()=>{});
-  db.collection("log").onSnapshot(snap=>{S.log=snap.docs.map(d=>({...structuredClone(d.data()),date:d.id}));if((S.view==="ajanda"||S.view==="panel")&&S.ready&&!$("dlg").open)render()},()=>{});
-  db.doc("meta/config").onSnapshot(snap=>{if(snap.exists){S.cfg={series:[],topicStatus:{},...structuredClone(snap.data())};if(S.cfg.skin!=null&&S.cfg.skin!==($("skin").value||"")){const k=S.cfg.skin;if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;try{localStorage.setItem("corpus-skin",k)}catch(e){}}}if(!snap.metadata.fromCache||snap.exists)gotC=true;done()},err=>{});
+  db.collection("plan").onSnapshot(snap=>{S.plans=snap.docs.map(d=>({...structuredClone(d.data()),date:d.id}));if(["panel","yonet"].includes(S.view)&&S.ready&&!$("dlg").open)render()},()=>{});
+  db.collection("tipler").onSnapshot(snap=>{S.tipler=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));if(["tipler","yonet"].includes(S.view)&&S.ready&&!$("dlg").open)render()},()=>{});
+  db.collection("defter").onSnapshot(snap=>{S.defter=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));if(["defter","panel","tipler","yonet"].includes(S.view)&&S.ready&&!$("dlg").open)render()},()=>{});
+  db.collection("log").onSnapshot(snap=>{S.log=snap.docs.map(d=>({...structuredClone(d.data()),date:d.id}));if(["ajanda","panel","yonet"].includes(S.view)&&S.ready&&!$("dlg").open)render()},()=>{});
+  db.doc("meta/config").onSnapshot(snap=>{if(snap.exists){S.cfg={series:[],topicStatus:{},...structuredClone(snap.data())};if(S.cfg.skin!=null&&S.cfg.skin!==($("skin").value||"")){const k=S.cfg.skin;if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;try{localStorage.setItem("solo-skin",k)}catch(e){}}}if(!snap.metadata.fromCache||snap.exists)gotC=true;done()},err=>{});
 })();
 }
 </script>
