@@ -18,8 +18,9 @@ Canlı: https://osmanucar038-dot.github.io/CORPUS-/ (GitHub Pages, `main` dalı,
 - Başka bir Claude sohbeti de bu depoyu kullanır. İşe `git pull` ile başla.
 
 ## Veri
-Supabase `docs(coll, id, data jsonb)`: `exams`, `log` (ajanda), `plan`, `defter`, `meta/config`. Görseller `blobs`.
+Supabase `docs(coll, id, data jsonb)`: `exams`, `log` (ajanda), `plan`, `defter`, `tipler`, `meta/config`. Görseller `blobs`.
 - `exams`: scores [{ders, soru, d, y, b}], mistakes [{ders, grup, konu, durum, soruNo, hk, img, testler, defter}]. Net = D − Y/4.
+- `tipler` (Konular > Soru tipleri): {sinav, ders, tip, hk, neden, ipucu, ornekler ["denemeId|yanlış sırası"], durum acik|tamam}. Kaç kez kaçtığı `ornekler`den sayılır. Yeni yanlış girilince uyan tipe eklenir, bir tip ikinci kez görülünce yeni kart açılır. `neden` yalnız kullanıcının söylediğidir, tahmin yazılmaz. Yeni yanlış `mistakes` listesinin sonuna eklenir, sıra bozulursa bağlar kayar.
 - `hk`: K bilmiyordum, Y yanlış yöntem, İ işlem hatası, O yanlış okuma, Z süre yetmedi.
 - `meta/config` yazılırken var olan alanlar korunur, özellikle `temaV` ve `skin`.
 - Alan adlarını değiştirme, eski kayıtlar bozulur.
