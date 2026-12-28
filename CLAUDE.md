@@ -11,6 +11,8 @@ Canlı: https://osmanucar038-dot.github.io/CORPUS-/ (GitHub Pages, `main` dalı,
 - `kaynak/setup.sql` — veritabanı kurulumu (bilgi için, yeniden çalıştırma).
 - `app.html`, `index.html`, `yeni.html`, `shim.js`, `manifest.webmanifest`, simgeler — **üretilir, elle değiştirme.**
 
+- `solo/` — CORPUS Solo, ayrı uygulama (`.../CORPUS-/solo/`). Kaynağı `solo` dalında, burada yalnız üretilmiş dosyaları durur. Elle değiştirme, silme.
+
 ## Üretme ve yayın
 - `bash kaynak/yayinla.sh` siteyi üretir ve temayı uygular, göndermez.
 - `bash kaynak/yayinla.sh "mesaj"` aynısını yapıp `main`'e gönderir. Kullanıcı istemeden gönderme.
