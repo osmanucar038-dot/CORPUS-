@@ -24,6 +24,7 @@ Supabase `docs(coll, id, data jsonb)`: `exams`, `log` (ajanda), `plan`, `defter`
 - Soru tipleri sayfası pano olarak açılır (`vPano`), liste ikinci görünüm. Kırmızı ip aynı soru tipi, noktalı ip aynı `grup`. Panoda `blobs` içindeki `th-<görsel>` küçük kopyası kullanılır, yoksa uygulama üretir. Kalem çözümü yanlışın içine `cozum`, `cozumAt`, `czid` olarak yazılır; bu alanlar korunur.
 - `hk`: K bilmiyordum, Y yanlış yöntem, İ işlem hatası, O yanlış okuma, Z süre yetmedi.
 - `meta/config` yazılırken var olan alanlar korunur, özellikle `temaV` ve `skin`.
+- `meta/config.gizli`: Fetihte ve panoda gösterilmeyen konu anahtarları (`tk(sınav, ders, grup)`). Kayıt ve analiz durur. Kullanıcı isteyince eklenir, çıkarılınca geri gelir.
 - Alan adlarını değiştirme, eski kayıtlar bozulur.
 - `meta/space` eski Uzay sekmesinin verisi (yıldız, blueprint, ısı görünümleri kullanıcı isteğiyle kaldırıldı, 28 Aralık 2026). Kayıt duruyor, uygulama okumaz. Bu sekmeyi geri ekleme.
 - Yerelde giriş yapılmadan veri gelmez. Deneme için sahte veri kullan, canlı veriye deneme kaydı yazma.

@@ -1191,7 +1191,9 @@ const DCOL={"Türkçe":"#ffd60a","Tarih":"#adb5bd","Coğrafya":"#9aa6b4","Felsef
 const fhDone=m=>(m.testler||[]).length;
 // Bilinmeyen konu Fetih'e girmez; konu haritasında "Bilmiyorum" değişince kendiliğinden girer
 const fhUnk=(m,e)=>{const t=tget(e.kind==="AYT"?"AYT":"TYT",m.ders,m.grup);return t?.s?t.s==="Bilmiyorum":m.tip==="BİLİNMEYEN KONU"};
-const fhN=(m,e)=>m.defter||(!fhDone(m)&&fhUnk(m,e))?0:(+m.adet||1);const fhHas=e=>e.mistakes.some(m=>fhN(m,e)>0);
+// Kullanıcının kaldırttığı konular (meta/config gizli): Fetihte ve panoda görünmez, kayıt durur
+const gizliMi=(m,e)=>(S.cfg.gizli||[]).includes(tk(e.kind==="AYT"?"AYT":"TYT",m.ders,m.grup));
+const fhN=(m,e)=>gizliMi(m,e)||m.defter||(!fhDone(m)&&fhUnk(m,e))?0:(+m.adet||1);const fhHas=e=>e.mistakes.some(m=>fhN(m,e)>0);
 function fhStats(list){let t=0,d=0;list.forEach(e=>e.mistakes.forEach(m=>{const a=fhN(m,e);t+=a;d+=Math.min(a,fhDone(m))}));return{t,d}}
 function fhList(){const st=S.cfg.fetihStart||"";return S.exams.filter(e=>(e.date||"")>=st&&!!e.date).filter(e=>S.fh.src==="hepsi"?true:S.fh.src==="brans"?e.kind==="BRANS":e.kind!=="BRANS").filter(fhHas).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.no||0)-(a.no||0))}
 function fetihCard(){const st=S.cfg.fetihStart||"";const L=S.exams.filter(e=>(e.date||"")>=st&&!!e.date&&fhHas(e));const {t,d}=fhStats(L);
@@ -1312,7 +1314,7 @@ document.addEventListener("click",async ev=>{if(S.view!=="tipler")return;const b
 S.pn={mode:"pano",x:0,y:0,k:1,init:false};try{if(localStorage.getItem("corpus-pano")==="liste")S.pn.mode="liste"}catch(e){}
 const PNW=200,PNH=206,PNT=112;const pnTh=new Map();
 const pnEg=k=>{let h=7;for(const c of k)h=(h*31+c.charCodeAt(0))%997;return (h%61-30)/10};
-function pnSorular(){const L=[];S.exams.forEach(e=>e.mistakes.forEach((m,i)=>{const d=m.defter&&S.defter.find(x=>x.id===m.defter);if(m.img||S.tipler.some(t=>(t.ornekler||[]).includes(e.id+"|"+i)))L.push({k:e.id+"|"+i,ders:m.ders||"Diğer",grup:m.grup||m.konu||"",konu:m.konu||m.grup||"",img:m.img||"",hk:m.hk,cz:!!(d?d.cozum:m.cozum),t:e.date||"",yer:tpAd(e)})}));
+function pnSorular(){const L=[];S.exams.forEach(e=>e.mistakes.forEach((m,i)=>{if(gizliMi(m,e))return;const d=m.defter&&S.defter.find(x=>x.id===m.defter);if(m.img||S.tipler.some(t=>(t.ornekler||[]).includes(e.id+"|"+i)))L.push({k:e.id+"|"+i,ders:m.ders||"Diğer",grup:m.grup||m.konu||"",konu:m.konu||m.grup||"",img:m.img||"",hk:m.hk,cz:!!(d?d.cozum:m.cozum),t:e.date||"",yer:tpAd(e)})}));
   S.defter.filter(q=>q.img&&!q.from).forEach(q=>L.push({k:"defter|"+q.id,ders:q.ders||"Diğer",grup:q.grup||q.konu||"",konu:q.konu||"",img:q.img,hk:q.hk,cz:!!q.cozum,t:q.created||"",yer:"Yanlış defteri"}));
   return L.sort((a,b)=>a.t.localeCompare(b.t)||a.k.localeCompare(b.k,"tr",{numeric:true}))}
 // Blueprint yerleşimi: fotoğraflar doğrudan birbirine bağlanır, serbest dağılır. Her ders için birçok yerleşim denenir, iplerin en az kesiştiği seçilir. Rastgelelik sabit tohumludur: aynı veri hep aynı yerleşimi verir.
