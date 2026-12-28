@@ -21,10 +21,11 @@ Canlı: https://osmanucar038-dot.github.io/CORPUS-/ (GitHub Pages, `main` dalı,
 Supabase `docs(coll, id, data jsonb)`: `exams`, `log` (ajanda), `plan`, `defter`, `tipler`, `meta/config`. Görseller `blobs`.
 - `exams`: scores [{ders, soru, d, y, b}], mistakes [{ders, grup, konu, durum, soruNo, hk, img, testler, defter}]. Net = D − Y/4.
 - `tipler` (Konular > Soru tipleri): {sinav, ders, tip, hk, neden, ipucu, ornekler ["denemeId|yanlış sırası"], durum acik|tamam}. Kaç kez kaçtığı `ornekler`den sayılır. Yeni yanlış girilince uyan tipe eklenir, bir tip ikinci kez görülünce yeni kart açılır. `neden` yalnız kullanıcının söylediğidir, tahmin yazılmaz. Yeni yanlış `mistakes` listesinin sonuna eklenir, sıra bozulursa bağlar kayar.
-- Soru tipleri sayfası mantar pano olarak açılır (`vPano`), liste ikinci görünüm. Kırmızı ip aynı soru tipi, beyaz ip aynı `grup`. Panoda `blobs` içindeki `th-<görsel>` küçük kopyası kullanılır, yoksa uygulama üretir. Kalem çözümü yanlışın içine `cozum`, `cozumAt`, `czid` olarak yazılır; bu alanlar korunur.
+- Soru tipleri sayfası pano olarak açılır (`vPano`), liste ikinci görünüm. Kırmızı ip aynı soru tipi, noktalı ip aynı `grup`. Panoda `blobs` içindeki `th-<görsel>` küçük kopyası kullanılır, yoksa uygulama üretir. Kalem çözümü yanlışın içine `cozum`, `cozumAt`, `czid` olarak yazılır; bu alanlar korunur.
 - `hk`: K bilmiyordum, Y yanlış yöntem, İ işlem hatası, O yanlış okuma, Z süre yetmedi.
 - `meta/config` yazılırken var olan alanlar korunur, özellikle `temaV` ve `skin`.
 - Alan adlarını değiştirme, eski kayıtlar bozulur.
+- `meta/space` eski Uzay sekmesinin verisi (yıldız, blueprint, ısı görünümleri kullanıcı isteğiyle kaldırıldı, 28 Aralık 2026). Kayıt duruyor, uygulama okumaz. Bu sekmeyi geri ekleme.
 - Yerelde giriş yapılmadan veri gelmez. Deneme için sahte veri kullan, canlı veriye deneme kaydı yazma.
 
 ## Kurallar
@@ -35,9 +36,7 @@ Supabase `docs(coll, id, data jsonb)`: `exams`, `log` (ajanda), `plan`, `defter`
 - Yapılmayan dersler ertesi gün hatırlatılmaz.
 - Dokunma alanı en az 44 pt. Yanlış basılabilen her işlemin geri alması olsun.
 
-## Pano dalı: tasarım bekliyor
-Bu dal (`pano`) canlıda değil. İşlev bitti, kullanıcı görünümü uygulama temasına uymuyor diye beğenmedi.
-- Değişecek yer: `kaynak/corpus.html` içinde `.pn*` stilleri, `pnMantar()` (zemin dokusu), `vPano()` içindeki ip ve raptiye renkleri. Tema kuralları `tema/apple.css` içine de yazılabilir.
-- Korunacak: kart ölçüleri `PNW`, `PNH`, `PNX`, `PNY` ile `.pnc`, `.pnt` genişlik ve yüksekliği aynı kalmalı, ipler bunlara göre çizilir. `data-ps`, `data-pt`, `data-th`, `data-pnd`, `data-pnm` ve `pn` ile başlayan id'ler değişmez.
-- Anlamı olan renkler: iki ip türü birbirinden ayrılmalı (aynı soru tipi, aynı konu). Raptiye rengi hata kodudur (`HKC`).
-- Kullanıcı önizlemeyi onaylayınca `main`'e birleştirilir, bu bölüm silinir. Bu daldayken `yayinla.sh "mesaj"` çalıştırma.
+## Pano (Konular > Soru tipleri)
+- Yerleşim (`pnGraf`, `pnKume`, `pnYer`): fotoğraflar doğrudan birbirine bağlanır, arada konu düğümü yok (kullanıcının isteği). Soru tipi notu tek iple bir fotoğrafa bağlıdır. Birçok yerleşim denenir, iplerin en az kesiştiği seçilir. Tohum sabittir, aynı veri aynı yerleşimi verir.
+- Kart ölçüleri `PNW`, `PNH`, `PNT`; CSS'teki `.pnc`, `.pnt` ile aynı kalmalı.
+- Düz kırmızı ip aynı soru tipi, noktalı gri ip aynı konu, kesikli renkli ip aynı hata türü (yalnız başka bağla ağa katılmayanları bağlar). Kartın sol üstündeki nokta hata kodudur (`HKC`).
