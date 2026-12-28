@@ -9,7 +9,7 @@ window.soloOrnek=()=>{
   const M=(ders,grup,konu,hk,durum="Yanlış",tip="Konu / Soru Tipi")=>{n++;const img="ornek"+n;foto(img,"Örnek soru "+n,R[ders]||"#b78a66");return{ders,grup,konu,tip,durum,adet:1,calisma:"Tekrar / Çalışma Bekliyor",soruNo:String(3+n*2%28),img,...(hk?{hk}:{})}};
   const E=(id,kind,name,gun,L,m,x={})=>D("exams",id,{id,kind,series:"",publisher:"Örnek Yayın",name,date:g(gun),note:"",scores:puan(L,m),mistakes:m,...x});
   E("tyt-ornek-1","TYT","Örnek 1",-20,TYT,[M("Matematik","Problemler: Hız","Hız problemi, karşılaşma","Y"),M("Matematik","Olasılık","Bağımsız olaylar","K"),M("Geometri","Üçgende Benzerlik","Temel benzerlik","K"),M("Türkçe","Paragraf","Paragraf Ulaşılamaz","O"),M("Fizik","Optik","Kırılma","K","Boş")]);
-  E("tyt-ornek-2","TYT","Örnek 2",-6,TYT,[M("Matematik","Problemler: Hız","Hız problemi, yakalama","İ"),M("Geometri","Üçgende Benzerlik","Kelebek benzerliği","Y"),M("Biyoloji","Kalıtım","Soyağacı","Y"),M("Kimya","Asitler ve Bazlar","Nötrleşme",null)]);
+  E("tyt-ornek-2","TYT","Örnek 2",-6,TYT,[M("Matematik","Problemler: Hız","Hız problemi, yakalama","İ"),M("Geometri","Üçgende Benzerlik","Kelebek benzerliği","Y"),M("Biyoloji","Kalıtım","Soyağacı","Y"),M("Kimya","Asitler ve Bazlar","Nötrleşme","İ")]);
   E("ayt-ornek-1","AYT","Örnek 1",-10,AYT,[M("Matematik","Trigonometri","Toplam fark formülleri","K","Boş","BİLİNMEYEN KONU"),M("Fizik","Çembersel Hareket","Virajda dönme","Y"),M("Kimya","Organik Kimya","Alkin tepkimeleri","K")]);
   for(let i=1;i<4;i++)E(`br-biyo-0${i}`,"BRANS",i+". Deneme",-15+i*3,[["Biyoloji",13]],i===2?[M("Biyoloji","Kalıtım","Kan grupları","İ")]:[],{series:"biyo",no:i});
   docs.find(d=>d.id==="tyt-ornek-1").data.mistakes[0].testler=[{date:g(-12),d:10,y:2,b:0}];
