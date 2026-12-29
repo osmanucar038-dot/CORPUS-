@@ -33,6 +33,8 @@ Soru tipleri yanlışa sırasıyla bağlanır. Ham kayıtta `mistakes` sırasın
 ## defter: yanlış soru
 `sinav, ders, unite, konu, sinif, grup, durum, kaynak, soruNo, not, hk, img, created`. Tekrar: `box` (0–4), `next` (tarih), `reviews` `[{date, ok}]`, `done`. Aralıklar 1, 3, 7, 21 gün. `from`: geldiği deneme.
 
+`yazi`: sorunun yazılı hali `{metin, siklar, dogru, sekil}`. Varsa fotoğraf yerine bu görünür. Yazım: `\frac{a}{b}`, `\sqrt{a}`, `x^{2}`, `a_{1}`, `**kalın**`, `__altı çizili__`, `| tablo | satırı |`, şeklin yeri `[sekil1]`. `sekil` fotoğraf kimlikleri listesidir.
+
 ## tipler: soru tipi
 `sinav, ders, tip, hk, neden, ipucu`, `ornekler` `["denemeKimliği|yanlışSırası"]`, `durum` (`acik`, `tamam`).
 

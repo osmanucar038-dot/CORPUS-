@@ -46,6 +46,11 @@ Yanlış okunan değeri **Elle düzelt** altına yaz. Tarihi değiştirirsen gü
 ## Yanlış defteri
 Soruyu düzenlerken fotoğrafı, sıradaki tekrar tarihini, doğru tekrar sayısını ve öğrenildi işaretini değiştirebilirsin. Denemeden gelen bir soruyu defterden silersen soru Fetihe döner.
 
+### Yazılı soru
+Fotoğrafta işaretin ve cevabın görünüyorsa soruyu yazılı hale getir: soruyu düzenle, **Yazılı hali**'ne metni, şıkları ve doğru cevabı yaz. Altta önizlemesi çıkar. Bundan sonra defterde fotoğraf değil yazısı görünür.
+
+**Çöz** ekranında kalemle karalar, şıkka kısa dokunup seçer, **Kontrol et**'e basarsın. Karalama saklanmaz. **Asıl fotoğraf** fotoğrafı açar.
+
 ## Hatırlatmalar
 Bugün ekranında görünür. Uygulama bildirim göndermez. Bildirim için hatırlatmada **Takvime ekle**'ye dokun.
 
