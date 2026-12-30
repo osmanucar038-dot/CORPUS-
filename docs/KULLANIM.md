@@ -53,7 +53,7 @@ Soruyu uygulamada yeniden çözmek istersen düzenle, **Yazılı hali**'ne metni
 ## Hedef ve sınav tarihi
 Yönetim > Hedef ve sınav tarihi. Hedefin, son en çok 3 genel denemenin ortalamasıyla karşılaştırılır. Kalan gün Bugün ekranında yazar, buradan kapatılır.
 
-Yeni hesapta giriş turu bir kez açılır. Yeniden açmak için: Yönetim > Giriş turu.
+Giriş turu, görmemiş herkeste bir kez açılır. Yeniden açmak için: Yönetim > Giriş turu.
 
 ## Hatırlatmalar
 Bugün ekranında görünür. Telefon uygulamasında zamanı gelince bildirim gelir. Tarayıcıda gelmez, orada **Takvime ekle**'ye dokun.
