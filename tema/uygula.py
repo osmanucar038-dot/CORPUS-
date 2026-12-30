@@ -3,7 +3,7 @@
 Kaynakları tema/apple.css ve tema/apple.js. İkinci kez çalıştırmak zarar vermez."""
 import re, pathlib, shutil
 KOK = pathlib.Path(__file__).resolve().parent.parent
-css = (KOK/"tema/apple.css").read_text(); js = (KOK/"tema/apple.js").read_text()
+css = (KOK/"tema/apple.css").read_text()+(KOK/"tema/canli.css").read_text(); js = (KOK/"tema/apple.js").read_text()+(KOK/"tema/canli.js").read_text()
 p = KOK/"app.html"; s = p.read_text()
 
 # Görünüm seçicisi, "Daha" ekranı yeniden çizilirken siliniyordu; çizimden önce başlığa geri alınır
@@ -21,17 +21,20 @@ def ekle(eski, yeni):
     s = s.replace(eski, yeni)
 
 ekle('</style>\n<script>new MutationObserver', '</style>\n<style id="tema">\n'+css+'</style>\n<script>new MutationObserver')
-ekle('<option value="hud">Kokpit</option>', '<option value="apple">Apple Koyu</option><option value="hud">Kokpit</option>')
+ekle('<option value="hud">Kokpit</option>', '<option value="apple">Apple Koyu</option><option value="orman">Orman</option><option value="okyanus">Okyanus</option><option value="peri">Peri Tozu</option><option value="hud">Kokpit</option>')
 ekle('fetih:vFetih}[S.view]||vPanel)(m);', 'fetih:vFetih}[S.view]||vPanel)(m);if(S.view==="panel"&&k2On())k2Panel(m);')
 ekle('({kodla:vKodla,', SECICI+'({kodla:vKodla,')
 kapat = '$("dlg").addEventListener("close",()=>{if($("dlg").open)return;ED=null;render()});'
 ekle(kapat, '/* TEMA BAŞ */\n'+js+'/* TEMA SON */\n'+kapat)
 cfg = 'S.cfg={series:[],topicStatus:{},...structuredClone(snap.data())};'
 ekle(cfg, cfg+'k2Goc();')
+ekle('if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;try{localStorage.setItem("solo-skin",k)}catch(e){}if(save', '$("skin").value=k;skinYaz(k);try{localStorage.setItem("solo-skin",k)}catch(e){}if(save')
+ekle('const k=S.cfg.skin;if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;', 'const k=S.cfg.skin;$("skin").value=k;skinYaz(k);')
+ekle('try{$("skin").value=localStorage.getItem("solo-skin")||""}catch(e){}', 'try{$("skin").value=localStorage.getItem("solo-skin")||"";skinYaz($("skin").value)}catch(e){}')
 # ilk kare: kayıtlı görünüm yoksa ya da eskiyse koyu Apple ile aç
 bas = r'<script>try\{(?:const|let) k=localStorage\.getItem\("solo-skin"\);.*?</script>'
 assert len(re.findall(bas, s)) == 1
-s = re.sub(bas, lambda m: '<script>try{let k=localStorage.getItem("solo-skin");if(!localStorage.getItem("solo-tema1")){k="apple";localStorage.setItem("solo-skin",k);localStorage.setItem("solo-tema1","1")}if(k)document.documentElement.dataset.skin=k}catch(e){document.documentElement.dataset.skin="apple"}</script>', s)
+s = re.sub(bas, lambda m: '<script>try{let k=localStorage.getItem("solo-skin");if(!localStorage.getItem("solo-tema1")){k="apple";localStorage.setItem("solo-skin",k);localStorage.setItem("solo-tema1","1")}const h=document.documentElement;if(["orman","okyanus","peri"].includes(k)){h.dataset.tema=k;k="apple"}if(k)h.dataset.skin=k}catch(e){document.documentElement.dataset.skin="apple"}</script>', s)
 s = s.replace('html,body{background:#050b18}', 'html,body{background:#000}').replace('<meta name="theme-color" content="#050b18">', '<meta name="theme-color" content="#000000">')
 p.write_text(s)
 for ad in ("index.html", "manifest.webmanifest"):

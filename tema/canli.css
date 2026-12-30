@@ -1,0 +1,46 @@
+/* Canlı temalar: Apple görünümünün üstüne renk, arka plan ve sayfa sonu manzarası ekler. data-skin="apple" kalır, data-tema seçer. */
+:root[data-tema=orman]{--bg:#07130d;--bg2:#12261b;--bg3:#1f3b2b;--fill:rgba(126,178,138,.2);--up:#12261b;--up2:#1f3b2b;--ink:#f3f8ee;--mut:#a5bba8;--line:rgba(150,190,160,.22);--acc:#36803a;--link:#a4e07e;--c1:#7cc65a;--glass:rgba(28,56,41,.74);--sec:#2f5a41}
+:root[data-tema=okyanus]{--bg:#03141f;--bg2:#0a2a3b;--bg3:#13415a;--fill:rgba(110,176,204,.2);--up:#0a2a3b;--up2:#13415a;--ink:#f0fafd;--mut:#9cbfcd;--line:rgba(130,185,205,.22);--acc:#077c96;--link:#66d9ee;--c1:#3cc3dd;--glass:rgba(14,56,77,.74);--sec:#1d5b78}
+:root[data-tema=peri]{--bg:#1c0a20;--bg2:#36163b;--bg3:#53245b;--fill:rgba(228,146,214,.2);--up:#36163b;--up2:#53245b;--ink:#fff4fb;--mut:#d0aed0;--line:rgba(236,170,224,.22);--acc:#c92a86;--link:#ff9fd6;--c1:#ff74c2;--glass:rgba(74,30,80,.74);--sec:#74337e}
+:root[data-tema]{--bB:#4a3a05;--accInk:#fff}
+:root[data-tema] body{background:none!important}
+:root[data-tema] :is(.subnav a[aria-current=page],.chip[aria-pressed=true],.seg button[aria-pressed=true]){background:var(--sec)!important}
+:root[data-tema] .k2n polyline{stroke:var(--link)}:root[data-tema] .k2n svg:not(.rg) circle{fill:var(--link)}
+:root[data-tema] .fmw .oc{fill:var(--bg)}:root[data-tema] .fmw .oc2{fill:var(--bg2)}
+:root[data-tema] main:not(.full){min-height:calc(100dvh - 330px);padding-bottom:40px!important}
+:root[data-tema] .k2t p{color:var(--ink)}
+:root[data-tema] .k2t{min-height:124px;justify-content:flex-start;margin-bottom:0}
+#cnl,#dip{display:none}
+:root[data-tema] #cnl{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict}
+#cnl .ust{position:absolute;left:0;right:0;top:0;height:360px;will-change:transform;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+#cnl .ust svg{position:absolute;inset:0;width:100%;height:100%}
+#cnl:not(.ana) .ust{opacity:.45}
+#cnl .p{position:absolute;left:var(--x);top:-60px;width:var(--w);height:var(--w);animation:cnDus var(--t) linear var(--g) infinite}
+#cnl .p i{display:block;width:100%;height:100%;animation:cnSal var(--s) ease-in-out var(--g) infinite alternate}
+#cnl .p svg{width:100%;height:100%;display:block}
+#cnl .p.yuk{top:auto;bottom:-60px;animation-name:cnCik}
+@keyframes cnDus{to{transform:translate3d(var(--k),calc(100vh + 140px),0)}}
+@keyframes cnCik{0%{opacity:0}10%{opacity:1}88%{opacity:1}100%{opacity:0;transform:translate3d(var(--k),calc(-100vh - 100px),0)}}
+@keyframes cnSal{from{transform:translateX(-22px) rotate(-55deg)}to{transform:translateX(22px) rotate(70deg)}}
+#cnl .p.yuk i{animation-name:cnYal}@keyframes cnYal{from{transform:translateX(-9px)}to{transform:translateX(9px)}}
+#cnl .p.isi i{animation-name:cnPar}@keyframes cnPar{from{transform:scale(.35) rotate(0);opacity:.25}to{transform:scale(1) rotate(45deg);opacity:1}}
+:root[data-tema] #dip{display:block;position:relative;height:264px;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+main.full~#dip{display:none!important}
+#dip>svg{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:max(100%,1200px);height:264px}
+#dip .sl{transform-box:fill-box;transform-origin:50% 100%;animation:cnRuz var(--s,6s) ease-in-out var(--g,0s) infinite alternate}@keyframes cnRuz{from{transform:rotate(-2.6deg)}to{transform:rotate(2.6deg)}}
+#dip .ys{animation:cnYan var(--s,4s) ease-in-out var(--g,0s) infinite alternate}@keyframes cnYan{from{opacity:.12}to{opacity:1}}
+#dip .goz{animation:cnGoz 7s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes cnGoz{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.05)}}
+#dip .yuz{animation:cnYuz var(--s,38s) linear var(--g,0s) infinite}@keyframes cnYuz{from{transform:translateX(-140px)}to{transform:translateX(1360px)}}
+#dip .kan{transform-box:fill-box;transform-origin:100% 50%;animation:cnKan .5s ease-in-out infinite alternate}#dip .kan.sag{transform-origin:0 50%}@keyframes cnKan{to{transform:scaleX(.35)}}
+#dip .ucs{animation:cnUcs 11s ease-in-out var(--g,0s) infinite alternate}@keyframes cnUcs{0%{transform:translate(0,0)}35%{transform:translate(46px,-34px)}70%{transform:translate(96px,-8px)}100%{transform:translate(150px,-46px)}}
+#cnl .isn{animation:cnIsn 9s ease-in-out infinite alternate;transform-origin:50% 0}@keyframes cnIsn{from{opacity:.35;transform:skewX(-3deg)}to{opacity:.8;transform:skewX(4deg)}}
+#cnl .yld{animation:cnYan var(--s,4s) ease-in-out var(--g,0s) infinite alternate}
+.cnP{position:fixed;z-index:80;width:22px;height:22px;pointer-events:none;margin:-11px 0 0 -11px}.cnP svg{width:100%;height:100%}
+:root[data-durgun] :is(#cnl,#dip) *{animation:none!important}:root[data-durgun] #cnl .p{display:none}
+@media(prefers-reduced-motion:reduce){:is(#cnl,#dip) *{animation:none!important}#cnl .p{display:none}}
+@media(max-width:760px){:root[data-tema] .k2t{min-height:96px}#cnl .ust{height:300px}:root[data-tema] #dip{height:348px}#dip>svg{bottom:84px}#dip::after{content:"";position:absolute;left:0;right:0;bottom:0;height:85px;background:var(--zem)}}
+:root[data-tema=orman]{--zem:#0d1f15}:root[data-tema=okyanus]{--zem:#0b2c3c}:root[data-tema=peri]{--zem:#34133a}
+/* tema seçme sayfası */
+.tms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px;margin:0 0 20px}
+.tms button{all:unset;box-sizing:border-box;cursor:pointer;border-radius:22px;overflow:hidden;background:var(--bg2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.tms button[aria-pressed=true]{box-shadow:0 0 0 3px var(--link)}.tms button:focus-visible{outline:3px solid var(--link);outline-offset:4px}
+.tms svg{display:block;width:100%;height:112px}.tms b,.tms span{display:block;padding:0 16px}.tms b{padding-top:12px;font-size:17px}.tms span{color:var(--mut);font-size:14px;padding-bottom:14px}

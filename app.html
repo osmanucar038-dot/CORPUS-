@@ -26,12 +26,12 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate .agK{font-size:14px;line-height:1.5}#authGate button.agL{background:none;border:0;padding:12px 4px;margin:-12px 0;font-size:14px;font-weight:600;color:#4da3ff}
 #metin{position:fixed;inset:0;z-index:10000;background:#000;color:#f5f5f7;overflow:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#metin .mt{max-width:680px;margin:0 auto;padding:16px 20px 64px;font:17px/1.6 -apple-system,system-ui,sans-serif}#metin button{position:sticky;top:12px;float:right;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:#0a84ff;color:#fff;font:600 16px system-ui}#metin h1{line-height:1.2;clear:none}#metin h2{margin-top:2em;font-size:20px}#metin a{color:#4da3ff}
 </style>
-<script src="supabase.js?v=1798648784"></script>
-<script src="ayar.js?v=1798648784"></script>
-<script src="ornek.js?v=1798648784"></script>
-<script src="yerel.js?v=1798648784"></script>
-<script src="karne.js?v=1798648784"></script>
-<script src="shim.js?v=1798648784"></script>
+<script src="supabase.js?v=1798657532"></script>
+<script src="ayar.js?v=1798657532"></script>
+<script src="ornek.js?v=1798657532"></script>
+<script src="yerel.js?v=1798657532"></script>
+<script src="karne.js?v=1798657532"></script>
+<script src="shim.js?v=1798657532"></script>
 <title>CORPUS Solo</title>
 
 <style>
@@ -702,9 +702,55 @@ dialog table,dialog th{background:none}dialog .etab :is(input,select){background
 }
 
 :root[data-skin=apple] #pen{background:#000}:root[data-skin=apple] #pen .btn.on{background:#fff;color:#000}
+/* Canlı temalar: Apple görünümünün üstüne renk, arka plan ve sayfa sonu manzarası ekler. data-skin="apple" kalır, data-tema seçer. */
+:root[data-tema=orman]{--bg:#07130d;--bg2:#12261b;--bg3:#1f3b2b;--fill:rgba(126,178,138,.2);--up:#12261b;--up2:#1f3b2b;--ink:#f3f8ee;--mut:#a5bba8;--line:rgba(150,190,160,.22);--acc:#36803a;--link:#a4e07e;--c1:#7cc65a;--glass:rgba(28,56,41,.74);--sec:#2f5a41}
+:root[data-tema=okyanus]{--bg:#03141f;--bg2:#0a2a3b;--bg3:#13415a;--fill:rgba(110,176,204,.2);--up:#0a2a3b;--up2:#13415a;--ink:#f0fafd;--mut:#9cbfcd;--line:rgba(130,185,205,.22);--acc:#077c96;--link:#66d9ee;--c1:#3cc3dd;--glass:rgba(14,56,77,.74);--sec:#1d5b78}
+:root[data-tema=peri]{--bg:#1c0a20;--bg2:#36163b;--bg3:#53245b;--fill:rgba(228,146,214,.2);--up:#36163b;--up2:#53245b;--ink:#fff4fb;--mut:#d0aed0;--line:rgba(236,170,224,.22);--acc:#c92a86;--link:#ff9fd6;--c1:#ff74c2;--glass:rgba(74,30,80,.74);--sec:#74337e}
+:root[data-tema]{--bB:#4a3a05;--accInk:#fff}
+:root[data-tema] body{background:none!important}
+:root[data-tema] :is(.subnav a[aria-current=page],.chip[aria-pressed=true],.seg button[aria-pressed=true]){background:var(--sec)!important}
+:root[data-tema] .k2n polyline{stroke:var(--link)}:root[data-tema] .k2n svg:not(.rg) circle{fill:var(--link)}
+:root[data-tema] .fmw .oc{fill:var(--bg)}:root[data-tema] .fmw .oc2{fill:var(--bg2)}
+:root[data-tema] main:not(.full){min-height:calc(100dvh - 330px);padding-bottom:40px!important}
+:root[data-tema] .k2t p{color:var(--ink)}
+:root[data-tema] .k2t{min-height:124px;justify-content:flex-start;margin-bottom:0}
+#cnl,#dip{display:none}
+:root[data-tema] #cnl{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict}
+#cnl .ust{position:absolute;left:0;right:0;top:0;height:360px;will-change:transform;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+#cnl .ust svg{position:absolute;inset:0;width:100%;height:100%}
+#cnl:not(.ana) .ust{opacity:.45}
+#cnl .p{position:absolute;left:var(--x);top:-60px;width:var(--w);height:var(--w);animation:cnDus var(--t) linear var(--g) infinite}
+#cnl .p i{display:block;width:100%;height:100%;animation:cnSal var(--s) ease-in-out var(--g) infinite alternate}
+#cnl .p svg{width:100%;height:100%;display:block}
+#cnl .p.yuk{top:auto;bottom:-60px;animation-name:cnCik}
+@keyframes cnDus{to{transform:translate3d(var(--k),calc(100vh + 140px),0)}}
+@keyframes cnCik{0%{opacity:0}10%{opacity:1}88%{opacity:1}100%{opacity:0;transform:translate3d(var(--k),calc(-100vh - 100px),0)}}
+@keyframes cnSal{from{transform:translateX(-22px) rotate(-55deg)}to{transform:translateX(22px) rotate(70deg)}}
+#cnl .p.yuk i{animation-name:cnYal}@keyframes cnYal{from{transform:translateX(-9px)}to{transform:translateX(9px)}}
+#cnl .p.isi i{animation-name:cnPar}@keyframes cnPar{from{transform:scale(.35) rotate(0);opacity:.25}to{transform:scale(1) rotate(45deg);opacity:1}}
+:root[data-tema] #dip{display:block;position:relative;height:264px;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+main.full~#dip{display:none!important}
+#dip>svg{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:max(100%,1200px);height:264px}
+#dip .sl{transform-box:fill-box;transform-origin:50% 100%;animation:cnRuz var(--s,6s) ease-in-out var(--g,0s) infinite alternate}@keyframes cnRuz{from{transform:rotate(-2.6deg)}to{transform:rotate(2.6deg)}}
+#dip .ys{animation:cnYan var(--s,4s) ease-in-out var(--g,0s) infinite alternate}@keyframes cnYan{from{opacity:.12}to{opacity:1}}
+#dip .goz{animation:cnGoz 7s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes cnGoz{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.05)}}
+#dip .yuz{animation:cnYuz var(--s,38s) linear var(--g,0s) infinite}@keyframes cnYuz{from{transform:translateX(-140px)}to{transform:translateX(1360px)}}
+#dip .kan{transform-box:fill-box;transform-origin:100% 50%;animation:cnKan .5s ease-in-out infinite alternate}#dip .kan.sag{transform-origin:0 50%}@keyframes cnKan{to{transform:scaleX(.35)}}
+#dip .ucs{animation:cnUcs 11s ease-in-out var(--g,0s) infinite alternate}@keyframes cnUcs{0%{transform:translate(0,0)}35%{transform:translate(46px,-34px)}70%{transform:translate(96px,-8px)}100%{transform:translate(150px,-46px)}}
+#cnl .isn{animation:cnIsn 9s ease-in-out infinite alternate;transform-origin:50% 0}@keyframes cnIsn{from{opacity:.35;transform:skewX(-3deg)}to{opacity:.8;transform:skewX(4deg)}}
+#cnl .yld{animation:cnYan var(--s,4s) ease-in-out var(--g,0s) infinite alternate}
+.cnP{position:fixed;z-index:80;width:22px;height:22px;pointer-events:none;margin:-11px 0 0 -11px}.cnP svg{width:100%;height:100%}
+:root[data-durgun] :is(#cnl,#dip) *{animation:none!important}:root[data-durgun] #cnl .p{display:none}
+@media(prefers-reduced-motion:reduce){:is(#cnl,#dip) *{animation:none!important}#cnl .p{display:none}}
+@media(max-width:760px){:root[data-tema] .k2t{min-height:96px}#cnl .ust{height:300px}:root[data-tema] #dip{height:348px}#dip>svg{bottom:84px}#dip::after{content:"";position:absolute;left:0;right:0;bottom:0;height:85px;background:var(--zem)}}
+:root[data-tema=orman]{--zem:#0d1f15}:root[data-tema=okyanus]{--zem:#0b2c3c}:root[data-tema=peri]{--zem:#34133a}
+/* tema seçme sayfası */
+.tms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px;margin:0 0 20px}
+.tms button{all:unset;box-sizing:border-box;cursor:pointer;border-radius:22px;overflow:hidden;background:var(--bg2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.tms button[aria-pressed=true]{box-shadow:0 0 0 3px var(--link)}.tms button:focus-visible{outline:3px solid var(--link);outline-offset:4px}
+.tms svg{display:block;width:100%;height:112px}.tms b,.tms span{display:block;padding:0 16px}.tms b{padding-top:12px;font-size:17px}.tms span{color:var(--mut);font-size:14px;padding-bottom:14px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<script>try{let k=localStorage.getItem("solo-skin");if(!localStorage.getItem("solo-tema1")){k="apple";localStorage.setItem("solo-skin",k);localStorage.setItem("solo-tema1","1")}if(k)document.documentElement.dataset.skin=k}catch(e){document.documentElement.dataset.skin="apple"}</script>
+<script>try{let k=localStorage.getItem("solo-skin");if(!localStorage.getItem("solo-tema1")){k="apple";localStorage.setItem("solo-skin",k);localStorage.setItem("solo-tema1","1")}const h=document.documentElement;if(["orman","okyanus","peri"].includes(k)){h.dataset.tema=k;k="apple"}if(k)h.dataset.skin=k}catch(e){document.documentElement.dataset.skin="apple"}</script>
 </head>
 <body>
 <header><div class="bar">
@@ -712,7 +758,7 @@ dialog table,dialog th{background:none}dialog .etab :is(input,select){background
 <nav id="nav">
 <a href="#panel" data-g="panel"><i class="ni">◉</i>Bugün</a><a href="#tyt" data-g="tyt"><i class="ni">▤</i>Denemeler</a><a href="#konular" data-g="konular"><i class="ni">◈</i>Konular</a><a href="#fetih" data-g="fetih"><i class="ni">⬢</i>Fetih</a><a href="#ajanda" data-g="ajanda"><i class="ni">▦</i>Ajanda</a><a href="#defter" data-g="more" class="morelink"><i class="ni">⋯</i>Daha</a>
 </nav>
-<select class="skinsel" id="skin" aria-label="Görünüm" hidden><option value="">Klasik</option><option value="terminal">Terminal</option><option value="apple">Apple Koyu</option><option value="hud">Kokpit</option><option value="brutal">Brutal</option><option value="vapor">Vapor</option></select>
+<select class="skinsel" id="skin" aria-label="Görünüm" hidden><option value="">Klasik</option><option value="terminal">Terminal</option><option value="apple">Apple Koyu</option><option value="orman">Orman</option><option value="okyanus">Okyanus</option><option value="peri">Peri Tozu</option><option value="hud">Kokpit</option><option value="brutal">Brutal</option><option value="vapor">Vapor</option></select>
 <span class="sync" id="sync">Bağlanıyor…</span>
 <button class="btn pri" id="addBtn">+ Ekle</button>
 </div></header>
@@ -2119,7 +2165,7 @@ function planEdit(ds){
 }
 
 /* --- YÖNETİM --- */
-const YON={sorun:["Sorun bildir","Bozuk bir şey ya da önerin varsa yaz"],hedef:["Hedef ve sınav tarihi","Ders ders hedef net, kalan gün"],tur:["Giriş turu","Paneller ne işe yarar"],denemeler:["Denemeler","Netler, yanlışlar"],ajanda:["Ajanda günleri","Satırlar, süre, enerji"],planlar:["Planlar","Her günün dersleri"],defter:["Defter soruları","Tekrar tarihi, yazılı hali, not"],tipler:["Soru tipleri","Neden, ipucu, örnek sorular"],
+const YON={tema:["Tema","Orman, Okyanus, Peri Tozu, Apple Koyu"],sorun:["Sorun bildir","Bozuk bir şey ya da önerin varsa yaz"],hedef:["Hedef ve sınav tarihi","Ders ders hedef net, kalan gün"],tur:["Giriş turu","Paneller ne işe yarar"],denemeler:["Denemeler","Netler, yanlışlar"],ajanda:["Ajanda günleri","Satırlar, süre, enerji"],planlar:["Planlar","Her günün dersleri"],defter:["Defter soruları","Tekrar tarihi, yazılı hali, not"],tipler:["Soru tipleri","Neden, ipucu, örnek sorular"],
 seriler:["Branş serileri","Ekle, sırala, sil"],hatirlatma:["Hatırlatmalar","Ekle, düzenle, takvime aktar"],bekleyen:["Eklenecek denemeler","Çözdüğün, henüz girmediğin"],liste:["Çalışma listesi","Plandaki dersler ve öneriler"],fetih:["Fetih ayarı","Başlangıç tarihi, gizli konular"],yz:["Yapay zekâ bağlantısı","Claude ya da benzerini bağla"],
 gecmis:["Son işlemler","Geri al"],yedek:["Yedek","İndir, geri yükle"],ham:["Ham kayıtlar","Verinin kendisini düzenle"],hesap:["Hesap ve gizlilik","Şifre, metinler, hesap silme"]};
 const satirL=(L,bos)=>L.length?`<div class="yl">${L.join("")}</div>`:`<p class="empty">${bos}</p>`;
@@ -2129,7 +2175,7 @@ const ad=(c,id,v)=>c==="exams"?(v?label({...v,id}):id):c==="log"?"Ajanda "+fd(id
 function vYonet(m){
   const y=YON[S.yon]?S.yon:"";const ara=S.yAra||"";const uy=t=>!ara||t.toLocaleLowerCase("tr").includes(ara.toLocaleLowerCase("tr"));
   if(!y){const g=(b,L)=>`<h2>${b}</h2><div class="yl">${L.map(k=>`<a class="ylb" href="#yonet/${k}"><div><b>${YON[k][0]}</b><span>${YON[k][1]}</span></div></a>`).join("")}</div>`;
-    m.innerHTML=`<h1>Yönetim</h1><p class="sub">Buradaki her şeyi elle ekleyebilir, değiştirebilir, silebilirsin.</p>${g("Kayıtlar",["denemeler","ajanda","planlar","defter","tipler"])}${g("Ayarlar",["hedef","hatirlatma","bekleyen","liste","seriler","fetih","yz","tur"])}${g("Güvenlik",["gecmis","yedek","hesap","sorun"])}<details class="ek" id="yGel"><summary>Gelişmiş</summary><p class="note">Emin değilsen buraya dokunma. Önce yedek al.</p><div class="yl"><a class="ylb" href="#yonet/ham"><div><b>${YON.ham[0]}</b><span>${YON.ham[1]}</span></div></a></div></details>`;return}
+    m.innerHTML=`<h1>Yönetim</h1><p class="sub">Buradaki her şeyi elle ekleyebilir, değiştirebilir, silebilirsin.</p>${g("Kayıtlar",["denemeler","ajanda","planlar","defter","tipler"])}${g("Ayarlar",["tema","hedef","hatirlatma","bekleyen","liste","seriler","fetih","yz","tur"])}${g("Güvenlik",["gecmis","yedek","hesap","sorun"])}<details class="ek" id="yGel"><summary>Gelişmiş</summary><p class="note">Emin değilsen buraya dokunma. Önce yedek al.</p><div class="yl"><a class="ylb" href="#yonet/ham"><div><b>${YON.ham[0]}</b><span>${YON.ham[1]}</span></div></a></div></details>`;return}
   let h="",bas="";const arama=`<input type="search" id="yAra" value="${esc(ara)}" placeholder="Ara" aria-label="Ara">`;
   if(y==="denemeler"){bas=`<button class="btn pri" id="yYeni">+ Deneme ekle</button><button class="btn ghost" id="yKarne">Karneden ekle</button>${arama}`;h=satirL([...S.exams].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).filter(e=>uy(label(e)+" "+(e.publisher||""))).map(e=>satirB(`data-open="${esc(e.id)}"`,esc(label(e)),`${f2(exNet(e))} net · ${e.mistakes.length} yanlış kaydı`)),"Deneme yok.")}
   if(y==="ajanda"){bas=`<button class="btn pri" id="yYeni">+ Gün ekle</button><button class="btn ghost" id="yToplu2">Metin yapıştır</button>${arama}`;h=satirL([...S.log].sort((a,b)=>b.date.localeCompare(a.date)).filter(d=>uy(fd(d.date)+" "+(d.lines||[]).join(" "))).map(d=>satirB(`data-yaj="${esc(d.date)}"`,`${fd(d.date)} ${dayName(d.date)}`,`${daySoru(d)} soru · ${hm(d.min)}${d.enerji?" · enerji "+d.enerji:""}`)),"Gün yok.")}
@@ -2149,6 +2195,7 @@ function vYonet(m){
   if(y==="ham"){const c=S.yCol||"exams";const L=solo.kayitlar().filter(k=>k.coll===c).sort((a,b)=>b.id.localeCompare(a.id)).filter(k=>uy(k.id+" "+ad(c,k.id,k.data)));bas=`<button class="btn pri" id="yYeni">+ Kayıt ekle</button>${arama}`;
     h=`<p class="note">Verinin veritabanındaki hali. Diğer ekranlarda bulamadığın bir alanı buradan değiştir.</p><div class="chips">${Object.entries(YCOL).map(([k,l])=>`<button class="chip" data-yc="${k}" aria-pressed="${k===c}">${l}</button>`).join("")}</div>`+satirL(L.map(k=>satirB(`data-yham="${esc(k.coll+"/"+k.id)}"`,esc(ad(c,k.id,k.data)),esc(k.id))),"Kayıt yok.")}
   if(y==="yz"){bas=solo.ornek?"":`<button class="btn pri" id="yYeni">+ Bağlantı ekle</button>`;h=solo.ornek?'<p class="empty">Bağlantı için hesap açman gerekir.</p>':'<div id="yzL"><p class="note">Yükleniyor…</p></div>';if(!solo.ornek)yzCiz()}
+  if(y==="tema")h=temaSayfa();
   if(y==="sorun")h=`<div class="card"><label class="f">Ne oldu?<textarea id="srM" rows="5" maxlength="1500" placeholder="Ne yapıyordun, ne oldu, ne olmasını bekliyordun?">${esc(S.srM||"")}</textarea></label><p class="note">Mesajına şu satır eklenir: ${esc(cihaz())}. Kayıtların gönderilmez.</p><div class="ykb"><button class="btn pri" id="srG">E-postayla gönder</button><button class="btn ghost" id="srK">Kopyala</button></div><p class="note">E-posta uygulaman açılmazsa Kopyala'ya dokun, ${esc(solo.iletisim)} adresine yapıştır. Şifreni ya da bağlantı adresini yazma.</p></div>`;
   if(y==="hedef")h=`<div id="hdF">${sinavForm()}${hedefForm()}<div class="ykb"><button class="btn pri" id="hdK">Kaydet</button></div></div>`;
   if(y==="tur")h=`<p>Sınav tarihini ve hedeflerini kurar, sonra panelleri tek tek anlatır. Var olan kayıtların değişmez.</p><div class="ykb"><button class="btn pri" id="turAc">Turu başlat</button><button class="btn ghost" id="turGz">Yalnız panelleri gez</button></div>`;
@@ -2376,11 +2423,83 @@ V(AJC,["mat","mat2","geo","fiz","fiz2","kim","kim2","bio","bio2","tur","sos"]);V
 /* Apple Koyu'ya tek seferlik geçiş. Sonra Görünüm'den seçilen neyse o kalır. */
 let k2Gocen=false;
 function k2Goc(){if(S.cfg.temaV===1)return;S.cfg.skin="apple";S.cfg.temaV=1;if(k2Gocen)return;k2Gocen=true;S.db.doc("meta/config").set({...S.cfg,updatedAt:new Date().toISOString()}).catch(()=>{})}
+/* ---------- Canlı temalar ----------
+   Çizimlerin hepsi burada kodla üretilir, dışarıdan görsel gelmez. Tanınan bir karakter ya da marka çizilmez. */
+const TEMA={orman:["Orman","Düşen yapraklar, ateş böcekleri"],okyanus:["Okyanus","Yükselen baloncuklar, balıklar"],peri:["Peri Tozu","Pembe parıltılar, kelebekler"]};
+const cnR=s=>()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0),((s^s>>>14)>>>0)/4294967296);
+const cnN=n=>Math.round(n*10)/10;
+/* çam: aşağı sarkan dallar */
+function cnCam(x,y,h,r){const n=5+Math.floor(r()*2),w=h*(.2+r()*.05);let L="",R="";for(let i=0;i<n;i++){const a=y-h+h*.9*(i+1)/n,b=w*(i+1.1)/n*(.9+r()*.2),c=a-h*.045;L=` Q${cnN(x-b*.35)} ${cnN(a-h*.06)} ${cnN(x-b)} ${cnN(a)} L${cnN(x-b*.42)} ${cnN(c)}`+"";R+=L}
+  let S="";for(let i=n-1;i>=0;i--){const a=y-h+h*.9*(i+1)/n,b=w*(i+1.1)/n*(.9+r()*.2),c=a-h*.045;S+=` L${cnN(x+b*.42)} ${cnN(c)} L${cnN(x+b)} ${cnN(a)} Q${cnN(x+b*.35)} ${cnN(a-h*.06)} ${cnN(x+(i?w*i/n*.3:0))} ${cnN(i?y-h+h*.9*i/n:y-h)}`}
+  return `M${cnN(x)} ${cnN(y-h)}${R} L${cnN(x-h*.018)} ${cnN(y-h*.13)} V${cnN(y+8)} H${cnN(x+h*.018)} V${cnN(y-h*.13)}${S}Z`}
+const cnTepe=(y,g,s,W=1200,H=264)=>{const r=cnR(s);let d=`M0 ${H} V${y}`,x=0,py=y;while(x<W){const nx=Math.min(W,x+150+r()*120),ny=y+(r()-.5)*g;d+=` C${cnN(x+(nx-x)/2)} ${cnN(py)} ${cnN(x+(nx-x)/2)} ${cnN(ny)} ${cnN(nx)} ${cnN(ny)}`;x=nx;py=ny}return d+` V${H}Z`};
+const CN_SEK={
+ yaprak:c=>`<svg viewBox="0 0 24 24"><path d="M3 21C3 10 9 3 21 3c0 12-7 18-16 16z" fill="${c}"/><path d="M4 20C8 14 12 10 17 7" stroke="#0006" stroke-width="1.2" fill="none"/></svg>`,
+ baloncuk:c=>`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-width="1.3"/><path d="M6.5 9.5a6.5 6.5 0 0 1 4-4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`,
+ parilti:c=>`<svg viewBox="0 0 24 24"><path d="M12 1c1 7 4 10 11 11-7 1-10 4-11 11-1-7-4-10-11-11 7-1 10-4 11-11z" fill="${c}"/></svg>`,
+ yildiz:c=>CN_SEK.parilti(c)};
+const CN_RENK={orman:["#7fb24a","#c9a13b","#4f8f45","#a86f2c"],okyanus:["#8fe3f5","#5cc6e0","#c6f4ff"],peri:["#ffb3e0","#ffe08a","#ff7ac6","#e3b8ff"]};
+function cnUst(t){const r=cnR(7);let s="";const Y=(n,c)=>Array.from({length:n},()=>`<circle class="yld" style="--s:${cnN(2+r()*4)}s;--g:-${cnN(r()*6)}s" cx="${cnN(r()*1200)}" cy="${cnN(r()*190)}" r="${cnN(.8+r()*1.3)}" fill="${c}"/>`).join("");
+  if(t==="orman"){const k=(n,y,a,b,c,sd)=>{const q=cnR(sd);return `<path fill="${c}" d="${Array.from({length:n},(_,i)=>cnCam(i*1200/n+q()*30,y+q()*14,a+q()*b,q)).join("")}"/>`};
+    s=`<defs><linearGradient id="cg" x2="0" y2="1"><stop stop-color="#123a33"/><stop offset="1" stop-color="#07130d"/></linearGradient></defs><rect width="1200" height="360" fill="url(#cg)"/>${Y(46,"#e8f3d8")}<g transform="translate(120 28)"><circle cx="985" cy="92" r="60" fill="#f4efd0" opacity=".08"/><circle cx="985" cy="92" r="32" fill="#f4efd0"/><circle cx="974" cy="85" r="6" fill="#ddd6b0"/><circle cx="995" cy="103" r="4.5" fill="#ddd6b0"/></g><path d="M0 300 L120 190 210 238 340 130 430 210 540 168 690 262 830 176 930 226 1060 140 1200 236 V360 H0Z" fill="#12332a"/><path d="M340 130 L372 158 352 162 334 182 312 160z M1060 140 L1086 160 1066 164 1048 178 1034 162z" fill="#6f9184"/>${k(34,322,70,46,"#0f2b20",3)}${k(26,362,84,52,"#0b2017",9)}`}
+  if(t==="okyanus")s=`<defs><linearGradient id="cg" x2="0" y2="1"><stop stop-color="#0c6079"/><stop offset="1" stop-color="#03141f"/></linearGradient><linearGradient id="ci" x2="0" y2="1"><stop stop-color="#a6f0ff" stop-opacity=".42"/><stop offset="1" stop-color="#a6f0ff" stop-opacity="0"/></linearGradient></defs><rect width="1200" height="360" fill="url(#cg)"/>${[[120,70,150],[330,44,110],[560,90,190],[800,52,130],[980,80,170]].map(([x,a,b],i)=>`<path class="isn" style="animation-delay:-${i*2.3}s" d="M${x} -10 h${a} l${b-a+60} 370 h-${b}z" fill="url(#ci)"/>`).join("")}<path d="M0 0H1200V16 Q1150 34 1100 18T1000 18 900 18 800 18 700 18 600 18 500 18 400 18 300 18 200 18 100 18 0 18Z" fill="#c9f7ff" opacity=".22"/>`;
+  if(t==="peri")s=`<defs><linearGradient id="cg" x2="0" y2="1"><stop stop-color="#7a2372"/><stop offset=".55" stop-color="#451650"/><stop offset="1" stop-color="#1c0a20"/></linearGradient><linearGradient id="ck"><stop stop-color="#ff8fd0" stop-opacity="0"/><stop offset=".5" stop-color="#ffd0ee"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></linearGradient></defs><rect width="1200" height="360" fill="url(#cg)"/>${Y(60,"#ffe6f7")}<path d="M1118 74a46 46 0 1 0 30 80 38 38 0 1 1-30-80z" fill="#ffe9b8"/><path class="yld" style="--s:6s" d="M-20 236C220 96 420 300 660 176S1020 90 1230 190" stroke="url(#ck)" stroke-width="3" fill="none"/><path class="yld" style="--s:8s;--g:-3s" d="M-20 262C240 140 430 322 690 210S1040 130 1230 224" stroke="url(#ck)" stroke-width="1.6" fill="none"/>${Array.from({length:26},()=>{const x=r()*1200,z=2+r()*5,y=150+r()*110;return `<path class="yld" style="--s:${cnN(1.5+r()*3)}s;--g:-${cnN(r()*4)}s" transform="translate(${cnN(x)} ${cnN(y)}) scale(${cnN(z/8)})" d="M0-10C1-3 3-1 10 0 3 1 1 3 0 10-1 3-3 1-10 0-3-1-1-3 0-10z" fill="${CN_RENK.peri[Math.floor(r()*4)]}"/>`}).join("")}<path d="M0 330 C180 250 330 320 520 286S880 240 1200 312 V360H0Z" fill="#2b0f31"/>`;
+  return `<svg viewBox="0 0 1200 360" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">${s}</svg>`}
+function cnDip(t){const r=cnR(21);let s="";
+  if(t==="orman"){const k=(n,y,a,b,c,sd)=>{const q=cnR(sd);return `<path fill="${c}" d="${Array.from({length:n},(_,i)=>cnCam(i*1200/n+q()*36,y+q()*12,a+q()*b,q)).join("")}"/>`};
+    s=`${k(38,196,78,60,"#0e2419",5)}<path d="${cnTepe(188,18,4)}" fill="#0e2419"/>${k(24,232,88,70,"#143223",11)}<path d="${cnTepe(222,16,8)}" fill="#143223"/>
+<g transform="translate(596 178)"><path d="M44 14V-12h9V20z" fill="#24503a"/><path d="M-6 26L30-4 66 26z" fill="#2b5a40"/><path d="M2 24H58V56H2z" fill="#1c4430"/><rect x="11" y="31" width="13" height="13" rx="2" fill="#ffd36b"/><path d="M17.5 31v13M11 37.5h13" stroke="#8a5f14" stroke-width="1.4"/><path d="M36 56V38a7 7 0 0 1 14 0v18z" fill="#0a1a12"/></g>
+${[[250,150],[905,158]].map(([x,y],i)=>`<g class="goz" style="animation-delay:-${i*3}s" fill="#ffe07a"><circle cx="${x}" cy="${y}" r="2.6"/><circle cx="${x+9}" cy="${y}" r="2.6"/></g>`).join("")}
+${[[90,1],[205,.8],[420,1.1],[505,.7],[735,.9],[830,1.15],[1010,.8],[1120,1.05]].map(([x,z],i)=>`<g class="sl" style="--s:${5+i%3}s;--g:-${i}s"><path d="${cnCam(x,258,118*z,cnR(i+31))}" fill="#0a1b12"/></g>`).join("")}<path d="${cnTepe(244,10,12)}" fill="#0d1f15"/>
+${Array.from({length:18},()=>`<circle class="ys" style="--s:${cnN(1.6+r()*3)}s;--g:-${cnN(r()*5)}s" cx="${cnN(r()*1200)}" cy="${cnN(120+r()*120)}" r="${cnN(1.6+r()*1.6)}" fill="#e9f77c"/>`).join("")}`}
+  if(t==="okyanus"){const dal=(x,y,b,a,n)=>{if(!n)return"";const x2=x+Math.cos(a)*b,y2=y+Math.sin(a)*b;return `M${cnN(x)} ${cnN(y)}L${cnN(x2)} ${cnN(y2)}`+dal(x2,y2,b*.76,a-.42-r()*.16,n-1)+dal(x2,y2,b*.76,a+.38+r()*.16,n-1)},yos=(x,h,c,i)=>{let d=`M${x} 258`,u="";const n=Math.round(h/20);for(let j=1;j<=n;j++){const y=258-j*20,o=j%2?9:-9;d+=` Q${x+o} ${y+10} ${x} ${y}`;u+=`M${x} ${y+8}q${o*2.1} -3 ${o*2.4} -15q${-o*1.8} 1 ${-o*2.4} 13z`}return `<g class="sl" style="--s:${4+i%4}s;--g:-${i*1.3}s" fill="${c}"><path d="${d}" stroke="${c}" stroke-width="4" stroke-linecap="round" fill="none"/><path d="${u}"/></g>`},bal=(y,z,s,g,c)=>`<g class="yuz" style="--s:${s}s;--g:-${g}s"><g transform="translate(0 ${y}) scale(${z})" fill="${c}"><path d="M0 0C10-13 32-14 46 0 32 14 10 13 0 0z"/><path d="M4 0L-14-10C-10-3-10 3-14 10z"/><circle cx="36" cy="-2.5" r="2.2" fill="#04202e"/></g></g>`;
+    s=`<path d="${cnTepe(176,34,3)}" fill="#07222f"/>${[60,300,520,840,1080].map((x,i)=>yos(x,110+r()*50,"#0c3b45",i)).join("")}<path d="${cnTepe(208,24,6)}" fill="#0a2a39"/>
+${bal(92,.8,44,8,"#2f9db4")}${bal(70,.55,44,9.4,"#2f9db4")}${bal(108,.5,44,10.2,"#2f9db4")}${bal(140,1,31,20,"#ff9a6b")}${bal(158,.6,58,40,"#ffd166")}
+${[[180,24,"#d9567a"],[640,28,"#e88b5a"],[985,22,"#b96ad0"]].map(([x,b,c],i)=>`<path class="sl" style="--s:${8+i}s" d="${dal(x,246,b,-Math.PI/2,5)}" stroke="${c}" stroke-width="5" stroke-linecap="round" fill="none"/>`).join("")}
+${[110,235,430,455,740,770,905,1140].map((x,i)=>yos(x,64+r()*70,i%2?"#177a6c":"#1f9478",i+2)).join("")}
+<path d="${cnTepe(238,14,14)}" fill="#0b2c3c"/><g transform="translate(560 240)" fill="#f0b45c"><path d="M0-13L4-4 13-4 6 2 9 11 0 6-9 11-6 2-13-4-4-4z" stroke="#f0b45c" stroke-width="4" stroke-linejoin="round"/></g>
+${Array.from({length:14},()=>`<circle class="ys" style="--s:${cnN(2+r()*3)}s;--g:-${cnN(r()*5)}s" cx="${cnN(r()*1200)}" cy="${cnN(50+r()*150)}" r="${cnN(2+r()*4)}" fill="none" stroke="#9be9f8" stroke-width="1.2"/>`).join("")}`}
+  if(t==="peri"){const cic=(x,h,z,c,c2,i)=>{const e=(r()-.5)*18,y=256-h;return `<g class="sl" style="--s:${cnN(4+r()*3)}s;--g:-${cnN(i*.9)}s"><path d="M${x} 258Q${x+e} ${256-h*.5} ${x} ${y}" stroke="#7a3f86" stroke-width="${cnN(2.4*z+.6)}" fill="none"/><path d="M${x+e*.4} ${256-h*.4}q${14*z} ${-14*z} ${24*z} ${-6*z}q${-10*z} ${12*z} ${-24*z} ${6*z}z" fill="#7a3f86"/><circle cx="${x}" cy="${y}" r="${26*z}" fill="${c}" opacity=".13"/><g transform="translate(${x} ${y}) scale(${z})">${[0,72,144,216,288].map(a=>`<path transform="rotate(${a})" d="M0 0C-9-6-9-18 0-20 9-18 9-6 0 0z" fill="${c}"/>`).join("")}<circle r="5" fill="${c2}"/></g></g>`},kel=(x,y,z,c,g)=>`<g class="ucs" style="--g:-${g}s"><g transform="translate(${x} ${y}) scale(${z}) rotate(12)"><path class="kan" d="M0 0C-6-16-26-18-24-4-23 4-10 4 0 1-10 4-18 16-9 18-3 18 0 8 0 2z" fill="${c}"/><path class="kan sag" d="M0 0C6-16 26-18 24-4 23 4 10 4 0 1 10 4 18 16 9 18 3 18 0 8 0 2z" fill="${c}"/><path d="M0-6V12" stroke="#2b0f31" stroke-width="2.6" stroke-linecap="round"/></g></g>`;
+    const P=[["#ff8fd0","#ffe08a"],["#ffc2e6","#ff74c2"],["#d9a0ff","#fff0b8"],["#ff6fb5","#fff"]];
+    s=`<path d="${cnTepe(170,40,3)}" fill="#2a0f30"/><path d="${cnTepe(204,26,6)}" fill="#351440"/>
+${Array.from({length:15},(_,i)=>cic(cnN(30+i*81+r()*34),58+r()*30,.55+r()*.15,"#8d4a98","#b87abf",i)).join("")}<path d="${cnTepe(226,14,9)}" fill="#3a1645"/>
+${Array.from({length:13},(_,i)=>{const p=P[Math.floor(r()*4)];return cic(cnN(24+i*94+r()*44),42+r()*66,.8+r()*.45,p[0],p[1],i)}).join("")}
+<path d="${Array.from({length:150},()=>{const x=r()*1200,h=10+r()*20,e=(r()-.5)*10;return `M${cnN(x)} 262q${cnN(e*.3)} ${cnN(-h*.6)} ${cnN(e)} ${cnN(-h-8)}q1 ${cnN(h*.6)} 4 ${cnN(h+8)}z`}).join("")}" fill="#54225f"/><path d="${cnTepe(250,6,12)}" fill="#34133a"/>
+${kel(250,120,.8,"#ffb3e0",2)}${kel(700,96,1,"#ffe08a",7)}${kel(960,134,.65,"#d9a0ff",5)}
+${Array.from({length:24},()=>`<path class="ys" style="--s:${cnN(1.2+r()*2.6)}s;--g:-${cnN(r()*4)}s" transform="translate(${cnN(r()*1200)} ${cnN(60+r()*160)}) scale(${cnN(.3+r()*.5)})" d="M0-10C1-3 3-1 10 0 3 1 1 3 0 10-1 3-3 1-10 0-3-1-1-3 0-10z" fill="${CN_RENK.peri[Math.floor(r()*4)]}"/>`).join("")}`}
+  return `<svg viewBox="0 0 1200 264" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}</svg>`}
+const cnSek=t=>({orman:"yaprak",okyanus:"baloncuk",peri:"parilti"})[t];
+function cnParca(t){const r=cnR(99),n=innerWidth<760?10:16,s=cnSek(t),C=CN_RENK[t];return Array.from({length:n},(_,i)=>{const w=t==="okyanus"?8+r()*20:t==="peri"?8+r()*14:14+r()*14,T=t==="okyanus"?16+r()*14:18+r()*16;return `<span class="p${t==="orman"?"":" yuk"}${t==="peri"?" isi":""}" style="--x:${cnN((i+r())*100/n)}%;--w:${cnN(w)}px;--t:${cnN(T)}s;--g:-${cnN(r()*T)}s;--s:${cnN(t==="peri"?1.4+r()*2:2.4+r()*2.6)}s;--k:${cnN((r()-.5)*180)}px"><i>${CN_SEK[s](C[i%C.length])}</i></span>`}).join("")}
+let cnSon=null;
+function cnKur(){const t=document.documentElement.dataset.tema||"";if(t===cnSon)return;cnSon=t;let a=$("cnl"),b=$("dip");
+  if(!t){a?.remove();b?.remove();return}
+  if(!a){a=document.createElement("div");a.id="cnl";a.setAttribute("aria-hidden","true");document.body.prepend(a);b=document.createElement("div");b.id="dip";b.setAttribute("aria-hidden","true");$("main").after(b);b.addEventListener("click",ev=>cnSac(ev.clientX,ev.clientY,16))}
+  a.innerHTML=`<div class="ust">${cnUst(t)}</div>${cnParca(t)}`;b.innerHTML=cnDip(t);cnYol()}
+/* parçacık saçma: ders bitince ve manzaraya dokununca */
+const cnDur=()=>document.documentElement.hasAttribute("data-durgun")||matchMedia("(prefers-reduced-motion: reduce)").matches;
+function cnSac(x,y,n=22){const t=document.documentElement.dataset.tema;if(!t||cnDur())return;const C=CN_RENK[t];for(let i=0;i<n;i++){const e=document.createElement("div");e.className="cnP";e.style.left=x+"px";e.style.top=y+"px";e.innerHTML=CN_SEK[cnSek(t)](C[i%C.length]);document.body.appendChild(e);
+  const a=Math.PI*2*i/n+Math.random()*.5,u=70+Math.random()*120,dx=Math.cos(a)*u,dy=Math.sin(a)*u-60,son=t==="orman"?dy+170:dy-60,z=.5+Math.random()*.8;
+  e.animate([{transform:"translate(0,0) scale(.2)",opacity:1},{transform:`translate(${dx}px,${dy}px) scale(${z}) rotate(${Math.random()*220-110}deg)`,opacity:1,offset:.45,easing:"ease-in"},{transform:`translate(${dx*1.25}px,${son}px) scale(${z*.8}) rotate(${Math.random()*500-250}deg)`,opacity:0}],{duration:1300+Math.random()*700,easing:"cubic-bezier(.1,.8,.3,1)"}).finished.finally(()=>e.remove())}}
+document.addEventListener("click",ev=>{const t=ev.target.closest("[data-pdone]");if(t){const r=t.getBoundingClientRect();cnSac(r.left+r.width/2,r.top+r.height/2)}},true);
+document.addEventListener("change",ev=>{const t=ev.target;if(t.dataset?.pchk&&t.checked){const r=t.getBoundingClientRect();cnSac(r.left+r.width/2,r.top+r.height/2,12)}},true);
+/* üst manzara Bugün'de tam, diğer sayfalarda soluk; kaydırınca yavaş kayar */
+function cnYol(){$("cnl")?.classList.toggle("ana",S.view==="panel")}
+{let is=0;addEventListener("scroll",()=>{if(is||!cnSon)return;is=requestAnimationFrame(()=>{is=0;const u=document.querySelector("#cnl .ust");if(u)u.style.transform=`translate3d(0,${-Math.min(scrollY*.45,360)}px,0)`})},{passive:true})}
+/* tek yerden görünüm uygulama */
+function skinYaz(k){const h=document.documentElement;if(TEMA[k]){h.dataset.skin="apple";h.dataset.tema=k}else{delete h.dataset.tema;if(k)h.dataset.skin=k;else delete h.dataset.skin}cnKur()}
+try{if(localStorage.getItem("ogrenci-durgun"))document.documentElement.setAttribute("data-durgun","")}catch(e){}
+function temaSayfa(){const k=$("skin").value,D=document.documentElement.hasAttribute("data-durgun"),kart=(v,ad,ac,sv)=>`<button type="button" data-tm="${v}" aria-pressed="${k===v}">${sv}<b>${ad}</b><span>${ac}</span></button>`;
+  const kucuk=t=>`<svg viewBox="${({orman:"420 36 480 224",okyanus:"400 36 480 224",peri:"420 36 480 224"})[t]}" preserveAspectRatio="xMidYMax slice" style="background:${({orman:"#0f2f25",okyanus:"#0a4459",peri:"#531a57"})[t]}" aria-hidden="true">${cnDip(t).replace(/^<svg[^>]*>|<\/svg>$/g,"")}</svg>`;
+  return `<div class="tms" id="dipK">${kart("apple","Apple Koyu","Sade, hareketsiz",'<svg viewBox="0 0 480 224" preserveAspectRatio="xMidYMid slice" style="background:#000" aria-hidden="true"><rect x="60" y="60" width="230" height="130" rx="24" fill="#1c1c1e"/><rect x="310" y="60" width="110" height="130" rx="24" fill="#1c1c1e"/><rect x="84" y="140" width="80" height="28" rx="14" fill="#0091ff"/></svg>')}${Object.keys(TEMA).map(t=>kart(t,...TEMA[t],kucuk(t))).join("")}</div>
+<div class="card"><label class="onay"><input type="checkbox" id="tmH" ${D?"":"checked"}> Hareketli arka plan</label><p class="note">Kapatırsan yapraklar ve parıltılar durur, renkler kalır. Pili az kalan telefonda işe yarar.</p></div>`}
+document.addEventListener("click",ev=>{const t=ev.target.closest("[data-tm]");if(!t)return;applySkin(t.dataset.tm,true);const r=t.getBoundingClientRect();cnSac(r.left+r.width/2,r.top+60)});
+document.addEventListener("change",ev=>{if(ev.target.id!=="tmH")return;const d=!ev.target.checked;document.documentElement.toggleAttribute("data-durgun",d);try{d?localStorage.setItem("ogrenci-durgun","1"):localStorage.removeItem("ogrenci-durgun")}catch(e){}});
+addEventListener("hashchange",()=>setTimeout(cnYol));
 /* TEMA SON */
 $("dlg").addEventListener("close",()=>{if($("dlg").open)return;ED=null;render()});
-function applySkin(k,save){k=k||"";if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;try{localStorage.setItem("solo-skin",k)}catch(e){}if(save&&S.db&&S.ready&&(S.cfg.skin||"")!==k)saveCfg({skin:k});render()}
+function applySkin(k,save){k=k||"";$("skin").value=k;skinYaz(k);try{localStorage.setItem("solo-skin",k)}catch(e){}if(save&&S.db&&S.ready&&(S.cfg.skin||"")!==k)saveCfg({skin:k});render()}
 $("skin").addEventListener("change",e=>applySkin(e.target.value,true));
-try{$("skin").value=localStorage.getItem("solo-skin")||""}catch(e){}
+try{$("skin").value=localStorage.getItem("solo-skin")||"";skinYaz($("skin").value)}catch(e){}
 function route(){const[h,alt]=location.hash.slice(1).split("/");S.yon=alt||"";S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler","yonet","notlar"].includes(h)?h:"panel";render();scrollTo(0,0)}
 addEventListener("hashchange",route);
 
@@ -2398,7 +2517,7 @@ addEventListener("hashchange",route);
   db.collection("tipler").onSnapshot(snap=>{S.tipler=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));if(["tipler","yonet"].includes(S.view)&&S.ready&&!$("dlg").open)render()},()=>{});
   db.collection("defter").onSnapshot(snap=>{S.defter=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));if(["defter","panel","tipler","yonet"].includes(S.view)&&S.ready&&!$("dlg").open)render()},()=>{});
   db.collection("log").onSnapshot(snap=>{S.log=snap.docs.map(d=>({...structuredClone(d.data()),date:d.id}));if(["ajanda","panel","yonet"].includes(S.view)&&S.ready&&!$("dlg").open)render()},()=>{});
-  db.doc("meta/config").onSnapshot(snap=>{if(snap.exists){S.cfg={series:[],topicStatus:{},...structuredClone(snap.data())};k2Goc();if(S.cfg.skin!=null&&S.cfg.skin!==($("skin").value||"")){const k=S.cfg.skin;if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;try{localStorage.setItem("solo-skin",k)}catch(e){}}}if(!snap.metadata.fromCache||snap.exists)gotC=true;done()},err=>{});
+  db.doc("meta/config").onSnapshot(snap=>{if(snap.exists){S.cfg={series:[],topicStatus:{},...structuredClone(snap.data())};k2Goc();if(S.cfg.skin!=null&&S.cfg.skin!==($("skin").value||"")){const k=S.cfg.skin;$("skin").value=k;skinYaz(k);try{localStorage.setItem("solo-skin",k)}catch(e){}}}if(!snap.metadata.fromCache||snap.exists)gotC=true;done()},err=>{});
 })();
 }
 </script>
