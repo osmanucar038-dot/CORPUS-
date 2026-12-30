@@ -55,7 +55,6 @@ const solo=window.solo={yerel:window.soloYerel||null,
   async sifre(yeni){const{error}=await sb.auth.updateUser({password:yeni});if(error)throw error},
   async cikis(){if(!ornek){yazL(GK+":"+uid,null);await solo.yerel?.bildirimSil?.().catch(()=>{});await sb.auth.signOut({scope:"local"})}ornekBit();location.hash="";location.reload()},
   get profil(){return profil},surum:AYAR.surum||"1",metin:ad=>metinAc(ad),
-  async veriIzni(v){const{error}=await sb.rpc("veri_izni_ver",{p_izin:v,p_surum:solo.surum});if(error)throw new Error(ceviri(error.message));profil={...profil,veri_izni:v}},
   async hesapSil(){const{error}=await sb.rpc("hesabimi_sil");if(error)throw new Error(ceviri(error.message));yazL(GK+":"+uid,null);await solo.yerel?.bildirimSil?.().catch(()=>{});await sb.auth.signOut({scope:"local"}).catch(()=>{});location.hash="";location.reload()}
 };
 const ornekBit=()=>{try{sessionStorage.removeItem("solo-ornek")}catch(e){}};
@@ -84,23 +83,19 @@ function gate(){return new Promise(res=>{let yeni=false;
     if(!r.data.session){mod(false);m.textContent="E-postana gelen bağlantıya dokun, sonra buradan giriş yap";return}bitir(r.data.session)};
   q("#agUn").onclick=async()=>{if(!hazir())return;const email=q("#agE").value.trim();if(!email){m.textContent="Önce e-postanı yaz";return}const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:donus()});m.textContent=error?ceviri(error.message):"Sıfırlama bağlantısı e-postana gitti"};
 })}
-// Koşullar zorunlu, veri izni isteğe bağlı ve ayrı. Biri diğerine bağlanmaz.
 function kosullar(){return new Promise(res=>{
   const box=kapi(`<form id="ksF">${logo}<p id="ksM" aria-live="polite">Başlamadan önce</p>
   <fieldset><legend>Yaşın</legend><label><input type="radio" name="ksY" value="1"> 18 yaşında ya da daha büyüğüm</label><label><input type="radio" name="ksY" value="0"> 18 yaşından küçüğüm</label></fieldset>
   <label id="ksV" hidden><input type="checkbox" id="ksVk"><span>Velim ya da vasim koşulları okudu, hesap açmama izin verdi</span></label>
   <label><input type="checkbox" id="ksK"><span>Kullanım koşullarını kabul ediyorum</span></label>
-  <div id="ksI" hidden><label><input type="checkbox" id="ksIk"><span><b>İsteğe bağlı:</b> Ders verilerim yapay zekâ eğitiminde kullanılsın</span></label><p class="agK">Ders bazında doğru, yanlış ve hata türlerin. Adın, e-postan ve notların girmez. İşaretlemesen de her şey çalışır, istediğin an kapatırsın. <button type="button" class="agL" data-metin="veri-izni">Ayrıntı</button></p></div>
   <button type="submit" class="ana">Başla</button><button type="button" id="ksH">Kabul etmiyorum, hesabımı sil</button>${bagla}</form>`);
   const q=i=>box.querySelector(i),m=q("#ksM"),yas=()=>box.querySelector("[name=ksY]:checked")?.value;
   if(profil){m.textContent="Koşullar güncellendi"}
-  box.querySelectorAll("[name=ksY]").forEach(x=>x.onchange=()=>{const y=yas()==="1";q("#ksV").hidden=y;q("#ksI").hidden=!y;if(!y)q("#ksIk").checked=false});
+  box.querySelectorAll("[name=ksY]").forEach(x=>x.onchange=()=>{const y=yas()==="1";q("#ksV").hidden=y});
   q("#ksH").onclick=async e=>{const t=e.target;if(!t.dataset.sure){t.dataset.sure=1;t.textContent="Emin misin? Hesap ve veriler silinir";return}try{await solo.hesapSil()}catch(x){m.textContent=x.message}};
   q("#ksF").onsubmit=async e=>{e.preventDefault();const y=yas();if(!y){m.textContent="Yaşını seç";return}if(y==="0"&&!q("#ksVk").checked){m.textContent="Velinin ya da vasinin izni gerekli";return}if(!q("#ksK").checked){m.textContent="Devam etmek için koşulları kabul etmelisin";return}
     m.textContent="Bekle…";const{error}=await sb.rpc("kosul_kabul",{p_yetiskin:y==="1",p_surum:solo.surum});if(error){m.textContent=ceviri(error.message);return}
-    profil={...(profil||{}),yetiskin:y==="1",kosul_surum:solo.surum,veri_izni:y==="1"&&!!profil?.veri_izni};const iz=q("#ksIk").checked;
-    if(iz!==profil.veri_izni){try{await solo.veriIzni(iz)}catch(x){}}box.remove();res()};
-  if(profil?.veri_izni)q("#ksIk").checked=true;
+    profil={...(profil||{}),yetiskin:y==="1",kosul_surum:solo.surum};box.remove();res()};
 })}
 function yeniSifre(){return new Promise(res=>{const box=kapi(`<form id="ysF">${logo}<p id="ysM">Yeni şifreni yaz</p><input id="ysP" type="password" autocomplete="new-password" placeholder="Yeni şifre" minlength="8" required><button type="submit" class="ana">Kaydet</button></form>`);
   box.querySelector("#ysF").onsubmit=async e=>{e.preventDefault();try{await solo.sifre(box.querySelector("#ysP").value);solo.kurtarma=false;box.remove();res()}catch(x){box.querySelector("#ysM").textContent=ceviri(x.message)}}})}
@@ -113,7 +108,7 @@ async function ready(){
   if(ornek)return basla();
   await new Promise(r=>setTimeout(r));if(solo.kurtarma)await yeniSifre();
   uid=session.user.id;
-  const{data,error}=await sb.from("profil").select("yetiskin,kosul_surum,veri_izni").eq("uid",uid).maybeSingle();
+  const{data,error}=await sb.from("profil").select("yetiskin,kosul_surum").eq("uid",uid).maybeSingle();
   if(error){const box=kapi(`<form>${logo}<p>Sunucuya ulaşılamadı. İnternetini kontrol et.</p><button type="button" class="ana" id="gyT">Yeniden dene</button><button type="button" id="gyC">Çıkış yap</button></form>`);box.querySelector("#gyT").onclick=()=>location.reload();box.querySelector("#gyC").onclick=()=>solo.cikis();throw new Error("no access")}
   profil=data;if(!profil||profil.kosul_surum!==solo.surum)await kosullar();
   gecmisOku();sonOku=Date.now();await loadAll();return db;

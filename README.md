@@ -5,7 +5,7 @@ YKS (TYT/AYT Sayısal) takip uygulaması. CORPUS'un elle yönetilen sürümü: h
 iPad ve iPhone için tasarlandı. Düz HTML/CSS/JS, derleyici yok. Veri ortak bir Supabase projesinde, her kullanıcıya ayrı durur.
 
 ## Belgeler
-- [Mağazaya çıkarma](docs/MAGAZA.md): sunucu, veri izni, Android, iPhone
+- [Mağazaya çıkarma](docs/MAGAZA.md): sunucu, Android, iPhone
 - [Kullanım](docs/KULLANIM.md): hangi işlem nerede yapılır
 - [Veri yapısı](docs/VERI.md): kayıtlar ve alanlar
 - [Geliştirme](CLAUDE.md): dosyalar ve kurallar

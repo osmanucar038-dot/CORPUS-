@@ -21,12 +21,8 @@ Kullanıcı yalnız e-posta ve şifreyle girer. Herkes tek bir Supabase projesin
 ### Yer sınırı
 Fotoğraf yok, kayıtlar yalnız metindir. Kullanıcı başına 6000 kayıt sınırı var (`update public.sinir set kayit = …;`). Ücretsiz projede 500 MB vardır, bir hafta kullanılmazsa duraklar, otomatik yedeği yoktur. Düzenli yedek al, kullanıcı artınca ücretli plana geç.
 
-## 2. Veri izni
-- Koşulları kabul etmeyen devam edemez. **Yapay zekâ için veri izni koşullardan ayrıdır, isteğe bağlıdır ve işaretsiz gelir.** İkisini birleştirme: rıza hizmet şartına bağlanınca geçersiz olur.
-- 18 yaşından küçüğe sorulmaz, sunucu da kabul etmez.
-- Toplanan: sınav türü, ay, ders bazında doğru-yanlış-boş, hata türü, test sayısı, rastgele numara. Bu numara kişiyi ayırt ettiği için veri yine kişisel veridir.
-- Soru metni ve not alınmaz. Sorular yayınevlerinindir, öğrencinin izni onları kapsamaz.
-- Veriyi almak için SQL Editor'da: `select * from egitim_verisi;`. İzni geri çeken anında çıkar. Daha önce indirdiğin dosyaları da güncelle.
+## 2. Veri
+Kayıtlar yalnız uygulamayı sunmak için durur. Yapay zekâ eğitimi, araştırma ya da reklam için veri toplanmaz. Koşulları kabul etmeyen devam edemez.
 
 **Yayından önce bir hukukçuya göster:** `kaynak/yasal/` metinleri, veli onayının nasıl doğrulanacağı, verinin yurt dışındaki sunucuya aktarılması (KVKK 9. madde), VERBİS kaydı gerekip gerekmediği.
 
@@ -48,7 +44,7 @@ Secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_AL
 
 Play Console:
 - Yeni kişisel hesapta önce en az 12 kişiyle 14 gün kesintisiz kapalı test gerekir.
-- **Data safety:** e-posta, uygulama içeriği. Aktarım şifreli. Satış ve reklam yok. Veri izni için "isteğe bağlı" ve gerçek kullanım amacını yaz.
+- **Data safety:** e-posta, uygulama içeriği. Aktarım şifreli. Satış ve reklam yok. Kullanım amacı yalnız uygulamanın çalışması.
 - Hesap silme adresini ve gizlilik adresini gir. Hedef kitleye 13–17 seçersen ek kurallar gelir, formdaki soruları doğru cevapla.
 - İnceleme için bir deneme hesabı ver.
 
@@ -63,4 +59,4 @@ Mac ve Xcode gerekir. `bash mobil/hazirla.sh magaza`, sonra `cd mobil && npx cap
 ## Henüz denenmedi
 Android ve iPhone paketleri derlenip gerçek telefonda çalıştırılmadı. İlk `deneme-1` paketinde şunlara bak: çentik ve alt çubuk boşlukları, bildirim, yedek paylaşma, geri tuşu, onay e-postasından dönüş.
 
-Kaynaklar (30 Aralık 2026): [KVKK, hizmetin rıza şartına bağlanması](https://www.kvkk.gov.tr/Icerik/8338/2025-1072), [Play hesap silme](https://support.google.com/googleplay/android-developer/answer/13327111), [Play kapalı test](https://support.google.com/googleplay/android-developer/answer/14151465), [Apple inceleme kuralları](https://developer.apple.com/app-store/review/guidelines/), [Supabase e-posta sınırı](https://supabase.com/docs/guides/auth/rate-limits).
+Kaynaklar (30 Aralık 2026): [Play hesap silme](https://support.google.com/googleplay/android-developer/answer/13327111), [Play kapalı test](https://support.google.com/googleplay/android-developer/answer/14151465), [Apple inceleme kuralları](https://developer.apple.com/app-store/review/guidelines/), [Supabase e-posta sınırı](https://supabase.com/docs/guides/auth/rate-limits).
