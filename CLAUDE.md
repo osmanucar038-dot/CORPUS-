@@ -12,6 +12,7 @@ Canlı: https://osmanucar038-dot.github.io/CORPUS-/ (GitHub Pages, `main` dalı,
 - `app.html`, `index.html`, `yeni.html`, `shim.js`, `manifest.webmanifest`, simgeler — **üretilir, elle değiştirme.**
 
 - `solo/` — CORPUS Solo, ayrı uygulama (`.../CORPUS-/solo/`). Kaynağı `solo` dalında, burada yalnız üretilmiş dosyaları durur. Elle değiştirme, silme.
+- `ogrenci/` — CORPUS Solo'nun çok kullanıcılı sürümü (`.../CORPUS-/ogrenci/`), ayrı Supabase projesi. Kaynağı `magaza` dalında, burada yalnız üretilmiş dosyaları durur. Elle değiştirme, silme.
 
 ## Üretme ve yayın
 - `bash kaynak/yayinla.sh` siteyi üretir ve temayı uygular, göndermez.
