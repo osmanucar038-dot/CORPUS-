@@ -55,6 +55,9 @@ Yönetim > Hedef ve sınav tarihi. Hedefin, son en çok 3 genel denemenin ortala
 
 Giriş turu, görmemiş herkeste bir kez açılır: iki ayar, sonra yedi panelin anlatımı. Yeniden açmak için: Yönetim > Giriş turu.
 
+## Tema
+Yönetim > Tema. Hareketli arka plan aynı yerden kapatılır.
+
 ## Yama notları
 Daha > Yama notları. Okunmamış not varken Daha yanında nokta çıkar.
 

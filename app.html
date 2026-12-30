@@ -26,12 +26,12 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate .agK{font-size:14px;line-height:1.5}#authGate button.agL{background:none;border:0;padding:12px 4px;margin:-12px 0;font-size:14px;font-weight:600;color:#4da3ff}
 #metin{position:fixed;inset:0;z-index:10000;background:#000;color:#f5f5f7;overflow:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#metin .mt{max-width:680px;margin:0 auto;padding:16px 20px 64px;font:17px/1.6 -apple-system,system-ui,sans-serif}#metin button{position:sticky;top:12px;float:right;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:#0a84ff;color:#fff;font:600 16px system-ui}#metin h1{line-height:1.2;clear:none}#metin h2{margin-top:2em;font-size:20px}#metin a{color:#4da3ff}
 </style>
-<script src="supabase.js?v=1798657532"></script>
-<script src="ayar.js?v=1798657532"></script>
-<script src="ornek.js?v=1798657532"></script>
-<script src="yerel.js?v=1798657532"></script>
-<script src="karne.js?v=1798657532"></script>
-<script src="shim.js?v=1798657532"></script>
+<script src="supabase.js?v=1798657931"></script>
+<script src="ayar.js?v=1798657931"></script>
+<script src="ornek.js?v=1798657931"></script>
+<script src="yerel.js?v=1798657931"></script>
+<script src="karne.js?v=1798657931"></script>
+<script src="shim.js?v=1798657931"></script>
 <title>CORPUS Solo</title>
 
 <style>
@@ -151,56 +151,7 @@ dialog::backdrop{background:rgba(10,15,25,.55)}
 :root{--font:Manrope,system-ui,sans-serif;--hfont:var(--font);--rad:14px;--c1:#1e3a5f;--c2:#7c4dcc}
 body{font-family:var(--font)}h1,h2,h3,.kpi b,.ser b,.logo{font-family:var(--hfont)}
 .kpi,.card,.ser{border-radius:var(--rad)}
-:root[data-skin=terminal]{color-scheme:dark;--font:"JetBrains Mono",ui-monospace,monospace;--hfont:"VT323","JetBrains Mono",monospace;--rad:0;
---bg:#050805;--bg2:#0b120c;--bg3:#132016;--ink:#a8f7b8;--mut:#5c8f66;--line:#1d3a24;--navy:#050805;--acc:#39ff6a;--accInk:#050805;--good:#39ff6a;--bad:#ff5f56;
---yB:#2a0d0d;--yI:#ff6b6b;--bB:#2a250a;--bI:#ffd75e;--uB:#1d1033;--uI:#c79bff;--dB:#2b1a08;--dI:#ffab4a;--kB:#0b2a14;--kI:#39ff6a;--c1:#39ff6a;--c2:#ffd75e}
-:root[data-skin=terminal] body>header{border-bottom:1px solid #1d3a24}
-:root[data-skin=terminal] h1{font-size:clamp(36px,5vw,58px);font-weight:400;text-shadow:0 0 12px rgba(57,255,106,.45)}
-:root[data-skin=terminal] h1::before{content:"> ";color:var(--acc)}
-:root[data-skin=terminal] h2::before{content:"## ";color:var(--mut)}
-:root[data-skin=terminal] h2,:root[data-skin=terminal] .kpi b,:root[data-skin=terminal] .ser b{font-weight:400;letter-spacing:.02em}
-:root[data-skin=terminal] .kpi b{font-size:54px}
-:root[data-skin=terminal] .kpi,:root[data-skin=terminal] .card,:root[data-skin=terminal] .ser{border:1px solid var(--line)}
-:root[data-skin=terminal] .kpi.hot{background:var(--bg2);color:var(--acc);border-color:var(--acc);box-shadow:0 0 18px rgba(57,255,106,.25) inset}
-:root[data-skin=terminal] th{background:var(--bg3);color:var(--acc);border-bottom:1px solid var(--acc)}
-:root[data-skin=terminal] body{background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
-:root[data-skin=terminal] .btn,:root[data-skin=terminal] .chip,:root[data-skin=terminal] select,:root[data-skin=terminal] input{border-radius:0}
-:root[data-skin=terminal] .logo i{background:var(--acc);animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-:root[data-skin=hud]{color-scheme:dark;--font:"Space Grotesk",system-ui,sans-serif;--rad:4px;
---bg:#060a13;--bg2:#0b1222;--bg3:#132039;--ink:#e3eeff;--mut:#7f95bb;--line:#1c2b4a;--navy:#081226;--acc:#00e5ff;--accInk:#021018;--good:#3dffb0;--bad:#ff4d7d;
---yB:#3a0f1f;--yI:#ff7d9f;--bB:#33300d;--bI:#ffe066;--uB:#24154a;--uI:#b892ff;--dB:#3a2208;--dI:#ffb15c;--kB:#06302a;--kI:#3dffb0;--c1:#00e5ff;--c2:#ff4dd8}
-:root[data-skin=hud] body{background-image:linear-gradient(rgba(0,229,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.05) 1px,transparent 1px);background-size:32px 32px}
-:root[data-skin=hud] body>header{border-bottom:1px solid rgba(0,229,255,.35)}
-:root[data-skin=hud] .kpi,:root[data-skin=hud] .card,:root[data-skin=hud] .ser{border:1px solid rgba(0,229,255,.22);position:relative;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
-:root[data-skin=hud] .kpi.hot{background:linear-gradient(135deg,rgba(0,229,255,.25),rgba(0,229,255,.05));color:var(--ink);border-color:var(--acc)}
-:root[data-skin=hud] .kpi.hot b{color:var(--acc);text-shadow:0 0 16px rgba(0,229,255,.6)}
-:root[data-skin=hud] h2{text-transform:uppercase;letter-spacing:.12em;font-size:15px;color:var(--acc)}
-:root[data-skin=hud] th{background:#0d1a33;color:var(--acc);text-transform:uppercase;letter-spacing:.06em;font-size:12px}
-:root[data-skin=brutal]{color-scheme:light;--font:Archivo,system-ui,sans-serif;--hfont:"Archivo Black",Archivo,sans-serif;--rad:0;
---bg:#f3efe4;--bg2:#ffffff;--bg3:#e8e1cf;--ink:#111111;--mut:#3d3d3d;--line:#111111;--navy:#111111;--acc:#ff3b1f;--accInk:#ffffff;--good:#0a7a3b;--bad:#ff3b1f;
---yB:#ff3b1f;--yI:#ffffff;--bB:#ffd400;--bI:#111;--uB:#5b2bff;--uI:#fff;--dB:#ff8a00;--dI:#111;--kB:#00c46a;--kI:#111;--c1:#111111;--c2:#ff3b1f}
-:root[data-skin=brutal] .kpi,:root[data-skin=brutal] .card,:root[data-skin=brutal] .ser{border:3px solid #111;box-shadow:6px 6px 0 #111}
-:root[data-skin=brutal] .kpi.hot{background:var(--acc);color:#fff}
-:root[data-skin=brutal] h1{font-size:clamp(34px,6vw,64px);text-transform:uppercase;line-height:.98}
-:root[data-skin=brutal] h2{text-transform:uppercase;font-size:26px;border-bottom:3px solid #111;padding-bottom:4px}
-:root[data-skin=brutal] .btn,:root[data-skin=brutal] .chip,:root[data-skin=brutal] select,:root[data-skin=brutal] input{border-radius:0;border:2px solid #111}
-:root[data-skin=brutal] .btn.pri{background:var(--acc);color:#fff}
-:root[data-skin=brutal] body>header{border-bottom:4px solid var(--acc)}
-:root[data-skin=brutal] .bdg{border-radius:0;border:2px solid #111}
-:root[data-skin=vapor]{color-scheme:dark;--font:Syne,system-ui,sans-serif;--rad:22px;
---bg:#160726;--bg2:#24103f;--bg3:#341757;--ink:#fff0fb;--mut:#c99ae0;--line:#46226f;--navy:#2a0c4a;--acc:#fff04a;--accInk:#1a0630;--good:#4dffd2;--bad:#ff4fa3;
---yB:#5a1340;--yI:#ff9bd2;--bB:#4d4410;--bI:#fff04a;--uB:#2f1c6b;--uI:#b9a3ff;--dB:#5a2a0c;--dI:#ffb36b;--kB:#0c4a42;--kI:#4dffd2;--c1:#ff4fd8;--c2:#4de1ff}
-:root[data-skin=vapor] body{background:radial-gradient(1200px 600px at 85% -10%,#ff4fd855,transparent 60%),radial-gradient(900px 500px at -10% 30%,#4de1ff33,transparent 60%),var(--bg)}
-:root[data-skin=vapor] body>header{background:linear-gradient(90deg,#ff2bd6,#7a2bff 55%,#2b6bff)}
-:root[data-skin=vapor] h1{font-weight:800;background:linear-gradient(90deg,#fff04a,#ff4fd8 50%,#4de1ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-:root[data-skin=vapor] .kpi.hot{background:linear-gradient(135deg,#ff4fd8,#7a2bff);color:#fff}
-:root[data-skin=vapor] .kpi,:root[data-skin=vapor] .card,:root[data-skin=vapor] .ser{background:rgba(52,23,87,.6);backdrop-filter:blur(6px);border:1px solid rgba(255,79,216,.25)}
-:root[data-skin=vapor] th{background:#3b1466}
-:root[data-skin=vapor] .spark i{background:linear-gradient(#ff4fd8,#4de1ff)!important}
-:root[data-skin=terminal] .spark i{background:var(--acc)!important}
-:root[data-skin=hud] .spark i{background:var(--acc)!important}
-:root[data-skin=brutal] .spark i{background:#111!important}
 .skinsel{min-height:38px;font-size:14px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25)}
 .skinsel option{color:#111;background:#fff}
 main.full{max-width:none;padding:0}
@@ -266,7 +217,6 @@ main.full{max-width:none;padding:0}
 .fhr details{margin-top:4px}.fhr summary{cursor:pointer}
 /* --- fetih uzay --- */
 .fhs{position:relative;min-height:calc(100vh - 66px);background-color:#03060d;background-image:radial-gradient(1px 1px at 20px 30px,#fff8,transparent 2px),radial-gradient(1px 1px at 130px 80px,#fff6,transparent 2px),radial-gradient(1.5px 1.5px at 70px 150px,#9df5,transparent 2px),radial-gradient(1px 1px at 170px 190px,#fff5,transparent 2px),radial-gradient(1px 1px at 40px 110px,#fff4,transparent 2px),radial-gradient(1.2px 1.2px at 230px 40px,#fdf5,transparent 2px),radial-gradient(1000px 600px at 85% -5%,color-mix(in srgb,var(--acc) 14%,transparent),transparent 70%),radial-gradient(800px 600px at -10% 60%,color-mix(in srgb,#b388ff 14%,transparent),transparent 70%);background-size:260px 220px,260px 220px,260px 220px,260px 220px,260px 220px,260px 220px,100% 100%,100% 100%;background-repeat:repeat,repeat,repeat,repeat,repeat,repeat,no-repeat,no-repeat;background-attachment:fixed;color:#e6efff}
-:root[data-skin=brutal] .fhs,:root:not([data-skin]) .fhs{color:var(--ink)}
 .fhin{max-width:1240px;margin:auto;padding:28px 16px 80px}
 .fhhero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
 @media(max-width:700px){.fhhero{grid-template-columns:1fr}.fhbig{justify-self:center}}
@@ -279,7 +229,6 @@ main.full{max-width:none;padding:0}
 .fhk b{font-size:26px;color:inherit}
 .fhg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:16px;margin-top:28px}
 .fhr{background:color-mix(in srgb,#0b1424 70%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,#fff 9%,transparent);border-radius:18px;padding:14px 16px}
-:root[data-skin=brutal] .fhr,:root:not([data-skin]) .fhr{background:color-mix(in srgb,var(--bg2) 85%,transparent)}
 .fhr.full{border-color:color-mix(in srgb,#3dffb0 60%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,#3dffb0 30%,transparent),0 0 40px color-mix(in srgb,#3dffb0 18%,transparent)}
 .fhr header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .fhr .ring.sm{flex:none;color:#fff}
@@ -290,7 +239,6 @@ main.full{max-width:none;padding:0}
 .hxw:nth-child(odd){margin-top:13px}
 .hxw .hx{position:absolute;inset:3px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:color-mix(in srgb,var(--dc) 22%,transparent);display:flex;align-items:center;justify-content:center;width:auto;height:auto;margin:0;transition:background .25s}
 .hxw .hx::before{content:"";position:absolute;inset:2px;clip-path:inherit;background:#060b16}
-:root[data-skin=brutal] .hxw .hx::before,:root:not([data-skin]) .hxw .hx::before{background:var(--bg)}
 .hxw .hx span{position:relative;font-size:10px;font-weight:700;color:color-mix(in srgb,var(--dc) 75%,#fff 0%);opacity:.75;font-style:normal}
 .hxw:hover{transform:scale(1.15);z-index:2}.hxw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .hxw.on{filter:drop-shadow(0 0 6px var(--dc)) drop-shadow(0 0 14px color-mix(in srgb,var(--dc) 50%,transparent))}
@@ -750,7 +698,7 @@ main.full~#dip{display:none!important}
 .tms svg{display:block;width:100%;height:112px}.tms b,.tms span{display:block;padding:0 16px}.tms b{padding-top:12px;font-size:17px}.tms span{color:var(--mut);font-size:14px;padding-bottom:14px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<script>try{let k=localStorage.getItem("solo-skin");if(!localStorage.getItem("solo-tema1")){k="apple";localStorage.setItem("solo-skin",k);localStorage.setItem("solo-tema1","1")}const h=document.documentElement;if(["orman","okyanus","peri"].includes(k)){h.dataset.tema=k;k="apple"}if(k)h.dataset.skin=k}catch(e){document.documentElement.dataset.skin="apple"}</script>
+<script>try{let k=localStorage.getItem("solo-skin");if(!localStorage.getItem("solo-tema1")){k="apple";localStorage.setItem("solo-skin",k);localStorage.setItem("solo-tema1","1")}const h=document.documentElement;if(["orman","okyanus","peri"].includes(k)){h.dataset.tema=k}h.dataset.skin="apple"}catch(e){document.documentElement.dataset.skin="apple"}</script>
 </head>
 <body>
 <header><div class="bar">
@@ -758,7 +706,7 @@ main.full~#dip{display:none!important}
 <nav id="nav">
 <a href="#panel" data-g="panel"><i class="ni">◉</i>Bugün</a><a href="#tyt" data-g="tyt"><i class="ni">▤</i>Denemeler</a><a href="#konular" data-g="konular"><i class="ni">◈</i>Konular</a><a href="#fetih" data-g="fetih"><i class="ni">⬢</i>Fetih</a><a href="#ajanda" data-g="ajanda"><i class="ni">▦</i>Ajanda</a><a href="#defter" data-g="more" class="morelink"><i class="ni">⋯</i>Daha</a>
 </nav>
-<select class="skinsel" id="skin" aria-label="Görünüm" hidden><option value="">Klasik</option><option value="terminal">Terminal</option><option value="apple">Apple Koyu</option><option value="orman">Orman</option><option value="okyanus">Okyanus</option><option value="peri">Peri Tozu</option><option value="hud">Kokpit</option><option value="brutal">Brutal</option><option value="vapor">Vapor</option></select>
+<select class="skinsel" id="skin" aria-label="Görünüm" hidden><option value="apple">Apple Koyu</option><option value="orman">Orman</option><option value="okyanus">Okyanus</option><option value="peri">Peri Tozu</option></select>
 <span class="sync" id="sync">Bağlanıyor…</span>
 <button class="btn pri" id="addBtn">+ Ekle</button>
 </div></header>
@@ -2216,6 +2164,7 @@ async function dosyaVer(f){if(solo.yerel){try{return await solo.yerel.dosya(f)}c
 /* --- yama notları --- */
 // Kullanıcının göreceği her yenilik ya da düzeltme yayınlanırken en üste yeni kayıt olarak yazılır. no bir artar, eski kayıt değişmez.
 const YAMA=[
+{no:4,t:"2026-12-30",ad:"Canlı temalar",yeni:["<b>Üç yeni tema:</b> Orman, Okyanus ve Peri Tozu. Arka plan hareketli, sayfanın sonunda da küçük bir manzara var. Seçmek için: Yönetim > Tema.","<b>Ders bitince kutlama:</b> Yeni temalarda Bitti'ye basınca yapraklar, baloncuklar ya da parıltılar saçılır.","<b>Hareketli arka plan anahtarı:</b> Dikkatini dağıtırsa Tema sayfasından kapat, renkler kalır."],duzelt:["Klasik, Terminal, Kokpit, Brutal ve Vapor kaldırıldı. Bunları kullanıyorsan Apple Koyu açılır."]},
 {no:3,t:"2026-12-30",ad:"Karneden ekle",yeni:["<b>Karneden ekle:</b> Okulizyon sonuç sayfanın PDF'ini seç, netlerin, yanlışların ve kazanımların kendiliğinden dolsun. iPhone, iPad, Android ve bilgisayarda çalışır. Yeri: + Ekle.","<b>Yama notları:</b> Yenilikler artık bu sekmede. Okumadığın not varsa Daha'nın yanında küçük bir nokta çıkar."],duzelt:["+ Ekle'den açılan deneme penceresinde Kaydet çalışmıyordu. Düzeldi."]},
 {no:2,t:"2026-12-30",ad:"Tur, yedek ve sorun bildirme",yeni:["<b>Giriş turu:</b> Her panelin ne işe yaradığını anlatır. Yönetim'den yeniden açılır.","<b>Yedek hatırlatması:</b> Son yedeğinden bir hafta sonra Bugün ekranında çıkar.","<b>Sorun bildir:</b> Yönetim'in altında. Bozuk bir şey görürsen buradan yaz."],duzelt:[]},
 {no:1,t:"2026-12-30",ad:"Hedefler ve yapay zekâ",yeni:["<b>Hedef net:</b> Ders ders hedef yaz, ne kadar kaldığını gör.","<b>Sınava kalan gün:</b> Bugün ekranında.","<b>Yapay zekâ bağlantısı:</b> Claude, Grok ya da benzerini kendi hesabına bağla."],duzelt:["Ham kayıtlar, yanlışlıkla bozulmasın diye Gelişmiş'in altına indi."]}];
@@ -2245,7 +2194,7 @@ function yedekKart(){if(solo.ornek)return"";const son=S.cfg.sonYedek,ert=S.cfg.y
   return `<section class="card ydk"><div><b>Yedeğini indir</b><span class="note">${son?`Son yedeğin ${-gunF(son)} gün önce.`:"Henüz hiç yedek almadın."}</span></div><button class="btn sm ghost" id="ydS">Sonra</button><a class="btn sm pri" href="#yonet/yedek">Yedek al</a></section>`}
 document.addEventListener("click",ev=>{if(ev.target.closest("#ydS"))cfgYaz({yedekErt:todayS()}).then(()=>{solo.son=null;toast("Bir hafta sonra hatırlatırım")}).catch(()=>toast("Kaydedilemedi"))});
 document.addEventListener("input",ev=>{if(ev.target.id==="srM")S.srM=ev.target.value});
-const cihaz=()=>{const u=navigator.userAgent,c=/iPad|Macintosh.*Mobile/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1?"iPad":/iPhone/.test(u)?"iPhone":/Android/.test(u)?"Android":/Windows/.test(u)?"Windows":/Mac/.test(u)?"Mac":"Diğer";return `Cihaz: ${c}, ekran ${innerWidth}×${innerHeight}, görünüm ${S.cfg.skin||"apple"}${matchMedia("(display-mode: standalone)").matches||navigator.standalone?", ana ekrandan":""}`};
+const cihaz=()=>{const u=navigator.userAgent,c=/iPad|Macintosh.*Mobile/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1?"iPad":/iPhone/.test(u)?"iPhone":/Android/.test(u)?"Android":/Windows/.test(u)?"Windows":/Mac/.test(u)?"Mac":"Diğer";return `Cihaz: ${c}, ekran ${innerWidth}×${innerHeight}, görünüm ${$("skin").value}${matchMedia("(display-mode: standalone)").matches||navigator.standalone?", ana ekrandan":""}`};
 
 /* --- hedef net ve sınav tarihi --- */
 const SINAV={t:"2027-06-19",a:"2027-06-20"};// ÖSYM 2027 takvimi
@@ -2486,7 +2435,8 @@ document.addEventListener("change",ev=>{const t=ev.target;if(t.dataset?.pchk&&t.
 function cnYol(){$("cnl")?.classList.toggle("ana",S.view==="panel")}
 {let is=0;addEventListener("scroll",()=>{if(is||!cnSon)return;is=requestAnimationFrame(()=>{is=0;const u=document.querySelector("#cnl .ust");if(u)u.style.transform=`translate3d(0,${-Math.min(scrollY*.45,360)}px,0)`})},{passive:true})}
 /* tek yerden görünüm uygulama */
-function skinYaz(k){const h=document.documentElement;if(TEMA[k]){h.dataset.skin="apple";h.dataset.tema=k}else{delete h.dataset.tema;if(k)h.dataset.skin=k;else delete h.dataset.skin}cnKur()}
+const skinAd=k=>TEMA[k]?k:"apple";// kaldırılmış eski bir görünüm kayıtlıysa Apple Koyu açılır
+function skinYaz(k){const h=document.documentElement;h.dataset.skin="apple";if(TEMA[k])h.dataset.tema=k;else delete h.dataset.tema;cnKur()}
 try{if(localStorage.getItem("ogrenci-durgun"))document.documentElement.setAttribute("data-durgun","")}catch(e){}
 function temaSayfa(){const k=$("skin").value,D=document.documentElement.hasAttribute("data-durgun"),kart=(v,ad,ac,sv)=>`<button type="button" data-tm="${v}" aria-pressed="${k===v}">${sv}<b>${ad}</b><span>${ac}</span></button>`;
   const kucuk=t=>`<svg viewBox="${({orman:"420 36 480 224",okyanus:"400 36 480 224",peri:"420 36 480 224"})[t]}" preserveAspectRatio="xMidYMax slice" style="background:${({orman:"#0f2f25",okyanus:"#0a4459",peri:"#531a57"})[t]}" aria-hidden="true">${cnDip(t).replace(/^<svg[^>]*>|<\/svg>$/g,"")}</svg>`;
@@ -2497,9 +2447,9 @@ document.addEventListener("change",ev=>{if(ev.target.id!=="tmH")return;const d=!
 addEventListener("hashchange",()=>setTimeout(cnYol));
 /* TEMA SON */
 $("dlg").addEventListener("close",()=>{if($("dlg").open)return;ED=null;render()});
-function applySkin(k,save){k=k||"";$("skin").value=k;skinYaz(k);try{localStorage.setItem("solo-skin",k)}catch(e){}if(save&&S.db&&S.ready&&(S.cfg.skin||"")!==k)saveCfg({skin:k});render()}
+function applySkin(k,save){k=k||"";k=skinAd(k);$("skin").value=k;skinYaz(k);try{localStorage.setItem("solo-skin",k)}catch(e){}if(save&&S.db&&S.ready&&(S.cfg.skin||"")!==k)saveCfg({skin:k});render()}
 $("skin").addEventListener("change",e=>applySkin(e.target.value,true));
-try{$("skin").value=localStorage.getItem("solo-skin")||"";skinYaz($("skin").value)}catch(e){}
+{let k="";try{k=localStorage.getItem("solo-skin")}catch(e){}k=skinAd(k);$("skin").value=k;skinYaz(k)}
 function route(){const[h,alt]=location.hash.slice(1).split("/");S.yon=alt||"";S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler","yonet","notlar"].includes(h)?h:"panel";render();scrollTo(0,0)}
 addEventListener("hashchange",route);
 
@@ -2517,7 +2467,7 @@ addEventListener("hashchange",route);
   db.collection("tipler").onSnapshot(snap=>{S.tipler=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));if(["tipler","yonet"].includes(S.view)&&S.ready&&!$("dlg").open)render()},()=>{});
   db.collection("defter").onSnapshot(snap=>{S.defter=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));if(["defter","panel","tipler","yonet"].includes(S.view)&&S.ready&&!$("dlg").open)render()},()=>{});
   db.collection("log").onSnapshot(snap=>{S.log=snap.docs.map(d=>({...structuredClone(d.data()),date:d.id}));if(["ajanda","panel","yonet"].includes(S.view)&&S.ready&&!$("dlg").open)render()},()=>{});
-  db.doc("meta/config").onSnapshot(snap=>{if(snap.exists){S.cfg={series:[],topicStatus:{},...structuredClone(snap.data())};k2Goc();if(S.cfg.skin!=null&&S.cfg.skin!==($("skin").value||"")){const k=S.cfg.skin;$("skin").value=k;skinYaz(k);try{localStorage.setItem("solo-skin",k)}catch(e){}}}if(!snap.metadata.fromCache||snap.exists)gotC=true;done()},err=>{});
+  db.doc("meta/config").onSnapshot(snap=>{if(snap.exists){S.cfg={series:[],topicStatus:{},...structuredClone(snap.data())};k2Goc();if(S.cfg.skin!=null&&S.cfg.skin!==($("skin").value||"")){const k=skinAd(S.cfg.skin);$("skin").value=k;skinYaz(k);try{localStorage.setItem("solo-skin",k)}catch(e){}}}if(!snap.metadata.fromCache||snap.exists)gotC=true;done()},err=>{});
 })();
 }
 </script>

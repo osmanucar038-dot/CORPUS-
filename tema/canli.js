@@ -61,7 +61,8 @@ document.addEventListener("change",ev=>{const t=ev.target;if(t.dataset?.pchk&&t.
 function cnYol(){$("cnl")?.classList.toggle("ana",S.view==="panel")}
 {let is=0;addEventListener("scroll",()=>{if(is||!cnSon)return;is=requestAnimationFrame(()=>{is=0;const u=document.querySelector("#cnl .ust");if(u)u.style.transform=`translate3d(0,${-Math.min(scrollY*.45,360)}px,0)`})},{passive:true})}
 /* tek yerden görünüm uygulama */
-function skinYaz(k){const h=document.documentElement;if(TEMA[k]){h.dataset.skin="apple";h.dataset.tema=k}else{delete h.dataset.tema;if(k)h.dataset.skin=k;else delete h.dataset.skin}cnKur()}
+const skinAd=k=>TEMA[k]?k:"apple";// kaldırılmış eski bir görünüm kayıtlıysa Apple Koyu açılır
+function skinYaz(k){const h=document.documentElement;h.dataset.skin="apple";if(TEMA[k])h.dataset.tema=k;else delete h.dataset.tema;cnKur()}
 try{if(localStorage.getItem("ogrenci-durgun"))document.documentElement.setAttribute("data-durgun","")}catch(e){}
 function temaSayfa(){const k=$("skin").value,D=document.documentElement.hasAttribute("data-durgun"),kart=(v,ad,ac,sv)=>`<button type="button" data-tm="${v}" aria-pressed="${k===v}">${sv}<b>${ad}</b><span>${ac}</span></button>`;
   const kucuk=t=>`<svg viewBox="${({orman:"420 36 480 224",okyanus:"400 36 480 224",peri:"420 36 480 224"})[t]}" preserveAspectRatio="xMidYMax slice" style="background:${({orman:"#0f2f25",okyanus:"#0a4459",peri:"#531a57"})[t]}" aria-hidden="true">${cnDip(t).replace(/^<svg[^>]*>|<\/svg>$/g,"")}</svg>`;
