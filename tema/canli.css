@@ -66,3 +66,13 @@ main.full~#dip{display:none!important}
 #cnl .yor{animation:cnYor var(--s,3s) linear infinite;offset-path:path("M46 0A46 16 0 1 1 -46 0A46 16 0 1 1 46 0");offset-rotate:0deg}@keyframes cnYor{from{offset-distance:0}to{offset-distance:100%}}
 .tms{grid-template-columns:repeat(auto-fill,minmax(min(46%,210px),1fr))!important}.tms span{font-size:13px;line-height:17px;padding-top:2px}
 @media(max-width:760px){.tms{gap:10px}.tms svg{height:88px}.tms b,.tms span{padding-left:12px;padding-right:12px}}
+
+/* Osman'ın Speciali */
+:root[data-tema=special]{--bg:#060507;--bg2:#1c1618;--bg3:#33282a;--fill:rgba(235,205,165,.18);--up:#1c1618;--up2:#33282a;--ink:#fff8ee;--mut:#bdaea6;--line:rgba(235,205,165,.22);--acc:#ae2530;--link:#ffcf7d;--c1:#ffbf5e;--glass:rgba(51,40,42,.84);--sec:#64403a;--zem:#170e10}
+:root{--on-special:#2a1718}
+:is(#cnl,#dip) .osk{animation:osK 9s ease-in-out infinite alternate}@keyframes osK{from{transform:scale(.95) rotate(-4deg);opacity:.8}to{transform:scale(1.07) rotate(5deg)}}
+:is(#cnl,#dip) .osh{animation:osH 14s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes osH{0%,78%,100%{opacity:.25}88%{opacity:1}}
+#cnl .ost{animation:osT 11s linear var(--g,0s) infinite}@keyframes osT{0%,84%,100%{transform:none}86%{transform:translateY(2.5px)}88%{transform:translateY(-2.5px)}90%{transform:translateY(1.8px)}92%{transform:translateY(-1.4px)}94%{transform:translateY(.9px)}96%{transform:translateY(-.5px)}}
+#dip .osq{transform-box:fill-box;transform-origin:bottom;animation:osQ var(--s,1s) ease-in-out var(--g,0s) infinite alternate}@keyframes osQ{from{transform:scaleY(.35)}}
+#dip .osb{animation:osB 1.4s ease-in-out infinite alternate}@keyframes osB{to{transform:translateY(1.6px) rotate(1deg)}}
+.osl{opacity:.22}.osl.hl{opacity:0}.osl.yan{opacity:1}#dip .osp{cursor:pointer}#dip .osp:active{opacity:.75}

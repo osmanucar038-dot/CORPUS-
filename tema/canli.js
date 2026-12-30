@@ -54,7 +54,7 @@ function cnKur(){const t=document.documentElement.dataset.tema||"";if(t===cnSon)
   a.innerHTML=`<div class="ust">${cnUst(t)}</div>${cnParca(t)}`;b.innerHTML=cnDip(t);cnYol()}
 /* parçacık saçma: ders bitince ve manzaraya dokununca */
 const cnDur=()=>document.documentElement.hasAttribute("data-durgun")||matchMedia("(prefers-reduced-motion: reduce)").matches;
-function cnSac(x,y,n=22){const t=document.documentElement.dataset.tema;if(!t||cnDur())return;const z=CN_EK[t],C=z?.srenk||CN_RENK[t],sk=z?z.sac||z.sek:CN_SEK[cnSek(t)],dus=z?!z.hal.cik&&!z.sac:t==="orman";for(let i=0;i<n;i++){const e=document.createElement("div");e.className="cnP";e.style.left=x+"px";e.style.top=y+"px";e.innerHTML=sk(C[i%C.length]);document.body.appendChild(e);
+function cnSac(x,y,n=22){const t=document.documentElement.dataset.tema;if(!t||cnDur())return;const z=CN_EK[t];z?.an?.();const C=z?.srenk||CN_RENK[t],sk=z?z.sac||z.sek:CN_SEK[cnSek(t)],dus=z?!z.hal.cik&&!z.sac:t==="orman";for(let i=0;i<n;i++){const e=document.createElement("div");e.className="cnP";e.style.left=x+"px";e.style.top=y+"px";e.innerHTML=sk(C[i%C.length]);document.body.appendChild(e);
   const a=Math.PI*2*i/n+Math.random()*.5,u=70+Math.random()*120,dx=Math.cos(a)*u,dy=Math.sin(a)*u-60,son=dus?dy+170:dy-60,z=.5+Math.random()*.8;
   e.animate([{transform:"translate(0,0) scale(.2)",opacity:1},{transform:`translate(${dx}px,${dy}px) scale(${z}) rotate(${Math.random()*220-110}deg)`,opacity:1,offset:.45,easing:"ease-in"},{transform:`translate(${dx*1.25}px,${son}px) scale(${z*.8}) rotate(${Math.random()*500-250}deg)`,opacity:0}],{duration:1300+Math.random()*700,easing:"cubic-bezier(.1,.8,.3,1)"}).finished.finally(()=>e.remove())}}
 document.addEventListener("click",ev=>{const t=ev.target.closest("[data-pdone]");if(t){const r=t.getBoundingClientRect();cnSac(r.left+r.width/2,r.top+r.height/2)}},true);
@@ -66,6 +66,7 @@ function cnYol(){$("cnl")?.classList.toggle("ana",S.view==="panel")}
 const skinAd=k=>TEMA[k]?k:"apple";// kaldırılmış eski bir görünüm kayıtlıysa Apple Koyu açılır
 function skinYaz(k){const h=document.documentElement;h.dataset.skin="apple";if(TEMA[k])h.dataset.tema=k;else delete h.dataset.tema;cnKur()}
 /*CANLI2*/
+/*CANLI3*/
 try{if(localStorage.getItem("ogrenci-durgun"))document.documentElement.setAttribute("data-durgun","")}catch(e){}
 function temaSayfa(){const k=$("skin").value,D=document.documentElement.hasAttribute("data-durgun"),kart=(v,ad,ac,sv)=>`<button type="button" data-tm="${v}" aria-pressed="${k===v}">${sv}<b>${ad}</b><span>${ac}</span></button>`;
   const kucuk=t=>`<svg viewBox="${t==="okyanus"?400:t==="orman"||t==="peri"?420:360} 36 480 224" preserveAspectRatio="xMidYMax slice" style="background:var(--on-${t})" aria-hidden="true">${cnDip(t).replace(/^<svg[^>]*>|<\/svg>$/g,"")}</svg>`;

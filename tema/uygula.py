@@ -3,7 +3,7 @@
 Kaynakları tema/apple.css ve tema/apple.js. İkinci kez çalıştırmak zarar vermez."""
 import json, re, pathlib, shutil
 KOK = pathlib.Path(__file__).resolve().parent.parent
-css = (KOK/"tema/apple.css").read_text()+(KOK/"tema/canli.css").read_text(); js = (KOK/"tema/apple.js").read_text()+(KOK/"tema/canli.js").read_text().replace("/*CANLI2*/", (KOK/"tema/canli2.js").read_text())
+css = (KOK/"tema/apple.css").read_text()+(KOK/"tema/canli.css").read_text(); js = (KOK/"tema/apple.js").read_text()+(KOK/"tema/canli.js").read_text().replace("/*CANLI2*/", (KOK/"tema/canli2.js").read_text()).replace("/*CANLI3*/", (KOK/"tema/canli3.js").read_text())
 p = KOK/"app.html"; s = p.read_text()
 
 # Görünüm seçicisi, "Daha" ekranı yeniden çizilirken siliniyordu; çizimden önce başlığa geri alınır
@@ -12,7 +12,7 @@ SECICI = '{const k=$("skin");if(k&&k.closest("main")){k.hidden=true;document.que
 # önceki uygulamayı sök
 s = re.sub(r'<style id="tema">.*?</style>\n', '', s, flags=re.S)
 s = re.sub(r'/\* TEMA BAŞ \*/.*?/\* TEMA SON \*/\n', '', s, flags=re.S)
-TEMALAR = {"orman": "Orman", "okyanus": "Okyanus", "peri": "Peri Tozu", "col": "Çöl", "kar": "Kar", "sakura": "Sakura", "galaksi": "Galaksi", "volkan": "Volkan", "sahne": "Sahne", "sehir": "Şehir", "kapadokya": "Kapadokya", "kahve": "Kahve", "lab": "Laboratuvar"}
+TEMALAR = {"orman": "Orman", "okyanus": "Okyanus", "peri": "Peri Tozu", "col": "Çöl", "kar": "Kar", "sakura": "Sakura", "galaksi": "Galaksi", "volkan": "Volkan", "sahne": "Sahne", "sehir": "Şehir", "kapadokya": "Kapadokya", "kahve": "Kahve", "lab": "Laboratuvar", "special": "Osman’ın Speciali"}
 SECENEK = '<option value="apple">Apple Koyu</option>'+"".join(f'<option value="{k}">{v}</option>' for k, v in TEMALAR.items())
 for x in (SECENEK, 'if(S.view==="panel"&&k2On())k2Panel(m);', 'k2Goc();', SECICI):
     s = s.replace(x, '')
