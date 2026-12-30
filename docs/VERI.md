@@ -1,6 +1,6 @@
 # Veri yapısı
 
-`docs(coll, id, data jsonb)` kayıtları, `blobs(id, mime, b64)` fotoğrafları tutar. `owner` verinin sahibidir. CORPUS ile aynı yapıdır. **Alan adlarını değiştirme, eski kayıtlar bozulur.**
+`docs(coll, id, data jsonb)` kayıtları tutar, her satır `uid` ile bir kullanıcıya aittir. `profil` koşul ve izin durumudur. Alanlar CORPUS ile aynıdır, fotoğraf alanları (`img`, `cozum`) yoktur. **Alan adlarını değiştirme, eski kayıtlar bozulur.**
 
 ## exams: deneme
 - `kind`: `TYT`, `AYT`, `BRANS`. `name`, `publisher`, `date` (`2027-01-31`), `note`
@@ -17,10 +17,8 @@
 | `tip` | `Konu Eksiği`, `Konu / Soru Tipi`, `DİKKAT HATASI`, `BİLİNMEYEN KONU` ya da boş |
 | `calisma` | `Tekrar / Çalışma Bekliyor`, `Konu Öğrenildi`, `Soru Çözümü Yapıldı` |
 | `hk` | `K` bilmiyordum, `Y` yanlış yöntem, `İ` işlem hatası, `O` yanlış okuma, `Z` süre yetmedi |
-| `img` | Fotoğrafın `blobs` kimliği |
 | `testler` | `[{date, d, y, b}]`. Sayısı `adet`e ulaşınca fethedilir |
 | `defter` | Deftere taşındıysa defter kaydının kimliği |
-| `cozum`, `cozumAt`, `czid` | Kalemle çözüm |
 
 Soru tipleri yanlışa sırasıyla bağlanır. Ham kayıtta `mistakes` sırasını değiştirirsen bağ kayar. Deneme penceresi bağı kendisi düzeltir.
 

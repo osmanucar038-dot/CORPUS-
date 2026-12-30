@@ -51,8 +51,6 @@ const solo=window.solo={yerel:window.soloYerel||null,
   async geriAl(g){for(const k of [...g.L].reverse())await yazHam(k.c,k.id,k.eski===undefined||k.eski===null?undefined:clone(k.eski));gecmis=gecmis.filter(x=>x!==g);if(solo.son===g)solo.son=null;gecmisYaz()},
   kayitlar:()=>[...cache.entries()].flatMap(([c,m])=>[...m.entries()].map(([id,data])=>({coll:c,id,data:clone(data)}))),
   async yenile(){await loadAll()},
-  async blobIdler(){if(ornek)return[...yerel.keys()];const L=[];for(let f=0;;f+=1000){const{data,error}=await sb.from("blobs").select("id").order("id").range(f,f+999);if(error)throw error;L.push(...data.map(x=>x.id));if(data.length<1000)return L}},
-  async blobYaz(L){if(ornek){L.forEach(b=>yerel.set(b.id,b));return}for(const b of L)blobURL.delete(b.id);const{error}=await sb.from("blobs").upsert(L);if(error)throw error},
   async eposta(){if(ornek)return"Örnek veri";const{data}=await sb.auth.getUser();return data?.user?.email||""},
   async sifre(yeni){const{error}=await sb.auth.updateUser({password:yeni});if(error)throw error},
   async cikis(){if(!ornek){yazL(GK+":"+uid,null);await solo.yerel?.bildirimSil?.().catch(()=>{});await sb.auth.signOut({scope:"local"})}ornekBit();location.hash="";location.reload()},
@@ -61,19 +59,10 @@ const solo=window.solo={yerel:window.soloYerel||null,
   async hesapSil(){const{error}=await sb.rpc("hesabimi_sil");if(error)throw new Error(ceviri(error.message));yazL(GK+":"+uid,null);await solo.yerel?.bildirimSil?.().catch(()=>{});await sb.auth.signOut({scope:"local"}).catch(()=>{});location.hash="";location.reload()}
 };
 const ornekBit=()=>{try{sessionStorage.removeItem("solo-ornek")}catch(e){}};
-// Görseller: blobs tablosu, sıkıştırılmış JPEG
-const blobURL=new Map(),yerel=new Map();
-async function toJpeg(f){const img=await createImageBitmap(f);const s=Math.min(1,1600/Math.max(img.width,img.height));const cv=document.createElement("canvas");cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);return cv.toDataURL("image/jpeg",.82)}
-const assets={async upload(f){const u=await toJpeg(f);const id="b"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);if(ornek)yerel.set(id,{id,mime:"image/jpeg",b64:u.split(",")[1]});else{const{error}=await sb.from("blobs").insert({id,mime:"image/jpeg",b64:u.split(",")[1]});if(error)throw new Error(ceviri(error.message))}blobURL.set(id,u);return{id}},
- async put(id,mime,b64){if(ornek){yerel.set(id,{id,mime,b64});blobURL.set(id,`data:${mime};base64,${b64}`);return{id}}const{error}=await sb.from("blobs").upsert({id,mime,b64});if(error)throw error;blobURL.set(id,`data:${mime};base64,${b64}`);return{id}},
- async many(ids){if(ornek)return ids.map(i=>yerel.get(i)).filter(Boolean);const{data,error}=await sb.from("blobs").select("id,mime,b64").in("id",ids);if(error)throw error;return data||[]},
- async get(id){if(ornek)return yerel.get(id)||null;const{data}=await sb.from("blobs").select("mime,b64").eq("id",id).maybeSingle();return data||null}};
-async function blobSrc(id){if(blobURL.has(id))return blobURL.get(id);const data=await assets.get(id);const u=data?`data:${data.mime};base64,${data.b64}`:"";blobURL.set(id,u);return u}
-new MutationObserver(()=>{document.querySelectorAll('img[src^="/_blob/"]').forEach(async im=>{const id=im.getAttribute("src").slice(7);im.removeAttribute("src");im.dataset.blob=id;const u=await blobSrc(id);if(u)im.src=u})}).observe(document.documentElement,{subtree:true,childList:true});
 // Ekranlar: bağlantı kurma ve giriş
 const logo='<div class="agLogo"><img src="icon-192.png" alt=""><b>CORPUS Solo</b></div>';
 const kapi=ic=>{document.getElementById("authGate")?.remove();const box=document.createElement("div");box.id="authGate";box.innerHTML=ic;document.body.appendChild(box);return box};
-const ceviri=t=>/FOTO_SINIRI/.test(t)?"Fotoğraf alanın doldu. Eski soruları silip yeniden dene.":/KAYIT_SINIRI/.test(t)?"Kayıt sınırına ulaştın.":/failed to fetch|network|load failed/i.test(t)?"İnternet yok gibi. Bağlantını kontrol et.":/invalid login/i.test(t)?"E-posta ya da şifre yanlış":/confirm/i.test(t)?"E-postana gelen onay bağlantısına dokun, sonra giriş yap":/signups? not allowed/i.test(t)?"Yeni hesap kapalı. Var olan hesabınla gir.":/already registered/i.test(t)?"Bu e-posta kayıtlı. Giriş yap.":/rate limit|too many|security purposes/i.test(t)?"Çok sık denendi. Biraz bekle.":"Olmadı: "+t;
+const ceviri=t=>/KAYIT_SINIRI/.test(t)?"Kayıt sınırına ulaştın.":/failed to fetch|network|load failed/i.test(t)?"İnternet yok gibi. Bağlantını kontrol et.":/invalid login/i.test(t)?"E-posta ya da şifre yanlış":/confirm/i.test(t)?"E-postana gelen onay bağlantısına dokun, sonra giriş yap":/signups? not allowed/i.test(t)?"Yeni hesap kapalı. Var olan hesabınla gir.":/already registered/i.test(t)?"Bu e-posta kayıtlı. Giriş yap.":/rate limit|too many|security purposes/i.test(t)?"Çok sık denendi. Biraz bekle.":"Olmadı: "+t;
 const donus=()=>AYAR.web?AYAR.web.replace(/\/?$/,"/")+"app.html":location.origin+location.pathname;
 // Yasal metinler uygulamanın içinde açılır
 async function metinAc(ad){const k=document.createElement("div");k.id="metin";k.innerHTML='<div class="mt"><button type="button" class="btn">Kapat</button><article>Yükleniyor…</article></div>';document.body.appendChild(k);const kp=()=>k.remove();k.querySelector("button").onclick=kp;k.querySelector("button").focus();
@@ -101,7 +90,7 @@ function kosullar(){return new Promise(res=>{
   <fieldset><legend>Yaşın</legend><label><input type="radio" name="ksY" value="1"> 18 yaşında ya da daha büyüğüm</label><label><input type="radio" name="ksY" value="0"> 18 yaşından küçüğüm</label></fieldset>
   <label id="ksV" hidden><input type="checkbox" id="ksVk"><span>Velim ya da vasim koşulları okudu, hesap açmama izin verdi</span></label>
   <label><input type="checkbox" id="ksK"><span>Kullanım koşullarını kabul ediyorum</span></label>
-  <div id="ksI" hidden><label><input type="checkbox" id="ksIk"><span><b>İsteğe bağlı:</b> Ders verilerim yapay zekâ eğitiminde kullanılsın</span></label><p class="agK">Ders bazında doğru, yanlış ve hata türlerin. Adın, e-postan, notların ve fotoğrafların girmez. İşaretlemesen de her şey çalışır, istediğin an kapatırsın. <button type="button" class="agL" data-metin="veri-izni">Ayrıntı</button></p></div>
+  <div id="ksI" hidden><label><input type="checkbox" id="ksIk"><span><b>İsteğe bağlı:</b> Ders verilerim yapay zekâ eğitiminde kullanılsın</span></label><p class="agK">Ders bazında doğru, yanlış ve hata türlerin. Adın, e-postan ve notların girmez. İşaretlemesen de her şey çalışır, istediğin an kapatırsın. <button type="button" class="agL" data-metin="veri-izni">Ayrıntı</button></p></div>
   <button type="submit" class="ana">Başla</button><button type="button" id="ksH">Kabul etmiyorum, hesabımı sil</button>${bagla}</form>`);
   const q=i=>box.querySelector(i),m=q("#ksM"),yas=()=>box.querySelector("[name=ksY]:checked")?.value;
   if(profil){m.textContent="Koşullar güncellendi"}
@@ -116,7 +105,7 @@ function kosullar(){return new Promise(res=>{
 function yeniSifre(){return new Promise(res=>{const box=kapi(`<form id="ysF">${logo}<p id="ysM">Yeni şifreni yaz</p><input id="ysP" type="password" autocomplete="new-password" placeholder="Yeni şifre" minlength="8" required><button type="submit" class="ana">Kaydet</button></form>`);
   box.querySelector("#ysF").onsubmit=async e=>{e.preventDefault();try{await solo.sifre(box.querySelector("#ysP").value);solo.kurtarma=false;box.remove();res()}catch(x){box.querySelector("#ysM").textContent=ceviri(x.message)}}})}
 async function ready(){
-  const basla=()=>{const o=window.soloOrnek();o.docs.forEach(d=>C(d.coll).set(d.id,d.data));o.blobs.forEach(b=>yerel.set(b.id,b));loaded=true;fireAll();return db};
+  const basla=()=>{const o=window.soloOrnek();o.docs.forEach(d=>C(d.coll).set(d.id,d.data));loaded=true;fireAll();return db};
   if(ornek)return basla();
   if(bag)kur();
   let session=sb?(await sb.auth.getSession()).data.session:null;
@@ -129,5 +118,5 @@ async function ready(){
   profil=data;if(!profil||profil.kosul_surum!==solo.surum)await kosullar();
   gecmisOku();sonOku=Date.now();await loadAll();return db;
 }
-window.claude={use:async n=>{if(n==="db"){readyP=readyP||ready();return readyP}if(n==="assets"){await(readyP||(readyP=ready()));return assets}return null}};
+window.claude={use:async n=>{if(n==="db"){readyP=readyP||ready();return readyP}return null}};
 })();

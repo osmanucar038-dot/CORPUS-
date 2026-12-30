@@ -13,14 +13,6 @@ create table if not exists public.docs(
   data jsonb not null default '{}'::jsonb check (pg_column_size(data) < 400000),
   updated_at timestamptz not null default now(),
   primary key (uid, coll, id));
-create table if not exists public.blobs(
-  uid uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  id text not null check (length(id) between 1 and 120),
-  mime text not null check (mime in ('image/jpeg','image/png','image/webp','application/json')),
-  b64 text not null check (length(b64) < 4000000),
-  boyut int generated always as (length(b64)) stored,
-  created_at timestamptz not null default now(),
-  primary key (uid, id));
 create table if not exists public.profil(
   uid uuid primary key default auth.uid() references auth.users(id) on delete cascade,
   yetiskin boolean not null,
@@ -39,7 +31,7 @@ create table if not exists public.izin_kaydi(
   ne text not null, deger boolean not null, surum text, at timestamptz not null default now());
 
 -- 2. Sunucu sınırları
-create table if not exists public.sinir(tek boolean primary key default true check (tek), foto_mb int not null default 60, kayit int not null default 6000);
+create table if not exists public.sinir(tek boolean primary key default true check (tek), kayit int not null default 6000);
 insert into public.sinir default values on conflict do nothing;
 
 create or replace function public.docs_denetle() returns trigger
@@ -52,16 +44,6 @@ begin
 end $$;
 drop trigger if exists docs_denetle on public.docs;
 create trigger docs_denetle before insert or update on public.docs for each row execute function public.docs_denetle();
-
-create or replace function public.blobs_denetle() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  if (select coalesce(sum(boyut),0) from public.blobs where uid = new.uid and id <> new.id) + length(new.b64)
-     > (select foto_mb from public.sinir)::bigint * 1048576 then raise exception 'FOTO_SINIRI'; end if;
-  return new;
-end $$;
-drop trigger if exists blobs_denetle on public.blobs;
-create trigger blobs_denetle before insert or update on public.blobs for each row execute function public.blobs_denetle();
 
 -- 3. Koşulları kabul etmeyen kayıt yazamaz
 create or replace function public.kosul_ok() returns boolean
@@ -97,7 +79,7 @@ begin
 end $$;
 
 -- 6. Eğitim verisi: yalnız izni süren yetişkinler, yalnız ders verisi.
--- Ad, e-posta, not, yayın adı, ajanda satırı, fotoğraf ve soru metni GİRMEZ. Gün yerine ay yazılır.
+-- Ad, e-posta, not, yayın adı, ajanda satırı ve soru metni GİRMEZ. Gün yerine ay yazılır.
 create or replace view public.egitim_verisi with (security_invoker = true) as
 select p.takma as ogrenci, d.data->>'kind' as sinav, left(d.data->>'date', 7) as ay,
   (select jsonb_agg(jsonb_build_object('ders', s->'ders', 'soru', s->'soru', 'd', s->'d', 'y', s->'y', 'b', s->'b'))
@@ -110,21 +92,18 @@ where d.coll = 'exams' and p.veri_izni and p.yetiskin;
 
 -- 7. Satır güvenliği: herkes yalnız kendi satırını görür
 alter table public.docs enable row level security;
-alter table public.blobs enable row level security;
 alter table public.profil enable row level security;
 alter table public.izin_kaydi enable row level security;
 alter table public.sinir enable row level security;
 drop policy if exists kendi on public.docs;
 create policy kendi on public.docs for all to authenticated using (uid = (select auth.uid())) with check (uid = (select auth.uid()) and (select public.kosul_ok()));
-drop policy if exists kendi on public.blobs;
-create policy kendi on public.blobs for all to authenticated using (uid = (select auth.uid())) with check (uid = (select auth.uid()) and (select public.kosul_ok()));
 drop policy if exists kendi on public.profil;
 create policy kendi on public.profil for select to authenticated using (uid = (select auth.uid()));
 
 -- 8. Yetkiler
-revoke all on public.docs, public.blobs, public.profil, public.izin_kaydi, public.sinir, public.egitim_verisi from public, anon, authenticated;
-grant select, insert, update, delete on public.docs, public.blobs to authenticated;
+revoke all on public.docs, public.profil, public.izin_kaydi, public.sinir, public.egitim_verisi from public, anon, authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
 grant select on public.profil to authenticated;
-revoke all on function public.docs_denetle(), public.blobs_denetle(), public.kosul_ok(), public.kosul_kabul(boolean,text), public.veri_izni_ver(boolean,text), public.hesabimi_sil() from public, anon, authenticated;
+revoke all on function public.docs_denetle(), public.kosul_ok(), public.kosul_kabul(boolean,text), public.veri_izni_ver(boolean,text), public.hesabimi_sil() from public, anon, authenticated;
 grant execute on function public.kosul_ok(), public.kosul_kabul(boolean,text), public.veri_izni_ver(boolean,text), public.hesabimi_sil() to authenticated;
 notify pgrst, 'reload schema';

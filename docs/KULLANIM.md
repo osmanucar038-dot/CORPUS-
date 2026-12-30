@@ -8,9 +8,8 @@ Her kayıttan sonra altta **Geri al** çıkar. Kaçırdıysan Daha > Yönetim > 
 | Deneme ekle | + Ekle > Deneme sonucu |
 | Denemeyi değiştir, sil | Yönetim > Denemeler, denemeye dokun |
 | Yanlış ekle | Deneme penceresi > + Yanlış ekle |
-| Birden çok fotoğrafı yanlış olarak ekle | Deneme penceresi > + Fotoğraflardan ekle. Her fotoğraf bir yanlış olur |
 | Bir yanlışı değiştir | Konular > Kayıp özeti, konuyu aç, **Düzenle**. Fetihte kareye dokunup **Soruyu düzenle** de olur |
-| Fotoğraf, soru no, hata kodu, çözülen testler | Yanlışın kartında |
+| Soru no, hata kodu, çözülen testler | Yanlışın kartında |
 | Yanlış listesi eksik uyarısını kapat | Deneme penceresi > Yanlış listesi eksik kalabilir |
 
 D alanını boş bırakırsan soru sayısından Y ve B çıkarılır. Net = D − Y/4.
@@ -21,7 +20,7 @@ Konular > Konu durumu:
 - **Düzenle** ile ad, ders, gizleme. Ad değişince yanlışlar ve defter soruları da taşınır. Var olan bir adı yazarsan iki konu birleşir.
 - **+ Konu ekle** yeni konu açar. Yanlışı olmayan konu silinebilir.
 
-Soru tipleri sekmesinde tip ekler, örnek sorularını seçersin. Aynı tipe bağlı fotoğraflar panoda iple bağlanır.
+Soru tipleri sekmesinde tip ekler, örnek sorularını seçersin. Aynı tipe bağlı sorular panoda iple bağlanır.
 
 ## Fetih
 - Kareye dokun: test sonucu gir, geri al, deftere taşı.
@@ -44,12 +43,12 @@ Her satır bir kayıt:
 Yanlış okunan değeri **Elle düzelt** altına yaz. Tarihi değiştirirsen gün o tarihe taşınır. Birden çok günü tek seferde yapıştırmak için: Yönetim > Ajanda günleri > Metin yapıştır.
 
 ## Yanlış defteri
-Soruyu düzenlerken fotoğrafı, sıradaki tekrar tarihini, doğru tekrar sayısını ve öğrenildi işaretini değiştirebilirsin. Denemeden gelen bir soruyu defterden silersen soru Fetihe döner.
+Soruyu düzenlerken sıradaki tekrar tarihini, doğru tekrar sayısını ve öğrenildi işaretini değiştirebilirsin. Denemeden gelen bir soruyu defterden silersen soru Fetihe döner.
 
 ### Yazılı soru
-Fotoğrafta işaretin ve cevabın görünüyorsa soruyu yazılı hale getir: soruyu düzenle, **Yazılı hali**'ne metni, şıkları ve doğru cevabı yaz. Altta önizlemesi çıkar. Bundan sonra defterde fotoğraf değil yazısı görünür.
+Soruyu uygulamada yeniden çözmek istersen düzenle, **Yazılı hali**'ne metni, şıkları ve doğru cevabı yaz. Altta önizlemesi çıkar.
 
-**Çöz** ekranında kalemle karalar, şıkka kısa dokunup seçer, **Kontrol et**'e basarsın. Karalama saklanmaz. **Asıl fotoğraf** fotoğrafı açar.
+**Çöz** ekranında kalemle karalar, şıkka kısa dokunup seçer, **Kontrol et**'e basarsın. Karalama saklanmaz.
 
 ## Hatırlatmalar
 Bugün ekranında görünür. Telefon uygulamasında zamanı gelince bildirim gelir. Tarayıcıda gelmez, orada **Takvime ekle**'ye dokun.
@@ -59,7 +58,7 @@ Son 60 işlem yalnız işlemi yaptığın cihazda tutulur, çok yer kaplayanlar 
 
 ## Yedek
 Yönetim > Yedek:
-- **Yedeği hazırla**, sonra **Dosyayı kaydet**. Fotoğraflı yedek uzun sürebilir.
+- **Yedeği hazırla**, sonra **Dosyayı kaydet**.
 - Geri yüklerken **Yalnız eksikleri ekle** var olana dokunmaz. **Hepsini yedekteki haliyle yaz** aynı kayıtların üzerine yazar. İkisi de yedekte olmayan kaydı silmez.
 - Yedek bütün verini içerir, kimseyle paylaşma.
 
@@ -67,4 +66,4 @@ Yönetim > Yedek:
 Verinin veritabanındaki halini gösterir. Alanların anlamı [VERI.md](VERI.md)'de. Bozuk yazılmış kayıt kaydedilmez.
 
 ## Kendiliğinden olmayanlar
-Fotoğraftan konu çıkarma yoktur, ders ve konuyu sen yazarsın. Silinen kaydın fotoğraf dosyası veritabanında kalır, böylece geri alınca fotoğraf da gelir.
+Fotoğraf eklenmez. Ders ve konuyu sen yazarsın.

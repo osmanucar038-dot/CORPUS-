@@ -22,10 +22,6 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>NSCameraUsageDescription</key>
-	<string>Yanlış yaptığın sorunun fotoğrafını çekip deftere eklemek için.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Seçtiğin soru fotoğrafını deftere eklemek için.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

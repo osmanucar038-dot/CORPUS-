@@ -7,7 +7,7 @@ Kullanıcı yalnız e-posta ve şifreyle girer. Herkes tek bir Supabase projesin
 2. SQL Editor'da `kaynak/sunucu.sql` dosyasının tamamını çalıştır.
 3. **Authentication > URL Configuration**: Site URL ve Redirect URLs alanına web sürümünün adresini yaz (`https://…/app.html`).
 4. **Authentication > Sign In / Providers**: e-posta onayı açık kalsın, en kısa şifre 8 karakter olsun.
-5. **Authentication > Emails**: kendi e-posta servisini (SMTP) bağla. Supabase'in kendi servisi saatte 2 e-posta gönderir, gerçek kullanıcıyla çalışmaz.
+5. Az kişiyle denerken e-posta onayını kapatabilirsin (**Confirm email**), o zaman SMTP gerekmez ama unutulan şifre e-postayla sıfırlanamaz. Herkese açarken onayı aç ve **Authentication > Emails** altında kendi e-posta servisini (SMTP) bağla. Supabase'in kendi servisi saatte 2 e-posta gönderir, gerçek kullanıcıyla çalışmaz.
 
 `kaynak/magaza.json` dosyasını doldur:
 
@@ -19,13 +19,13 @@ Kullanıcı yalnız e-posta ve şifreyle girer. Herkes tek bir Supabase projesin
 | `surum`, `tarih` | Metinlerin sürümü. Metin değişince artır, uygulama herkese yeniden sorar |
 
 ### Yer sınırı
-Fotoğraflar veritabanında durur. Ücretsiz planda 500 MB vardır, kullanıcı başına sınır 60 MB'tır. Yani fotoğraf ekleyen az sayıda kullanıcı alanı doldurur. Sınırı değiştir: `update public.sinir set foto_mb = 20;`. Ücretsiz proje bir hafta kullanılmazsa duraklar, otomatik yedeği yoktur. Yayından önce ücretli plan gerekir.
+Fotoğraf yok, kayıtlar yalnız metindir. Kullanıcı başına 6000 kayıt sınırı var (`update public.sinir set kayit = …;`). Ücretsiz projede 500 MB vardır, bir hafta kullanılmazsa duraklar, otomatik yedeği yoktur. Düzenli yedek al, kullanıcı artınca ücretli plana geç.
 
 ## 2. Veri izni
 - Koşulları kabul etmeyen devam edemez. **Yapay zekâ için veri izni koşullardan ayrıdır, isteğe bağlıdır ve işaretsiz gelir.** İkisini birleştirme: rıza hizmet şartına bağlanınca geçersiz olur.
 - 18 yaşından küçüğe sorulmaz, sunucu da kabul etmez.
 - Toplanan: sınav türü, ay, ders bazında doğru-yanlış-boş, hata türü, test sayısı, rastgele numara. Bu numara kişiyi ayırt ettiği için veri yine kişisel veridir.
-- Fotoğraf, soru metni ve not alınmaz. Sorular yayınevlerinindir, öğrencinin izni onları kapsamaz.
+- Soru metni ve not alınmaz. Sorular yayınevlerinindir, öğrencinin izni onları kapsamaz.
 - Veriyi almak için SQL Editor'da: `select * from egitim_verisi;`. İzni geri çeken anında çıkar. Daha önce indirdiğin dosyaları da güncelle.
 
 **Yayından önce bir hukukçuya göster:** `kaynak/yasal/` metinleri, veli onayının nasıl doğrulanacağı, verinin yurt dışındaki sunucuya aktarılması (KVKK 9. madde), VERBİS kaydı gerekip gerekmediği.
@@ -48,19 +48,19 @@ Secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_AL
 
 Play Console:
 - Yeni kişisel hesapta önce en az 12 kişiyle 14 gün kesintisiz kapalı test gerekir.
-- **Data safety:** e-posta, fotoğraf, uygulama içeriği. Aktarım şifreli. Satış ve reklam yok. Veri izni için "isteğe bağlı" ve gerçek kullanım amacını yaz.
+- **Data safety:** e-posta, uygulama içeriği. Aktarım şifreli. Satış ve reklam yok. Veri izni için "isteğe bağlı" ve gerçek kullanım amacını yaz.
 - Hesap silme adresini ve gizlilik adresini gir. Hedef kitleye 13–17 seçersen ek kurallar gelir, formdaki soruları doğru cevapla.
 - İnceleme için bir deneme hesabı ver.
 
 ## 5. iPhone ve iPad
 Mac ve Xcode gerekir. `bash mobil/hazirla.sh magaza`, sonra `cd mobil && npx cap open ios`. Signing'de hesabını seç, **Product > Archive**.
 - App Store Connect'te gizlilik adresini, App Privacy cevaplarını (`PrivacyInfo.xcprivacy` ile aynı) ve deneme hesabını gir.
-- Apple yalnız siteyi paketleyen uygulamayı reddeder (4.2). İnceleme notuna telefona özgü kısımları yaz: hatırlatma bildirimi, kamera, kalemle çözme, hesapsız deneme.
+- Apple yalnız siteyi paketleyen uygulamayı reddeder (4.2). İnceleme notuna telefona özgü kısımları yaz: hatırlatma bildirimi, kalemle çözme, hesapsız deneme.
 
 ## Yayından önce değiştirilebilen tek şey
 `com.corpussolo.app` kimliği ilk yüklemeden sonra değişmez. Değiştireceksen önce değiştir: `mobil/capacitor.config.json`, `mobil/android/app/build.gradle`, `MainActivity`nin klasörü, `strings.xml`, Xcode projesi.
 
 ## Henüz denenmedi
-Android ve iPhone paketleri derlenip gerçek telefonda çalıştırılmadı. İlk `deneme-1` paketinde şunlara bak: çentik ve alt çubuk boşlukları, kamera, bildirim, yedek paylaşma, geri tuşu, onay e-postasından dönüş.
+Android ve iPhone paketleri derlenip gerçek telefonda çalıştırılmadı. İlk `deneme-1` paketinde şunlara bak: çentik ve alt çubuk boşlukları, bildirim, yedek paylaşma, geri tuşu, onay e-postasından dönüş.
 
 Kaynaklar (30 Aralık 2026): [KVKK, hizmetin rıza şartına bağlanması](https://www.kvkk.gov.tr/Icerik/8338/2025-1072), [Play hesap silme](https://support.google.com/googleplay/android-developer/answer/13327111), [Play kapalı test](https://support.google.com/googleplay/android-developer/answer/14151465), [Apple inceleme kuralları](https://developer.apple.com/app-store/review/guidelines/), [Supabase e-posta sınırı](https://supabase.com/docs/guides/auth/rate-limits).

@@ -753,7 +753,7 @@ ${e.scores.some(x=>x.kayitNet!=null)?'<p class="note">Bu denemede Excel\'den gel
 <h3 style="margin-top:18px">Yanlış ve boş konular <span class="note" id="mcount">(${exMiss(e)} / Y+B ${exYB(e)})</span></h3>
 <datalist id="dlD">${[...new Set([...allDers,...Object.keys(DCOL).filter(d=>!["Problemler","Sosyal"].includes(d))])].map(d=>`<option value="${esc(d)}">`).join("")}</datalist>
 <div class="yks">${e.mistakes.map(ykart).join("")}</div>
-<div class="ykb"><button type="button" class="btn ghost" id="mAdd">+ Yanlış ekle</button><label class="btn ghost">+ Fotoğraflardan ekle<input type="file" id="yToplu" accept="image/*" multiple hidden></label></div>
+<div class="ykb"><button type="button" class="btn ghost" id="mAdd">+ Yanlış ekle</button></div>
 <label class="onay"><input type="checkbox" id="eEksik" ${e.ignoreMissCheck?"checked":""}> Yanlış listesi eksik kalabilir, uyarma</label>
 <label class="f" style="margin-top:14px">Not<textarea id="eNote" rows="2">${esc(e.note||"")}</textarea></label>`;
   $("dfoot").innerHTML=`${e.isNew?"":`<button type="button" class="btn danger" id="eDel">Sil</button>`}<span style="flex:1"></span><button type="button" class="btn ghost" id="eCancel">Vazgeç</button><button type="button" class="btn pri" id="eSave">Kaydet</button>`;
@@ -1064,7 +1064,7 @@ function vDefter(m){
   const due=dfDue();const all=[...S.defter].sort((a,b)=>(b.created||"").localeCompare(a.created||""));
   const ders=[...new Set(all.map(q=>q.ders).filter(Boolean))],yzs=all.filter(q=>q.img&&!q.done&&!yzVar(q)).length;
   const list=all.filter(q=>!S.df.ders||q.ders===S.df.ders);
-  const card=(q,rev)=>`<div class="dq${q.done?" ok":""}"><div class="dqi">${dfShot(q)}</div>
+  const card=(q,rev)=>`<div class="dq${q.done?" ok":""}">${yzVar(q)?`<div class="dqi">${dfShot(q)}</div>`:""}
 <div class="dqb"><div class="dqh"><b>${esc(q.konu||"Konu yok")}</b><span>${hkB(q.hk)} ${bdg(q.durum||"Yanlış")}</span></div>
 <div class="note">${esc([q.sinav,q.ders,q.unite].filter(Boolean).join(" · "))}${q.sinif?" · "+esc(q.sinif):""}</div>
 <div class="note">${esc(q.kaynak||"")}${q.soruNo?" · Soru "+esc(q.soruNo):""}</div>
@@ -1073,7 +1073,7 @@ ${q.not?`<p style="margin:6px 0 0;font-size:14px">${esc(q.not)}</p>`:""}
 ${rev&&!yzVar(q)?`<div class="dqa"><button class="btn sm pri" data-dfok="${esc(q.id)}">Doğru çözdüm</button><button class="btn sm danger" data-dfno="${esc(q.id)}">Yine yanlış</button></div>`:`<div class="dqa"><button class="btn sm ghost" data-dfed="${esc(q.id)}">Düzenle</button></div>`}${yzVar(q)?`<div class="dqa"><button class="btn sm pri" data-pen="${esc(q.id)}">Çöz</button>${q.img?`<button class="btn sm ghost" data-pasil="${esc(q.id)}">Asıl fotoğraf</button>`:""}</div>`:q.img?`<div class="dqa"><button class="btn sm ${q.cozum?"ghost":"pri"}" data-pen="${esc(q.id)}">✎ ${q.cozum?"Çözümü aç":"Kalemle çöz"}</button></div>`:""}</div></div>`;
   m.innerHTML=`<h1>${due.length?`Bugün ${due.length} soru tekrar bekliyor`:"Yanlış soru defteri"}</h1>
 <p class="sub">Yanlış ya da boş bıraktığın soruyu ekle. Soru 1, 3, 7 ve 21 gün sonra yeniden karşına gelir. Dördünü de doğru çözersen öğrenilmiş sayılır.</p>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn pri" style="cursor:pointer">+ Fotoğraf ekle<input type="file" id="dfFile" accept="image/*" multiple hidden></label><button class="btn ghost" id="dfManual">Fotoğrafsız ekle</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="dfManual">+ Soru ekle</button></div>
 <p class="note" id="dfStat" style="min-height:1.4em">${yzs?`${yzs} soru henüz yazılmadı, fotoğrafıyla duruyor.`:""}</p>
 ${due.length?`<h2>Bugünkü tekrar</h2><div class="dqg">${due.map(q=>card(q,1)).join("")}</div>`:""}
 <h2>Tüm sorular <span class="note">${all.length}</span></h2>
@@ -1151,7 +1151,7 @@ function yzHTML(metin,sk){sk=[].concat(sk||[]);let h="",T=[];const bit=()=>{if(T
   if(sk.length&&!/\[[sş]ekil/i.test(metin||""))h+=sk.map(g=>`<img src="/_blob/${esc(g)}" alt="Sorunun şekli">`).join("");return h}
 const yzSik=(L,sk)=>(L||[]).map((t,i)=>`<div class="yzs" data-yzs="${"ABCDE"[i]}"><b>${"ABCDE"[i]}</b><span>${yzSatir(String(t).trim(),[].concat(sk||[]))}</span></div>`).join("");
 function yzForm(q){const y=q.yazi||{};return `<details class="yzf" ${q.yazi?"open":""}><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer">Yazılı hali</summary>
-<label class="f">Soru metni<textarea data-yz="metin" rows="7" placeholder="Boşsa fotoğraf gösterilir">${esc(y.metin||"")}</textarea></label>
+<label class="f">Soru metni<textarea data-yz="metin" rows="7" placeholder="Soruyu buraya yaz">${esc(y.metin||"")}</textarea></label>
 <label class="f" style="margin-top:10px">Şıklar, her satıra bir tane<textarea data-yz="siklar" rows="5">${esc((y.siklar||[]).join("\n"))}</textarea></label>
 <label class="f" style="margin-top:10px">Doğru cevap<select data-yz="dogru"><option value="">Bilinmiyor</option>${[..."ABCDE"].map(c=>`<option ${y.dogru===c?"selected":""}>${c}</option>`).join("")}</select></label>
 <p class="note">Kesir \\frac{3}{4}, kök \\sqrt{2}, üs x^{2}, kalın **metin**.</p><div class="yz" data-yzo></div></details>`}
@@ -1164,12 +1164,12 @@ const PEN_EX=0.9;
 function dfShot(q){if(yzVar(q))return `<div class="yz yzk">${yzHTML(q.yazi.metin,q.yazi.sekil)}</div>`;if(!q.img)return `<span class="note">Görsel yok</span>`;return q.cozum?`<div class="czw"><img src="/_blob/${esc(q.img)}" alt="Soru görseli" loading="lazy"><div class="czx"></div><img class="czo" src="/_blob/${esc(q.cozum)}" alt="Çözüm"></div>`:`<img src="/_blob/${esc(q.img)}" alt="Soru görseli" loading="lazy">`}
 function penOpen(id,asil){const q=S.defter.find(x=>x.id===id);if(q)return penAc(q,c=>S.db.doc("defter/"+q.id).set(c),!asil&&yzVar(q))}
 // Denemedeki yanlışı kalemle çöz: çözüm yanlışın kendisine yazılır
-function penSoru(eid,mi){const m=S.exams.find(x=>x.id===eid)?.mistakes[+mi];if(!m)return;if(m.defter&&S.defter.some(x=>x.id===m.defter))return penOpen(m.defter);
+function penSoru(eid,mi){const m=S.exams.find(x=>x.id===eid)?.mistakes[+mi];if(!m)return;const dq=m.defter&&S.defter.find(x=>x.id===m.defter);if(yzVar(dq))return penOpen(m.defter);if(!m.img)return yanlisAc(eid,mi);
   return penAc({id:m.czid||uid()+uid(),img:m.img,konu:m.konu,cozum:m.cozum},async c=>{const e=S.exams.find(x=>x.id===eid);const y=structuredClone(e);const ay=x=>x&&x.img===m.img&&x.konu===m.konu&&x.soruNo===m.soruNo;const h=ay(y.mistakes[+mi])?y.mistakes[+mi]:y.mistakes.find(ay);if(!h)throw new Error("soru yok");
     if(c.cozum){h.cozum=c.cozum;h.cozumAt=c.cozumAt;h.czid=c.id}else{delete h.cozum;delete h.cozumAt;delete h.czid}
     y.updatedAt=c.updatedAt;y.updatedBy="konsol";await S.db.doc("exams/"+eid).set(y)})}
 async function penAc(q,kaydet,yz){
-  if(!q.img&&!yz)return;const assets=await claude.use("assets");if(!assets){toast("Bu görünümde kalem kapalı");return}
+  if(!q.img&&!yz)return;const assets=await claude.use("assets");if(!assets&&!yz){toast("Bu görünümde kalem kapalı");return}
   const ov=document.createElement("div");ov.id="pen";
   const COL=["#111111","#1d4ed8","#dc2626","#15803d"];
   ov.innerHTML=`<div class="pbar"><button class="btn sm ghost" id="pX" aria-label="Kapat">✕</button><b class="pt">${esc(q.konu||"Çözüm")}</b>
@@ -1215,7 +1215,7 @@ async function penAc(q,kaydet,yz){
       if(!acik&&ls&&!sec&&!t.dataset.sure){t.dataset.sure=1;toast("Şık seçmedin. Cevabı görmek için yine bas");return}
       acik=true;t.style.display="none";yk.querySelectorAll(".yzs").forEach(x=>{const k=x.dataset.yzs;x.classList.remove("sec");if(dg&&k===dg)x.classList.add("dogru");else if(k===sec)x.classList.add(dg?"yan":"sec")});
       const ok=dg&&sec===dg,bek=!q.done&&q.next&&q.next<=todayS(),yc=ov.querySelector("#pYc");
-      yc.innerHTML=`<b>${!dg?"Cevap yazılı değil. Asıl fotoğraftan bak.":ok?"Doğru":`${sec?"Yanlış. ":""}Doğru cevap ${esc(dg)}`}</b>${q.img?`<button class="btn sm ghost" data-yc="foto">Asıl fotoğraf</button>`:""}${bek?`<button class="btn sm ${ok?"ghost":"danger"}" data-yc="no">Yine yanlış</button><button class="btn sm ${ok||!dg?"pri":"ghost"}" data-yc="ok">Doğru çözdüm</button>`:`<button class="btn sm pri" data-yc="son">Bitti</button>`}`;
+      yc.innerHTML=`<b>${!dg?"Doğru cevap yazılı değil.":ok?"Doğru":`${sec?"Yanlış. ":""}Doğru cevap ${esc(dg)}`}</b>${q.img?`<button class="btn sm ghost" data-yc="foto">Asıl fotoğraf</button>`:""}${bek?`<button class="btn sm ${ok?"ghost":"danger"}" data-yc="no">Yine yanlış</button><button class="btn sm ${ok||!dg?"pri":"ghost"}" data-yc="ok">Doğru çözdüm</button>`:`<button class="btn sm pri" data-yc="son">Bitti</button>`}`;
       yc.onclick=async e=>{const b=e.target.closest("[data-yc]");if(!b||b.disabled)return;const k=b.dataset.yc;if(k==="foto"){penOpen(q.id,true);return}b.disabled=true;if(k!=="son")await dfReview(q.id,k==="ok");close()};return}
     if(t.id==="pK"){t.disabled=true;t.textContent="Kaydediliyor…";
       try{const c=structuredClone(q);
@@ -1420,7 +1420,7 @@ function pnYer(oran){
   if(pnOn.k!==key){pnOn={k:key,D:new Map()};g.D.forEach((L,d)=>{const E=g.K.map(e=>({a:g.N.get(e.a),b:g.N.get(e.b)})).filter(e=>e.a.d===d&&e.b.d===d);let t=7;for(const c of d)t=(t*31+c.charCodeAt(0))%99991;pnKume(L,E,t);
     const x0=Math.min(...L.map(a=>a.x-a.w/2)),y0=Math.min(...L.map(a=>a.y-a.h/2));L.forEach(a=>{a.x-=x0;a.y-=y0});pnOn.D.set(d,new Map(L.map(a=>[a.id,[a.x,a.y]])))})}
   g.D.forEach((L,d)=>{const M=pnOn.D.get(d);L.forEach(a=>{[a.x,a.y]=M.get(a.id)})});
-  const sira=[...FMO,"Diğer"];const B=[...g.D.entries()].map(([d,L])=>({d,L,w:Math.max(...L.map(a=>a.x+a.w/2),440),h:Math.max(...L.map(a=>a.y+a.h/2))+100,n:L.filter(a=>a.q?.img).length})).sort((a,b)=>b.w*b.h-a.w*a.h||sira.indexOf(a.d)-sira.indexOf(b.d));
+  const sira=[...FMO,"Diğer"];const B=[...g.D.entries()].map(([d,L])=>({d,L,w:Math.max(...L.map(a=>a.x+a.w/2),440),h:Math.max(...L.map(a=>a.y+a.h/2))+100,n:L.filter(a=>a.q).length})).sort((a,b)=>b.w*b.h-a.w*a.h||sira.indexOf(a.d)-sira.indexOf(b.d));
   let iyi=null;const enb=Math.max(...B.map(b=>b.w)),top=B.reduce((a,b)=>a+b.w+130,0);for(let q=enb;q<=top;q+=Math.max(80,(top-enb)/40)){const o=pnSerp(B,q,130),s=Math.min(oran/o.w,1/o.h);if(!iyi||s>iyi.s)iyi={s,o}}
   B.forEach((b,i)=>{b.bx=iyi.o.P[i].x+90;b.by=iyi.o.P[i].y+90;b.L.forEach(a=>{a.X=b.bx+a.x;a.Y=b.by+100+a.y})});
   B.sort((a,b)=>sira.indexOf(a.d)-sira.indexOf(b.d));return{B,N:g.N,K:g.K,W:iyi.o.w+180,H:iyi.o.h+180}}
@@ -1431,14 +1431,14 @@ function vPano(m){
   if(Y){Y.B.forEach(b=>{const c=DCOL[b.d]||"#8e8e93";alan+=`<div class="pna" style="--dc:${c};left:${b.bx-PNA}px;top:${b.by-30}px;width:${b.w+PNA*2}px;height:${b.h+30+PNA}px"></div><div class="pnd" style="left:${b.bx}px;top:${b.by-10}px">${esc(b.d)}<span>${b.n} soru</span></div>`;
       b.L.forEach(a=>{const yer=`left:${(a.X-a.w/2).toFixed(1)}px;top:${(a.Y-a.h/2).toFixed(1)}px`;
         if(a.tip){const t=a.tip,O=tpOrn(t),K=tpKod(t,O)[0],ok=t.durum==="tamam";ic+=`<div class="pnt${ok?" ok":""}" data-pt="${esc(t.id)}" style="${yer}">${esc(t.tip)}<small>${O.length} kez${K?" · "+esc(HK.find(h=>h[0]===K[0])?.[1]||""):""}${ok?" · artık yapıyorum":""}</small></div>`}
-        else{const q=a.q;ic+=`<div class="pnc${q.img?"":" yz"}" ${q.img?`data-ps="${esc(q.k)}"`:""} title="${esc(q.konu+" · "+q.yer)}" style="${yer}">${q.img?`<div class="g"><img data-th="${esc(q.img)}" alt=""></div>`:""}<p>${esc(q.konu)}</p>${q.img?"":"<small>Fotoğrafı yok</small>"}${q.cz?'<span class="cz" title="Çözüldü">✓</span>':""}</div>`;
+        else{const q=a.q;ic+=`<div class="pnc${q.img?"":" yz"}" data-ps="${esc(q.k)}" title="${esc(q.konu+" · "+q.yer)}" style="${yer}">${q.img?`<div class="g"><img data-th="${esc(q.img)}" alt=""></div>`:""}<p>${esc(q.konu)}</p>${q.img?"":`<small>${esc(q.yer)}</small>`}${q.cz?'<span class="cz" title="Çözüldü">✓</span>':""}</div>`;
           ign+=`<circle class="rp" cx="${a.X-a.w/2+18}" cy="${a.Y-a.h/2+11}" r="6.5" fill="${HKC[q.hk]||"#8e8e93"}"/>`}})});
     const kat={h:0,k:1,t:2};[...Y.K].sort((a,b)=>kat[a.t]-kat[b.t]).forEach(e=>{const rk=e.t==="h"?` style="--rk:${HKC[e.hk]||"#8e8e93"}"`:"";const a=Y.N.get(e.a),b=Y.N.get(e.b),p=pnUc(a,b),q=pnUc(b,a),u=Math.hypot(p[0]-q[0],p[1]-q[1])||1,s=(pnEg(e.b)>0?1:-1)*Math.min(26,u*.12),o=e.ok?' opacity=".5"':"";
       ip+=`<path class="ip-${e.t}${e.ok?" ok":""}"${o}${rk} d="M${p.map(v=>v.toFixed(1)).join(" ")}Q${((p[0]+q[0])/2-(q[1]-p[1])/u*s).toFixed(1)} ${((p[1]+q[1])/2+(q[0]-p[0])/u*s).toFixed(1)} ${q.map(v=>v.toFixed(1)).join(" ")}"/>`;
       ign+=[p,q].map(v=>`<circle class="uc uc-${e.t}${e.ok?" ok":""}"${rk} cx="${v[0].toFixed(1)}" cy="${v[1].toFixed(1)}" r="${e.t==="t"?7:5.5}"/>`).join("")})}
   const svg=x=>`<svg width="${Y.W}" height="${Y.H}" fill="none" stroke-linecap="round">${x}</svg>`;
   m.innerHTML=`<div class="sp pn" id="pns"><div class="pnv" id="pnv">${Y?`<div class="pnw" id="pnw" style="width:${Y.W}px;height:${Y.H}px">${alan}${svg(ip)}${ic}${svg(ign)}</div>`:""}</div>
-${Y?"":'<div class="fmempty"><b>Pano boş</b><p>Fotoğraflı ilk yanlışın burada asılacak.</p></div>'}
+${Y?"":'<div class="fmempty"><b>Pano boş</b><p>Bir soru tipi ekleyip yanlışlarını seç, burada birbirine bağlanır.</p></div>'}
 <div class="pnb"><div class="seg"><button data-pnm="pano" aria-pressed="true">Pano</button><button data-pnm="liste">Liste</button></div>${Y?`<div class="seg"><button data-pnd="">Tümü</button>${Y.B.map(b=>`<button data-pnd="${esc(b.d)}">${esc(b.d)}</button>`).join("")}</div>`:""}</div>
 <div class="pnl"><span><i></i>aynı soru tipi</span><span><i class="k"></i>aynı konu</span><span><i class="h"></i>aynı hata türü</span>${HK.map(([k,a])=>`<span class="rk"><b style="background:${HKC[k]}"></b>${esc(a)}</span>`).join("")}</div>
 <div class="fmzoom seg"><button id="pnOut" aria-label="Uzaklaş">−</button><button id="pnFit" aria-label="Sığdır">⤢</button><button id="pnIn" aria-label="Yakınlaş">+</button></div></div>`;
