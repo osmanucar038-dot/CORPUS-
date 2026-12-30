@@ -36,3 +36,4 @@
 .ydk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}.ydk>div{flex:1 1 160px}.ydk b,.ydk span{display:block}.ydk .btn{min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
 #srM{width:100%;box-sizing:border-box;min-height:130px;font-size:16px}
 @media(max-width:760px){.ydk>div{flex-basis:100%}.ydk .btn{flex:1;justify-content:center}}
+.krk{background:color-mix(in srgb,var(--good) 16%,var(--bg2));border-radius:16px;padding:14px 16px;margin-bottom:14px;line-height:1.45}.warn+.fg{margin-top:14px}

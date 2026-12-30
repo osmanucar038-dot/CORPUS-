@@ -33,12 +33,13 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 <script src="ayar.js"></script>
 <script src="ornek.js"></script>
 <script src="yerel.js"></script>
+<script src="karne.js"></script>
 <script src="shim.js"></script>'''
 src=src.replace('<meta name="viewport" content="width=device-width,initial-scale=1">',head,1)
 assert 'shim.js' in src
 src=re.sub(r'<meta name="claude:search"[^>]*>','',src)
 V=str(int(__import__('time').time()))
-for ad in ('supabase','ayar','ornek','yerel','shim'):src=src.replace(f'src="{ad}.js"',f'src="{ad}.js?v={V}"')
+for ad in ('supabase','ayar','ornek','yerel','karne','shim'):src=src.replace(f'src="{ad}.js"',f'src="{ad}.js?v={V}"')
 open(R/'app.html','w',encoding='utf-8').write(src)
 head2=head.split('<style>')[0]
 open(R/'index.html','w',encoding='utf-8').write('<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>CORPUS Solo</title>'+head2+'<style>html,body{background:#050b18}</style><script>location.replace("app.html?v="+Date.now()+location.search.replace("?","&")+location.hash)</script></head><body></body></html>')
@@ -48,7 +49,7 @@ print("ok")
 M=json.loads((K/'magaza.json').read_text(encoding='utf-8'))
 assert not M['key'] or M['key'].startswith('sb_publishable_'),'Buraya yalnız publishable anahtar yazılır'
 (R/'ayar.js').write_text('window.SOLO_AYAR='+json.dumps({k:M[k] for k in('url','key','web','surum','eposta')},ensure_ascii=False)+';\n',encoding='utf-8')
-for a in ('shim.js','ornek.js'):shutil.copy(K/a,R/a)
+for a in ('shim.js','ornek.js','karne.js'):shutil.copy(K/a,R/a)
 if not (R/'yerel.js').exists():(R/'yerel.js').write_text('',encoding='utf-8')
 # yasal metinler
 import html

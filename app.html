@@ -26,11 +26,12 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate .agK{font-size:14px;line-height:1.5}#authGate button.agL{background:none;border:0;padding:12px 4px;margin:-12px 0;font-size:14px;font-weight:600;color:#4da3ff}
 #metin{position:fixed;inset:0;z-index:10000;background:#000;color:#f5f5f7;overflow:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#metin .mt{max-width:680px;margin:0 auto;padding:16px 20px 64px;font:17px/1.6 -apple-system,system-ui,sans-serif}#metin button{position:sticky;top:12px;float:right;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:#0a84ff;color:#fff;font:600 16px system-ui}#metin h1{line-height:1.2;clear:none}#metin h2{margin-top:2em;font-size:20px}#metin a{color:#4da3ff}
 </style>
-<script src="supabase.js?v=1798644956"></script>
-<script src="ayar.js?v=1798644956"></script>
-<script src="ornek.js?v=1798644956"></script>
-<script src="yerel.js?v=1798644956"></script>
-<script src="shim.js?v=1798644956"></script>
+<script src="supabase.js?v=1798647922"></script>
+<script src="ayar.js?v=1798647922"></script>
+<script src="ornek.js?v=1798647922"></script>
+<script src="yerel.js?v=1798647922"></script>
+<script src="karne.js?v=1798647922"></script>
+<script src="shim.js?v=1798647922"></script>
 <title>CORPUS Solo</title>
 
 <style>
@@ -477,6 +478,7 @@ details.analiz>summary::-webkit-details-marker{display:none}
 .ydk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}.ydk>div{flex:1 1 160px}.ydk b,.ydk span{display:block}.ydk .btn{min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
 #srM{width:100%;box-sizing:border-box;min-height:130px;font-size:16px}
 @media(max-width:760px){.ydk>div{flex-basis:100%}.ydk .btn{flex:1;justify-content:center}}
+.krk{background:color-mix(in srgb,var(--good) 16%,var(--bg2));border-radius:16px;padding:14px 16px;margin-bottom:14px;line-height:1.45}.warn+.fg{margin-top:14px}
 
 </style>
 <style id="tema">
@@ -1021,7 +1023,7 @@ function drawEd(){
   const allDers=[...new Set([...e.scores.map(x=>x.ders),...e.mistakes.map(x=>x.ders),...(e.kind==="BRANS"&&s?.mistakeDers||[])])];
   const gaps=e.kind==="BRANS"&&e.isNew&&s?.fillGaps?missingNos(s.id,+e.no):[];
   $("dtitle").textContent=e.isNew?"Yeni deneme":label(e);
-  $("dbody").innerHTML=`
+  $("dbody").innerHTML=`${e._kn||""}
 <div class="fg">
 <label class="f">Tür<select id="eKind"><option value="TYT" ${e.kind==="TYT"?"selected":""}>TYT genel</option><option value="BRANS" ${e.kind==="BRANS"?"selected":""}>TYT branş</option><option value="AYT" ${e.kind==="AYT"?"selected":""}>AYT</option></select></label>
 ${e.kind==="BRANS"?`<label class="f">Seri<select id="eSer">${S.cfg.series.map(x=>`<option value="${esc(x.id)}" ${x.id===e.series?"selected":""}>${esc(x.label)} (${esc(x.publisher)})</option>`).join("")}</select></label>
@@ -1083,7 +1085,7 @@ async function saveEdIc(){
     // boşlar: Y/B boşsa 0, D boşsa soru-Y-B
     e.scores.forEach(s=>{s.y=s.y===""?0:s.y;s.b=s.b===""?0:s.b;if(s.d==="")s.d=Math.max(0,(+s.soru||0)-s.y-s.b)});
   }
-  const{isNew,fill,ignoreMissCheck,...diger}=e;
+  const{isNew,fill,ignoreMissCheck,_kn,...diger}=e;
   const out={...diger,...(ignoreMissCheck?{ignoreMissCheck:true}:{}),kind:e.kind,series:e.series||"",publisher:e.publisher||"",name:e.name,date:e.date||"",note:e.note||"",
     scores:e.scores.filter(s=>s.ders).map(s=>({ders:s.ders,soru:+s.soru||0,d:+s.d||0,y:+s.y||0,b:+s.b||0})),
     mistakes:e.mistakes.filter(m=>m.grup||m.konu).map(m=>({...m,ders:m.ders,grup:m.grup||m.konu,konu:m.konu||m.grup,tip:m.tip||"",durum:m.durum||"Yanlış",adet:+m.adet||1,calisma:m.calisma||CAL[0],...(m.hk?{hk:m.hk}:{}),...(m.testler?.length?{testler:m.testler}:{testler:undefined})})),
@@ -1964,6 +1966,7 @@ function addMenu(){
   $("dtitle").textContent="Ne eklemek istiyorsun?";
   $("dbody").innerHTML=`<div class="addm">
 <button type="button" data-am="ex"><b>Deneme sonucu</b><span>TYT, AYT ya da branş.</span></button>
+<button type="button" data-am="kr"><b>Karneden ekle</b><span>Okulizyon PDF'i. Netler, yanlışlar ve kazanımlar dolar.</span></button>
 <button type="button" data-am="aj"><b>Bugünün ajandası</b><span>Soru sayıları ve çalışma süresi.</span></button>
 <button type="button" data-am="pl"><b>Bugünün planı</b><span>Dersleri ve sırayı değiştir.</span></button>
 <button type="button" data-am="pt"><b>Yarının planı</b><span>Akşam yaz, sabah düşünme.</span></button></div>`;
@@ -1972,6 +1975,7 @@ function addMenu(){
   $("amX").onclick=()=>d.close();
   $("dbody").querySelectorAll("[data-am]").forEach(b=>b.onclick=()=>{const k=b.dataset.am;d.close();
     if(k==="ex"){$("newBtn")?.click()||(openExam(null),ED.isNew=true,setKind(S.view==="ayt"?"AYT":S.view==="brans"?"BRANS":"TYT",S.brans),drawEd())}
+    else if(k==="kr")karneAc();
     else if(k==="aj"){location.hash="ajanda";setTimeout(()=>ajOpen(null),60)}
     else if(k==="pl")planEdit(todayS());else planEdit(addDays(todayS(),1))});
 }
@@ -2122,7 +2126,7 @@ function vYonet(m){
   if(!y){const g=(b,L)=>`<h2>${b}</h2><div class="yl">${L.map(k=>`<a class="ylb" href="#yonet/${k}"><div><b>${YON[k][0]}</b><span>${YON[k][1]}</span></div></a>`).join("")}</div>`;
     m.innerHTML=`<h1>Yönetim</h1><p class="sub">Buradaki her şeyi elle ekleyebilir, değiştirebilir, silebilirsin.</p>${g("Kayıtlar",["denemeler","ajanda","planlar","defter","tipler"])}${g("Ayarlar",["hedef","hatirlatma","bekleyen","liste","seriler","fetih","yz","tur"])}${g("Güvenlik",["gecmis","yedek","hesap","sorun"])}<details class="ek" id="yGel"><summary>Gelişmiş</summary><p class="note">Emin değilsen buraya dokunma. Önce yedek al.</p><div class="yl"><a class="ylb" href="#yonet/ham"><div><b>${YON.ham[0]}</b><span>${YON.ham[1]}</span></div></a></div></details>`;return}
   let h="",bas="";const arama=`<input type="search" id="yAra" value="${esc(ara)}" placeholder="Ara" aria-label="Ara">`;
-  if(y==="denemeler"){bas=`<button class="btn pri" id="yYeni">+ Deneme ekle</button>${arama}`;h=satirL([...S.exams].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).filter(e=>uy(label(e)+" "+(e.publisher||""))).map(e=>satirB(`data-open="${esc(e.id)}"`,esc(label(e)),`${f2(exNet(e))} net · ${e.mistakes.length} yanlış kaydı`)),"Deneme yok.")}
+  if(y==="denemeler"){bas=`<button class="btn pri" id="yYeni">+ Deneme ekle</button><button class="btn ghost" id="yKarne">Karneden ekle</button>${arama}`;h=satirL([...S.exams].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).filter(e=>uy(label(e)+" "+(e.publisher||""))).map(e=>satirB(`data-open="${esc(e.id)}"`,esc(label(e)),`${f2(exNet(e))} net · ${e.mistakes.length} yanlış kaydı`)),"Deneme yok.")}
   if(y==="ajanda"){bas=`<button class="btn pri" id="yYeni">+ Gün ekle</button><button class="btn ghost" id="yToplu2">Metin yapıştır</button>${arama}`;h=satirL([...S.log].sort((a,b)=>b.date.localeCompare(a.date)).filter(d=>uy(fd(d.date)+" "+(d.lines||[]).join(" "))).map(d=>satirB(`data-yaj="${esc(d.date)}"`,`${fd(d.date)} ${dayName(d.date)}`,`${daySoru(d)} soru · ${hm(d.min)}${d.enerji?" · enerji "+d.enerji:""}`)),"Gün yok.")}
   if(y==="planlar"){bas=`<button class="btn pri" id="yYeni">+ Plan ekle</button>`;h=satirL([...S.plans].sort((a,b)=>b.date.localeCompare(a.date)).map(p=>satirB(`data-ypl="${esc(p.date)}"`,`${fd(p.date)} ${dayName(p.date)}`,`${(p.blocks||[]).length} ders, ${(p.blocks||[]).filter(b=>b.done).length} bitti`)),"Kayıtlı plan yok.")}
   if(y==="defter"){bas=`<button class="btn pri" id="yYeni">+ Soru ekle</button>${arama}`;h=satirL([...S.defter].sort((a,b)=>(b.created||"").localeCompare(a.created||"")).filter(q=>uy([q.konu,q.ders,q.kaynak,q.not].join(" "))).map(q=>satirB(`data-ydq="${esc(q.id)}"`,esc(q.konu||"Konu yok"),esc([q.ders,q.done?"öğrenildi":q.next?"tekrar "+fd(q.next):"",q.kaynak].filter(Boolean).join(" · ")))),"Defterde soru yok.")}
@@ -2156,6 +2160,20 @@ function hatirAc(i){const L=S.cfg.reminders||[],r=i==null?{id:uid(),text:"",at:"
   $("hTk").onclick=()=>{const t=$("hT").value.trim(),z=$("hZ").value;if(!t||!z){toast("Önce metin ve zaman yaz");return}const f=d=>d.toISOString().replace(/[-:]|\.\d+/g,""),b=new Date(z);const k=t.replace(/[\\;,]/g,x=>"\\"+x).replace(/\n/g,"\\n");
     dosyaVer(new File([["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//CORPUS Solo//TR","BEGIN:VEVENT","UID:"+r.id+"@corpus-solo","DTSTAMP:"+f(new Date()),"DTSTART:"+f(b),"DTEND:"+f(new Date(+b+15*6e4)),"SUMMARY:"+k,"BEGIN:VALARM","ACTION:DISPLAY","TRIGGER:PT0M","DESCRIPTION:"+k,"END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")],"hatirlatma.ics",{type:"text/calendar"}))}}
 async function dosyaVer(f){if(solo.yerel){try{return await solo.yerel.dosya(f)}catch(e){toast("Dosya verilemedi");return false}}if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==="AbortError")return false}}const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return true}
+
+/* --- karneden deneme ekleme (Okulizyon) --- */
+function karneAc(){pencere("Karneden ekle",`<p>Okulizyon'da denemenin sonuç sayfasını aç, sayfanın PDF'ini al ve buradan seç.</p><label class="btn pri">PDF seç<input type="file" id="krF" accept="application/pdf,.pdf" hidden></label><p class="note" id="krD" role="status">Dosya cihazında okunur, hiçbir yere gönderilmez.</p>
+<details class="ek"><summary>PDF nasıl alınır?</summary><ol><li>Safari'de sonuç sayfasını aç, ekran görüntüsü al.</li><li>Küçük resme dokun, üstten <b>Tam Sayfa</b>'yı seç.</li><li>PDF olarak Dosyalar'a kaydet.</li></ol><p class="note">Bilgisayarda: Yazdır, sonra PDF olarak kaydet.</p></details>
+<details class="ek"><summary>PDF yerine metin yapıştır</summary><label class="f">Sonuç sayfasında hepsini seç, kopyala, buraya yapıştır<textarea id="krM" rows="5" autocapitalize="none" spellcheck="false"></textarea></label><div class="ykb"><button type="button" class="btn ghost" id="krO">Metni oku</button></div></details>`);
+  const de=(t,h)=>{const d=$("krD");if(d){d.textContent=t;d.style.color=h?"var(--bad)":""}};
+  $("krF").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;if(f.size>3e7){de("Dosya çok büyük.",1);return}de("Okunuyor…");let t;try{t=await soloKarne.pdf(f)}catch(e){console.warn(e);de(/password/i.test(e?.name||"")?"PDF şifreli, açılamadı.":"PDF okunamadı. Metin yapıştırmayı dene.",1);return}
+    if(!$("krF"))return;if(t.trim().length<50){de("Bu PDF fotoğraf gibi, içinde yazı yok. Tam Sayfa PDF al ya da metni yapıştır.",1);return}karneAktar(t,de)};
+  $("krO").onclick=()=>karneAktar($("krM").value,de)}
+function karneAktar(t,de){let r;try{r=soloKarne.oku(t,(k,d)=>[...new Set([...groupsFor(d),...Object.keys(S.cfg.topics||{}).filter(x=>x.startsWith(k+"|"+d+"|")).map(x=>x.split("|").slice(2).join("|"))])])}catch(e){console.warn(e)}
+  if(!r){de("Bunda soru listesi bulamadım. Kazanımların göründüğü sonuç sayfasını seç.",1);return}
+  const T=r.toplam,ayni=r.karne&&!r.uyari.length,var_=S.exams.some(e=>e.kind===r.kind&&e.name&&e.name.toLocaleLowerCase("tr")===r.ad.toLocaleLowerCase("tr"));
+  const n=[...r.uyari,...(var_?["Bu adda bir denemen zaten var"]:[])];
+  kapat();openExam(null,{kind:r.kind,name:r.ad,scores:r.scores,mistakes:r.mistakes,_kn:`<div class="${n.length?"warn":"krk"}"><b>${T.d} doğru, ${T.y} yanlış, ${T.b} boş okundu.</b> ${ayni?"Karnedeki toplamla aynı.":""}${n.map(x=>`<br>${esc(x)}.`).join("")}<br>Karnede tarih yazmıyor, <b>tarihi sen seç</b>. Konulara göz at, sonra Kaydet.</div>`})}
 
 /* --- yedek hatırlatması ve sorun bildirme --- */
 // Kaydı olan kullanıcıya son yedekten 7 gün sonra çıkar. "Sonra" 7 gün erteler.
@@ -2262,6 +2280,7 @@ document.addEventListener("click",async ev=>{const t=ev.target.closest("button")
   if(d.kd){konuAc(d.kd);return}if(t.id==="kdYeni"){konuAc();return}
   if(S.view!=="yonet")return;const y=S.yon;
   if(t.id==="yYeni"){({denemeler:()=>{openExam(null)},ajanda:()=>ajOpen(null),planlar:()=>planEdit(todayS()),defter:()=>dfEdit([{id:uid()+uid(),img:"",soruNo:"",sinav:"",ders:"",unite:"",konu:"",sinif:"",grup:"",durum:"Yanlış",kaynak:"",not:""}]),tipler:()=>tpEdit(),seriler:()=>openSeries(),hatirlatma:()=>hatirAc(),yz:()=>yzYeni(),ham:()=>hamAc()})[y]?.();return}
+  if(t.id==="yKarne"){karneAc();return}
   if(t.id==="yToplu2"){ajOpen(null,true);return}
   if(d.yaj)ajOpen(d.yaj);else if(d.ypl)planEdit(d.ypl);else if(d.ydq){const q=S.defter.find(x=>x.id===d.ydq);if(q)dfEdit([q],q)}else if(d.ytp){const q=S.tipler.find(x=>x.id===d.ytp);if(q)tpEdit(q)}else if(d.yse)openSeries(d.yse);
   else if(d.yh!=null)hatirAc(+d.yh);else if(d.yham)hamAc(d.yham);else if(d.yc){S.yCol=d.yc;render()}
@@ -2292,6 +2311,7 @@ claude.use("db").then(db=>{if(solo.yerel&&!solo.ornek)db.doc("meta/config").onSn
 solo.geri=()=>{const m=document.getElementById("metin"),p=[...document.querySelectorAll("#pen")].at(-1);if(m){m.remove();return true}if(gz&&!$("dlg").open){geziKapat();return true}if(p){p.querySelector("#pX").click();return true}if($("dlg").open){$("dfoot").onclick=null;$("dlg").close();return true}if(document.getElementById("authGate"))return false;if(S.view==="yonet"&&S.yon){location.hash="yonet";return true}if(S.view!=="panel"){location.hash="panel";return true}return false};
 addEventListener("hashchange",()=>{setTimeout(turKontrol,300);S.yAra="";S.yListe=null;S.yDosya=null});
 
+// Pencere kapanıp hemen yeniden açılırsa bu olay yeni pencereden sonra gelir; açık pencerenin verisi silinmez
 /* TEMA BAŞ */
 /* ---------- KOKPİT 2: Bugün ekranı (data-skin="apple") ----------
    vPanel'in çıktısını yeniden dizer. Tanımadığı kartları silmez, yan sütuna taşır. */
@@ -2340,7 +2360,7 @@ V(AJC,["mat","mat2","geo","fiz","fiz2","kim","kim2","bio","bio2","tur","sos"]);V
 let k2Gocen=false;
 function k2Goc(){if(S.cfg.temaV===1)return;S.cfg.skin="apple";S.cfg.temaV=1;if(k2Gocen)return;k2Gocen=true;S.db.doc("meta/config").set({...S.cfg,updatedAt:new Date().toISOString()}).catch(()=>{})}
 /* TEMA SON */
-$("dlg").addEventListener("close",()=>{ED=null;render()});
+$("dlg").addEventListener("close",()=>{if($("dlg").open)return;ED=null;render()});
 function applySkin(k,save){k=k||"";if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;try{localStorage.setItem("solo-skin",k)}catch(e){}if(save&&S.db&&S.ready&&(S.cfg.skin||"")!==k)saveCfg({skin:k});render()}
 $("skin").addEventListener("change",e=>applySkin(e.target.value,true));
 try{$("skin").value=localStorage.getItem("solo-skin")||""}catch(e){}

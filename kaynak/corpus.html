@@ -737,7 +737,7 @@ function drawEd(){
   const allDers=[...new Set([...e.scores.map(x=>x.ders),...e.mistakes.map(x=>x.ders),...(e.kind==="BRANS"&&s?.mistakeDers||[])])];
   const gaps=e.kind==="BRANS"&&e.isNew&&s?.fillGaps?missingNos(s.id,+e.no):[];
   $("dtitle").textContent=e.isNew?"Yeni deneme":label(e);
-  $("dbody").innerHTML=`
+  $("dbody").innerHTML=`${e._kn||""}
 <div class="fg">
 <label class="f">Tür<select id="eKind"><option value="TYT" ${e.kind==="TYT"?"selected":""}>TYT genel</option><option value="BRANS" ${e.kind==="BRANS"?"selected":""}>TYT branş</option><option value="AYT" ${e.kind==="AYT"?"selected":""}>AYT</option></select></label>
 ${e.kind==="BRANS"?`<label class="f">Seri<select id="eSer">${S.cfg.series.map(x=>`<option value="${esc(x.id)}" ${x.id===e.series?"selected":""}>${esc(x.label)} (${esc(x.publisher)})</option>`).join("")}</select></label>
@@ -799,7 +799,7 @@ async function saveEdIc(){
     // boşlar: Y/B boşsa 0, D boşsa soru-Y-B
     e.scores.forEach(s=>{s.y=s.y===""?0:s.y;s.b=s.b===""?0:s.b;if(s.d==="")s.d=Math.max(0,(+s.soru||0)-s.y-s.b)});
   }
-  const{isNew,fill,ignoreMissCheck,...diger}=e;
+  const{isNew,fill,ignoreMissCheck,_kn,...diger}=e;
   const out={...diger,...(ignoreMissCheck?{ignoreMissCheck:true}:{}),kind:e.kind,series:e.series||"",publisher:e.publisher||"",name:e.name,date:e.date||"",note:e.note||"",
     scores:e.scores.filter(s=>s.ders).map(s=>({ders:s.ders,soru:+s.soru||0,d:+s.d||0,y:+s.y||0,b:+s.b||0})),
     mistakes:e.mistakes.filter(m=>m.grup||m.konu).map(m=>({...m,ders:m.ders,grup:m.grup||m.konu,konu:m.konu||m.grup,tip:m.tip||"",durum:m.durum||"Yanlış",adet:+m.adet||1,calisma:m.calisma||CAL[0],...(m.hk?{hk:m.hk}:{}),...(m.testler?.length?{testler:m.testler}:{testler:undefined})})),
@@ -1680,6 +1680,7 @@ function addMenu(){
   $("dtitle").textContent="Ne eklemek istiyorsun?";
   $("dbody").innerHTML=`<div class="addm">
 <button type="button" data-am="ex"><b>Deneme sonucu</b><span>TYT, AYT ya da branş.</span></button>
+<button type="button" data-am="kr"><b>Karneden ekle</b><span>Okulizyon PDF'i. Netler, yanlışlar ve kazanımlar dolar.</span></button>
 <button type="button" data-am="aj"><b>Bugünün ajandası</b><span>Soru sayıları ve çalışma süresi.</span></button>
 <button type="button" data-am="pl"><b>Bugünün planı</b><span>Dersleri ve sırayı değiştir.</span></button>
 <button type="button" data-am="pt"><b>Yarının planı</b><span>Akşam yaz, sabah düşünme.</span></button></div>`;
@@ -1688,6 +1689,7 @@ function addMenu(){
   $("amX").onclick=()=>d.close();
   $("dbody").querySelectorAll("[data-am]").forEach(b=>b.onclick=()=>{const k=b.dataset.am;d.close();
     if(k==="ex"){$("newBtn")?.click()||(openExam(null),ED.isNew=true,setKind(S.view==="ayt"?"AYT":S.view==="brans"?"BRANS":"TYT",S.brans),drawEd())}
+    else if(k==="kr")karneAc();
     else if(k==="aj"){location.hash="ajanda";setTimeout(()=>ajOpen(null),60)}
     else if(k==="pl")planEdit(todayS());else planEdit(addDays(todayS(),1))});
 }
@@ -1711,7 +1713,8 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t
 document.addEventListener("change",ev=>{const t=ev.target;if(t.dataset.pchk)planToggle(t.dataset.pchk,t.checked);else if(t.dataset.hk!=null&&!t.closest("dialog")){const[a,b]=t.dataset.hk.split("|");setHk(a,b,t.value)}});
 
 /*ELLE_JS*/
-$("dlg").addEventListener("close",()=>{ED=null;render()});
+// Pencere kapanıp hemen yeniden açılırsa bu olay yeni pencereden sonra gelir; açık pencerenin verisi silinmez
+$("dlg").addEventListener("close",()=>{if($("dlg").open)return;ED=null;render()});
 function applySkin(k,save){k=k||"";if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;try{localStorage.setItem("solo-skin",k)}catch(e){}if(save&&S.db&&S.ready&&(S.cfg.skin||"")!==k)saveCfg({skin:k});render()}
 $("skin").addEventListener("change",e=>applySkin(e.target.value,true));
 try{$("skin").value=localStorage.getItem("solo-skin")||""}catch(e){}

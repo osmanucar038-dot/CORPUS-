@@ -24,7 +24,7 @@ ekle('</style>\n<script>new MutationObserver', '</style>\n<style id="tema">\n'+c
 ekle('<option value="hud">Kokpit</option>', '<option value="apple">Apple Koyu</option><option value="hud">Kokpit</option>')
 ekle('fetih:vFetih}[S.view]||vPanel)(m);', 'fetih:vFetih}[S.view]||vPanel)(m);if(S.view==="panel"&&k2On())k2Panel(m);')
 ekle('({kodla:vKodla,', SECICI+'({kodla:vKodla,')
-kapat = '$("dlg").addEventListener("close",()=>{ED=null;render()});'
+kapat = '$("dlg").addEventListener("close",()=>{if($("dlg").open)return;ED=null;render()});'
 ekle(kapat, '/* TEMA BAŞ */\n'+js+'/* TEMA SON */\n'+kapat)
 cfg = 'S.cfg={series:[],topicStatus:{},...structuredClone(snap.data())};'
 ekle(cfg, cfg+'k2Goc();')
