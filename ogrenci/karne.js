@@ -4,7 +4,15 @@ const temiz=t=>t.replace(/(^|\s)[A-Z](\d{4})\^(\d{4})_/g,"$1($2-$3)").replace(/(
 // PDF parçalarını satırlara dizer. Yakın parçalar bitişik yazılır (harfler yazı tipi yüzünden bölünür).
 function satirlar(items){const I=items.filter(i=>i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],w:i.width,h:Math.abs(i.transform[3])||12,s:i.str})).sort((a,b)=>b.y-a.y),L=[];
   for(const i of I){const l=L.at(-1);if(l&&Math.abs(l.y-i.y)<=i.h*.35)l.p.push(i);else L.push({y:i.y,p:[i]})}
-  return L.map(l=>{l.p.sort((a,b)=>a.x-b.x);let t="",son=null;for(const i of l.p){if(son!=null)t+=i.x-son>i.h*3?"\t":i.x-son>i.h*.18||/\s$/.test(t)?" ":"";t+=i.s;son=i.x+i.w}return t}).join("\n")}
+  L.forEach(l=>l.p.sort((a,b)=>a.x-b.x));
+  // Soru satırı: numara, cevap harfleri, kazanım. Alt satıra taşan kazanım en yakın soruya bağlanır.
+  const kaz=l=>{const p=l.p;if(!/^\d{1,3}$/.test(p[0].s.trim()))return-1;let j=p.findIndex(i=>/^[A-EX]$/.test(i.s.trim()));if(j<0)return-1;while(j<p.length&&/^([A-EX]|[-–—])$/.test(p[j].s.trim()))j++;return j};
+  const S=L.map(l=>({l,j:kaz(l)})).filter(x=>x.j>0),kx=Math.min(...S.filter(x=>x.j<x.l.p.length).map(x=>x.l.p[x.j].x));
+  const ek=new Map();
+  if(S.length)for(const l of L.filter(l=>l.p[0].x>=kx-3&&!S.some(x=>x.l===l))){let e=S[0];for(const x of S)if(Math.abs(x.l.y-l.y)<Math.abs(e.l.y-l.y))e=x;if(Math.abs(e.l.y-l.y)<=l.p[0].h*3){if(!ek.has(e))ek.set(e,[]);ek.get(e).push(l);l.sil=1}}
+  for(const[e,P]of ek){const k=e.l.p.splice(e.j);e.l.kaz=[...P,...(k.length?[{y:e.l.y,p:k}]:[])].sort((a,b)=>b.y-a.y)}
+  const yaz=p=>{let t="",son=null;for(const i of p){if(son!=null)t+=i.x-son>i.h*3?"\t":i.x-son>i.h*.18||/\s$/.test(t)?" ":"";t+=i.s;son=i.x+i.w}return t};
+  return L.filter(l=>!l.sil).map(l=>yaz(l.p)+(l.kaz?"\t"+l.kaz.map(k=>yaz(k.p)).join(" "):"")).join("\n")}
 async function pdf(dosya){const P=await import(new URL("pdfoku.js",document.baseURI).href);P.GlobalWorkerOptions.workerSrc=new URL("pdfoku-isci.js",document.baseURI).href;
   const is=P.getDocument({data:new Uint8Array(await dosya.arrayBuffer()),isEvalSupported:false,disableFontFace:true}),d=await is.promise;let t="";
   try{for(let n=1;n<=Math.min(d.numPages,30);n++)t+=satirlar((await(await d.getPage(n)).getTextContent()).items)+"\n"}finally{is.destroy()}return t}
