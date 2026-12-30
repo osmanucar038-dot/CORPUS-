@@ -27,7 +27,7 @@ CORPUS Solo'nun `magaza` dalı: Play Store ve App Store için, çok kullanıcıl
 - Alan adlarını değiştirme (`docs/VERI.md`). CORPUS aynı veritabanını kullanabilir.
 - Kayıt `S.db.doc(...).set/delete` ile yazılır, geri alma geçmişine kendiliğinden girer. Birden çok kaydı değiştiren iş `solo.grup(ad, fn)` ya da `islem(ad, fn, mesaj)` içinde olur, tek dokunuşla geri alınır.
 - `meta/config` yazılırken var olan alanlar korunur: `cfgYaz(patch)`.
-- `meta/config.alan`: boş ya da `say` Sayısal, `ea` Eşit Ağırlık. AYT dersleri `TPL.AYT` üzerinden gelir. AYT Tarih = Tarih-1, AYT Coğrafya = Coğrafya-1. Sözel yok (Osman istemedi). Alan değişince eski kayıt değişmez.
+- `meta/config.alan`: boş ya da `say` Sayısal, `ea` Eşit Ağırlık. AYT dersleri `TPL.AYT` üzerinden gelir. AYT Tarih = Tarih-1, AYT Coğrafya = Coğrafya-1. Sözel yok (Osman istemedi). `ib` IB Diploma: kod `kaynak/ib.js`, veri `meta/config.ib` ve `exams` içinde kind "IB" (`S.ibS`), YKS ekranlarına karışmaz. Son YKS alanı `alanYks`. Alan değişince eski kayıt değişmez.
 - `mistakes` sırası değişirse `tpKaydir` çağrılır, soru tipi bağları kaymasın.
 - Hiçbir iş yapay zekâya bağlı olmasın. Yeni alan eklenince elle düzenleme yeri ve `docs/` da eklenir.
 - Tasarım dili Apple Koyu: yeni pencere için `pencere()`, liste için `.yl`, satır için `.sr`, var olan `.btn .card .f .fg`. Yeni renk ekleme.

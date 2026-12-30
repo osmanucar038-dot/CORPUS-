@@ -2,7 +2,7 @@
 import json,re,pathlib,shutil
 K=pathlib.Path(__file__).resolve().parent;R=K.parent
 src=open(K/'corpus.html',encoding='utf-8').read()
-for im,ad in (('/*ELLE_CSS*/','elle.css'),('/*ELLE_JS*/','elle.js')):
+for im,ad in (('/*ELLE_CSS*/','elle.css'),('/*ELLE_JS*/','elle.js'),('/*IB_JS*/','ib.js')):
     assert src.count(im)==1,im
     src=src.replace(im,(K/ad).read_text(encoding='utf-8'))
 head='''<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">

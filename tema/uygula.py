@@ -25,7 +25,7 @@ def ekle(eski, yeni):
 ekle('</style>\n<script>new MutationObserver', '</style>\n<style id="tema">\n'+css+'</style>\n<script>new MutationObserver')
 ekle('aria-label="Görünüm" hidden></select>', 'aria-label="Görünüm" hidden>'+SECENEK+'</select>')
 ekle('fetih:vFetih}[S.view]||vPanel)(m);', 'fetih:vFetih}[S.view]||vPanel)(m);if(S.view==="panel"&&k2On())k2Panel(m);')
-ekle('({kodla:vKodla,', SECICI+'({kodla:vKodla,')
+ekle('(IBV||{kodla:vKodla,', SECICI+'(IBV||{kodla:vKodla,')
 kapat = '$("dlg").addEventListener("close",()=>{if($("dlg").open)return;ED=null;render()});'
 ekle(kapat, '/* TEMA BAŞ */\n'+js+'/* TEMA SON */\n'+kapat)
 cfg = 'S.cfg={series:[],topicStatus:{},...structuredClone(snap.data())};'

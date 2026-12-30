@@ -41,3 +41,12 @@
 #nav .morelink{position:relative}#nav .yni::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--link,var(--acc))}
 .yma{margin-bottom:16px}.yma h2{margin:2px 0 12px;font-size:22px}.yma h3{margin:14px 0 4px;font-size:15px;color:var(--mut)}.yma ul{margin:0;padding-left:20px}.yma li{margin:6px 0;line-height:1.45}.ynb{color:var(--link,var(--acc))}
 @media(max-width:760px){#nav .yni::after{top:8px;right:calc(50% - 18px)}}
+/* IB */
+:root[data-alan=ib] #nav a[data-g=fetih]{display:none}[data-alg][hidden]{display:none!important}
+.ibz{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;align-items:center;margin:14px 0}.ibz .warn,.ibz .krk{margin:0}.ibz ul{margin:6px 0 0;padding-left:18px}.ibb{display:block;font-size:46px;line-height:1.1;font-weight:700}.ibb i{font-style:normal;font-size:20px;color:var(--mut);font-weight:500}
+.ibg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin-bottom:14px}.ibg .card{margin:0}.ibs{font-size:12px;font-weight:600;padding:3px 8px;border-radius:8px;background:var(--bg3);color:var(--mut);vertical-align:2px;margin-left:4px;white-space:nowrap}.ibg .btn{min-height:44px}
+.ibn{display:flex;gap:16px;align-items:center;margin:8px 0}.ibn>b{font-size:42px;line-height:1;min-width:30px}.ibn>div{flex:1}.ibk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px}.ibk i{height:10px;border-radius:4px;background:var(--bg3)}.ibk i.on{background:var(--d,var(--acc))}.ibk i.hd{outline:2px solid var(--ink);outline-offset:1px}
+.ibt .onay{align-items:center}.ibt .onay b,.ibt .onay .note{display:block}.ibt.ok b{text-decoration:line-through;color:var(--mut)}.ibt.gec .note{color:var(--bad)}.ibt:last-child{border-bottom:0}.ibt .btn{min-height:44px}
+.ibr{display:grid;grid-template-columns:minmax(0,1fr) 76px 92px;gap:8px;margin-bottom:8px}.ibr>*,.ibp>input,.ibm>input{min-width:0;width:100%;box-sizing:border-box;min-height:44px}
+.ibp{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr)) 44px;gap:6px;align-items:center;margin-bottom:6px}.ibh{font-size:12px;color:var(--mut);margin-bottom:2px}.ibm{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:6px;margin-bottom:6px;align-items:center}
+@media(max-width:760px){.ibr{grid-template-columns:minmax(0,1fr) 68px 82px}}

@@ -2,7 +2,7 @@
    vPanel'in çıktısını yeniden dizer. Tanımadığı kartları silmez, yan sütuna taşır. */
 const k2On=()=>document.documentElement.dataset.skin==="apple";
 const K2C=[[/geometri/i,"var(--k-geo,#c49bff)"],[/fetih/i,"var(--k-fet,#00dac3)"],[/defter/i,"var(--k-def,#97a1ff)"],[/bran.*bio|biyoloji/i,"var(--k-bio,#30d158)"],[/mat|problem/i,"var(--k-mat,#5cb8ff)"],[/fizik/i,"var(--k-fiz,#ff6b8b)"],[/kimya/i,"var(--k-kim,#ff9f45)"],[/türkçe|paragraf|dil/i,"var(--k-tur,#ffd93d)"],[/coğrafya|sosyal/i,"var(--k-sos,#d9a679)"]];
-const k2c=d=>(K2C.find(([r])=>r.test(d))||[0,"var(--k-gri,#a3b0c4)"])[1];
+const k2c=d=>ib()?ibRenk(d)||"var(--k-gri,#a3b0c4)":(K2C.find(([r])=>r.test(d))||[0,"var(--k-gri,#a3b0c4)"])[1];
 const k2split=t=>{const x=/^(.*?)\s*\(([^()]*\b(?:sa|dk))\)\s*$/.exec(t||"");return x?[x[1],x[2]]:[t||"",""]};
 function k2spark(v){if(v.length<2)return"";const lo=Math.min(...v),hi=Math.max(...v),X=i=>4+i*92/(v.length-1),Y=n=>40-(n-lo)/((hi-lo)||1)*34;
   return `<svg viewBox="0 0 100 46" aria-hidden="true"><polyline points="${v.map((n,i)=>X(i)+","+Y(n)).join(" ")}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${X(v.length-1)}" cy="${Y(v.at(-1))}" r="4.5" fill="var(--acc)"/></svg>`}
@@ -26,8 +26,8 @@ ${B.length?`<div class="k2strip" role="img" aria-label="${B.length} dersten ${do
 ${open.filter(b=>b.id!==n?.bid).map(row).join("")||`<p class="note">${B.length?"Kalan ders yok.":"Bugün için plan yok."}</p>`}
 ${done.length?`<details id="k2d" ${S.k2d?"open":""}><summary>Bitenler (${done.length})</summary>${done.map(row).join("")}</details>`:""}
 ${p?.ifthen?`<p class="k2if">${esc(p.ifthen)}</p>`:""}</section></div>
-<div class="k2side"><section class="card">${k2net("tyt","Son TYT",tytG())}${k2net("ayt","Son AYT",aytG())}
-<a class="k2n" href="#fetih"><div><span>Fetih</span><b>${fs.t-fs.d}</b><em style="color:var(--mut);font-weight:400">test bekliyor</em></div><svg class="rg" viewBox="0 0 56 56" role="img" aria-label="${fs.t} yanlıştan ${fs.d} tanesi fethedildi"><circle cx="28" cy="28" r="23" fill="none" stroke="var(--bg3)" stroke-width="7"/>${fp?`<circle cx="28" cy="28" r="23" fill="none" stroke="var(--k-fet,#00dac3)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${144.5*fp} 145" transform="rotate(-90 28 28)"/>`:""}</svg></a></section>${enerjiCard()}</div></div>`;
+<div class="k2side"><section class="card">${ib()?ibYan():`${k2net("tyt","Son TYT",tytG())}${k2net("ayt","Son AYT",aytG())}
+<a class="k2n" href="#fetih"><div><span>Fetih</span><b>${fs.t-fs.d}</b><em style="color:var(--mut);font-weight:400">test bekliyor</em></div><svg class="rg" viewBox="0 0 56 56" role="img" aria-label="${fs.t} yanlıştan ${fs.d} tanesi fethedildi"><circle cx="28" cy="28" r="23" fill="none" stroke="var(--bg3)" stroke-width="7"/>${fp?`<circle cx="28" cy="28" r="23" fill="none" stroke="var(--k-fet,#00dac3)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${144.5*fp} 145" transform="rotate(-90 28 28)"/>`:""}</svg></a>`}</section>${enerjiCard()}</div></div>`;
   const side=m.querySelector(".k2side");rest.forEach(x=>side.appendChild(x));
   if(an){an.querySelector(".enb")?.closest(".card")?.remove();m.appendChild(an)}
   const d=$("k2d");if(d)d.addEventListener("toggle",()=>{S.k2d=d.open});
