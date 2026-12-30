@@ -3,8 +3,8 @@
 (function(){
 const AYAR=window.SOLO_AYAR||{};
 const oku=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},yazL=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let bag=AYAR.url&&AYAR.key?{url:AYAR.url,key:AYAR.key,sabit:true}:null,uid="",profil=null,ornek=false;try{ornek=!!AYAR.ornek||location.search.includes("ornek=1")||sessionStorage.getItem("solo-ornek")==="1"}catch(e){}
-let sb=null;const kur=()=>{sb=window.supabase.createClient(bag.url,bag.key,{auth:{persistSession:true,storageKey:"solo-oturum",autoRefreshToken:true,detectSessionInUrl:true}});sb.auth.onAuthStateChange(o=>{if(o==="PASSWORD_RECOVERY")solo.kurtarma=true})};
+let bag=AYAR.url&&AYAR.key?{url:AYAR.url,key:AYAR.key,sabit:true}:null,uid="",profil=null,ornek=false;try{ornek=!!AYAR.ornek||location.search.includes("ornek=1")||sessionStorage.getItem("ogrenci-ornek")==="1"}catch(e){}
+let sb=null;const kur=()=>{sb=window.supabase.createClient(bag.url,bag.key,{auth:{persistSession:true,storageKey:"ogrenci-oturum",autoRefreshToken:true,detectSessionInUrl:true}});sb.auth.onAuthStateChange(o=>{if(o==="PASSWORD_RECOVERY")solo.kurtarma=true})};
 const cache=new Map();// coll -> Map(id -> data)
 const colL=new Map(),docL=new Map();let loaded=false,readyP=null;
 const C=c=>{if(!cache.has(c))cache.set(c,new Map());return cache.get(c)};
@@ -26,7 +26,7 @@ async function yazHam(c,id,d){const old=C(c).get(id);if(d===undefined)C(c).delet
   const{error}=d===undefined?await sb.from("docs").delete().eq("coll",c).eq("id",id):await sb.from("docs").upsert({coll:c,id,data:d},{onConflict:"uid,coll,id"});
   if(error){if(old===undefined)C(c).delete(id);else C(c).set(id,old);fire(c,id);throw new Error(ceviri(error.message))}}
 // Geçmiş: her yazma eski haliyle saklanır. Aynı grup içindekiler birlikte geri alınır.
-const GK="solo-gecmis";let gecmis=[],grupNo=null;
+const GK="ogrenci-gecmis";let gecmis=[],grupNo=null;
 const gecmisOku=()=>{gecmis=ornek?[]:(oku(GK+":"+uid)||[])};
 function gecmisYaz(){if(gecmis.length>60)gecmis=gecmis.slice(-60);if(ornek)return;let L=gecmis.slice(),t=JSON.stringify(L);while(t.length>900000&&L.length>1){L=L.slice(Math.ceil(L.length/4));t=JSON.stringify(L)}if(t.length>900000)L=[];yazL(GK+":"+uid,L)}
 function not(c,id,eski,yeni){const k={c,id,eski:clone(eski),yeni:clone(yeni)};let g=grupNo&&gecmis.find(x=>x.no===grupNo.no);
@@ -57,7 +57,7 @@ const solo=window.solo={yerel:window.soloYerel||null,
   get profil(){return profil},surum:AYAR.surum||"1",metin:ad=>metinAc(ad),
   async hesapSil(){const{error}=await sb.rpc("hesabimi_sil");if(error)throw new Error(ceviri(error.message));yazL(GK+":"+uid,null);await solo.yerel?.bildirimSil?.().catch(()=>{});await sb.auth.signOut({scope:"local"}).catch(()=>{});location.hash="";location.reload()}
 };
-const ornekBit=()=>{try{sessionStorage.removeItem("solo-ornek")}catch(e){}};
+const ornekBit=()=>{try{sessionStorage.removeItem("ogrenci-ornek")}catch(e){}};
 // Ekranlar: bağlantı kurma ve giriş
 const logo='<div class="agLogo"><img src="icon-192.png" alt=""><b>CORPUS Solo</b></div>';
 const kapi=ic=>{document.getElementById("authGate")?.remove();const box=document.createElement("div");box.id="authGate";box.innerHTML=ic;document.body.appendChild(box);return box};
@@ -74,7 +74,7 @@ function gate(){return new Promise(res=>{let yeni=false;
   <button type="submit" id="agIn">Giriş yap</button><button type="button" id="agUp">Yeni hesap aç</button><button type="button" id="agUn">Şifremi unuttum</button><button type="button" id="agO">Hesapsız dene</button>${bagla}</form>`);
   const q=i=>box.querySelector(i),m=q("#agMsg"),bitir=s=>{box.remove();res(s)};
   const mod=y=>{yeni=y;m.textContent=y?"Yeni hesap: e-posta ve en az 8 karakter şifre":"Giriş yap";q("#agIn").textContent=y?"Hesap aç":"Giriş yap";q("#agUp").textContent=y?"Hesabım var":"Yeni hesap aç";q("#agUn").hidden=y;q("#agP").autocomplete=y?"new-password":"current-password"};
-  q("#agO").onclick=()=>{try{sessionStorage.setItem("solo-ornek","1")}catch(e){}ornek=true;bitir(null)};
+  q("#agO").onclick=()=>{try{sessionStorage.setItem("ogrenci-ornek","1")}catch(e){}ornek=true;bitir(null)};
   q("#agUp").onclick=()=>mod(!yeni);
   const hazir=()=>{if(sb)return true;m.textContent="Sunucu henüz bağlı değil. Hesapsız deneyebilirsin.";return false};
   q("#agF").onsubmit=async e=>{e.preventDefault();if(!hazir())return;const email=q("#agE").value.trim(),password=q("#agP").value;if(!email||password.length<8){m.textContent="E-posta ve en az 8 karakter şifre gir";return}
