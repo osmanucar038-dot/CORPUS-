@@ -13,7 +13,7 @@ CORPUS Solo'nun `magaza` dalı: Play Store ve App Store için, çok kullanıcıl
 - Kökteki `app.html`, `index.html`, `shim.js`, `ayar.js`, `ornek.js`, `kurulum.sql`, `manifest.webmanifest`, simgeler **üretilir, elle değiştirme.**
 
 ## Üretme
-- `bash mobil/hazirla.sh` üretir ve telefon projelerine kopyalar. Yayın adımları `docs/MAGAZA.md`. Kullanıcı istemeden gönderme.
+- `bash mobil/hazirla.sh` üretir ve telefon projelerine kopyalar. Yayın adımları `docs/MAGAZA.md`. Web sürümü `main` dalındaki `ogrenci/` klasörüdür: kökteki üretilmiş dosyalar ve `yasal/` oraya kopyalanır. Kullanıcı istemeden gönderme.
 - `tema/uygula.py` ve `kaynak/build.py` birebir satır arar. "Bulunamadı" derse betikteki satırı güncelle.
 - Deneme: `python3 -m http.server`, sonra `app.html?ornek=1`. Canlı veriye deneme kaydı yazma.
 
@@ -22,7 +22,7 @@ CORPUS Solo'nun `magaza` dalı: Play Store ve App Store için, çok kullanıcıl
 - Fotoğraf yoktur, geri eklenmez.
 - Her tabloda satır güvenliği `uid = auth.uid()` ile durur. Yeni tablo eklenince iki hesapla sızıntı denenir. Gizli anahtar uygulamaya girmez.
 - Anlık eşitleme (Realtime) açılmaz: silme bildirimleri satır güvenliğinden geçmez, başkasının kayıt kimliğini sızdırır.
-- **Depo herkese açık.** Şifre, gizli anahtar, e-posta, gerçek deneme sonucu ya da soru fotoğrafı ekleme. Publishable anahtar açık olabilir.
+- **Depo herkese açık.** Şifre, gizli anahtar, e-posta, gerçek deneme sonucu ya da soru fotoğrafı ekleme. Tek istisna `kaynak/magaza.json`: veri sorumlusunun iletişim adresi, kullanıcı kendisi verdi. Publishable anahtar açık olabilir.
 - Alan adlarını değiştirme (`docs/VERI.md`). CORPUS aynı veritabanını kullanabilir.
 - Kayıt `S.db.doc(...).set/delete` ile yazılır, geri alma geçmişine kendiliğinden girer. Birden çok kaydı değiştiren iş `solo.grup(ad, fn)` ya da `islem(ad, fn, mesaj)` içinde olur, tek dokunuşla geri alınır.
 - `meta/config` yazılırken var olan alanlar korunur: `cfgYaz(patch)`.
