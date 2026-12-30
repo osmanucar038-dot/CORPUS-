@@ -22,3 +22,9 @@
 .yl>:is(a,button)+:is(a,button){border-top:1px solid var(--line)}.yl a b,.yl a{color:var(--ink)!important}
 .yk :is(input:not([type=checkbox]),select){background:var(--fill,var(--bg))!important}
 .ygeri{display:flex!important;width:max-content}main>h1+.card{margin-top:16px}
+
+.hdk{margin-bottom:16px}.hdb{display:flex;justify-content:space-between;align-items:center;gap:12px}.hdb h3{margin:0}.hdb a{color:var(--link,var(--acc))!important;text-decoration:none;font-size:15px;padding:12px 0 12px 12px;margin:-12px 0}
+.hdr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;margin-top:12px}.hdr b{font-weight:600}.hdr span,.hdr em{font-style:normal;color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
+.hdt{height:8px;border-radius:4px;background:var(--bg3);overflow:hidden}.hdt i{display:block;height:100%;border-radius:4px}
+.hdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:12px}#hdF>.card,#dbody .hdf{margin-bottom:16px}#yGel{margin-bottom:24px}
+#hdF{margin-top:16px}

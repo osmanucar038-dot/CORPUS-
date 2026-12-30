@@ -50,6 +50,11 @@ Soruyu uygulamada yeniden çözmek istersen düzenle, **Yazılı hali**'ne metni
 
 **Çöz** ekranında kalemle karalar, şıkka kısa dokunup seçer, **Kontrol et**'e basarsın. Karalama saklanmaz.
 
+## Hedef ve sınav tarihi
+Yönetim > Hedef ve sınav tarihi. Hedefin, son en çok 3 genel denemenin ortalamasıyla karşılaştırılır. Kalan gün Bugün ekranında yazar, buradan kapatılır.
+
+Yeni hesapta giriş turu bir kez açılır. Yeniden açmak için: Yönetim > Giriş turu.
+
 ## Hatırlatmalar
 Bugün ekranında görünür. Telefon uygulamasında zamanı gelince bildirim gelir. Tarayıcıda gelmez, orada **Takvime ekle**'ye dokun.
 
@@ -66,6 +71,8 @@ Yönetim > Yedek:
 Yönetim > Yapay zekâ bağlantısı > **+ Bağlantı ekle**. Çıkan adresi yapay zekâna özel bağlayıcı (uzaktan MCP) olarak ekle. Adres şifre gibidir. Yazma izni verirsen yaptıkları aynı ekranda listelenir, tek tek geri alınır. **İptal et** bağlantıyı anında kapatır.
 
 ## Ham kayıtlar
+Yönetim > Gelişmiş altında.
+
 Verinin veritabanındaki halini gösterir. Alanların anlamı [VERI.md](VERI.md)'de. Bozuk yazılmış kayıt kaydedilmez.
 
 ## Kendiliğinden olmayanlar

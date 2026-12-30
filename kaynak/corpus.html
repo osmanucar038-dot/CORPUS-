@@ -542,13 +542,14 @@ function vPanel(m){
   const fs=fhStats(fhList());const pl=planOf(todayS());const left=(pl?.blocks||[]).filter(b=>!b.done).length;
   const dname=new Date().toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"});
   m.innerHTML=`<h1>Bugün</h1>
-<p class="sub">${esc(dname)}${pl?.blocks?.length?` · ${left?left+" ders kaldı":"plan tamam"}`:""}</p>
+<p class="sub">${esc(dname)}${pl?.blocks?.length?` · ${left?left+" ders kaldı":"plan tamam"}`:""}${sayac()?" · "+sayac():""}</p>
 ${planCard()}
 <div class="kpis k3">
 <a class="kpi hot" href="#tyt"><span>Son TYT</span><b>${lt?f2(exNet(lt)):"—"}</b><span>${lt?esc(lt.name):""}</span> ${lt?delta(exNet(lt),pt&&exNet(pt)):""}</a>
 <a class="kpi" href="#ayt"><span>Son AYT</span><b>${la?f2(exNet(la)):"—"}</b><span>${la?esc(la.name):""}</span> ${la?delta(exNet(la),pa&&exNet(pa)):""}</a>
 <a class="kpi" href="#fetih"><span>Fetih</span><b>${fs.t-fs.d}</b><span>yanlış test bekliyor</span></a>
 </div>
+${hedefKart("TYT",3)}${hedefKart("AYT",3)}
 ${kodBanner()}
 ${remCard()}
 ${(S.cfg.pending||[]).length?pendCard():""}
@@ -647,14 +648,14 @@ function examSummaryTable(list){
 function vTYT(m){
   const T=tytG();
   m.innerHTML=`<h1>TYT genel karşılaştırma</h1><p class="sub">Net = Doğru − Yanlış × 0,25. Deneme adına tıkla, detay ve düzenleme açılır.</p>
-${compTable(T,TPL.TYT,"TYT")}<h2>Denemeler</h2>${examSummaryTable(T)}
+${hedefKart("TYT")}${compTable(T,TPL.TYT,"TYT")}<h2>Denemeler</h2>${examSummaryTable(T)}
 <h2>TYT genel denemelerde konu grupları</h2><div class="card">${groupList(agg("TYT").map(g=>({...g,rows:g.rows.filter(r=>r.e.kind==="TYT")})).map(g=>({...g,tot:g.rows.reduce((a,r)=>a+(+r.m.adet||0),0)})).filter(g=>g.tot).sort((a,b)=>b.tot-a.tot))}</div>`;
 }
 function vAYT(m){
   const A=aytG(),ag=agg("AYT");
   const st=S.cfg.topicStatus||{};
   m.innerHTML=`<h1>AYT sayısal karşılaştırma</h1><p class="sub">Bilinmeyen konu soruları konu eksiğinden ayrı sayılır.</p>
-${compTable(A,TPL.AYT,"AYT")}<h2>Denemeler</h2>${examSummaryTable(A)}
+${hedefKart("AYT")}${compTable(A,TPL.AYT,"AYT")}<h2>Denemeler</h2>${examSummaryTable(A)}
 <h2>AYT eksik konu analizi</h2>
 <div class="scroll"><table class="stack"><thead><tr><th>Ders</th><th>Konu grubu</th><th class="n">Bilinmeyen</th><th class="n">Yanlış</th><th class="n">Boş</th><th class="n">Toplam</th><th>Konu durumu</th></tr></thead><tbody>
 ${ag.map(g=>{const k=`AYT|${g.ders}|${g.grup}`;return `<tr><td>${esc(g.ders)}</td><td>${esc(g.grup)}</td><td class="n">${g.u?bdg(g.u,"BİLİNMEYEN"):"–"}</td><td class="n">${g.gY}</td><td class="n">${g.gB}</td><td class="n"><b>${g.tot}</b></td><td>${stB(g.t)}${g.t?.n?` <span class="note">${esc(g.t.n)}</span>`:""}</td></tr>`}).join("")}

@@ -17,7 +17,7 @@ function k2Panel(m){
   const row=b=>{const[i,t]=k2split(b.is);return `<label class="k2r${b.done?" ok":""}" style="--d:${k2c(b.ders)}"><input type="checkbox" data-pchk="${esc(b.id)}" ${b.done?"checked":""}><div><b>${esc(b.ders)}</b>${i&&!b.done?`<span>${esc(i)}</span>`:""}</div>${t&&!b.done?`<time>${esc(t)}</time>`:""}</label>`};
   const an=m.querySelector(".analiz");const drop=m.querySelectorAll(":scope>h1,:scope>.sub,:scope>.plan,:scope>.k3");drop.forEach(x=>x.remove());
   if(an)an.remove();const rest=[...m.children];
-  m.innerHTML=`<div class="k2t"><h1>Bugün</h1><p>${esc(new Date().toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"}))}</p></div>
+  m.innerHTML=`<div class="k2t"><h1>Bugün</h1><p>${esc(new Date().toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"}))}${sayac()?" · "+sayac():""}</p></div>
 <div class="k2"><div>
 <section class="k2now" style="--c:${n?k2c(n.ders):"var(--k-bio,#30d158)"}"><div class="k">${n?"Şimdi"+(nt?" · "+esc(nt):""):"Bugünlük bu kadar"}</div><h2>${n?esc(n.ders):"Plan tamam"}</h2><p>${n?esc(nis):"Bütün dersler bitti."}</p>
 <div class="k2act">${n?`${n.bid?`<button class="btn pri" data-pdone="${esc(n.bid)}">Bitti</button>`:""}<button class="btn" id="nowNext">Başka öner</button>`:`<button class="btn pri" id="planTm">Yarını planla</button>`}</div>

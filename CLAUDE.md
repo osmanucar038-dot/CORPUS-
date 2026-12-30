@@ -31,3 +31,5 @@ CORPUS Solo'nun `magaza` dalı: Play Store ve App Store için, çok kullanıcıl
 - Hiçbir iş yapay zekâya bağlı olmasın. Yeni alan eklenince elle düzenleme yeri ve `docs/` da eklenir.
 - Tasarım dili Apple Koyu: yeni pencere için `pencere()`, liste için `.yl`, satır için `.sr`, var olan `.btn .card .f .fg`. Yeni renk ekleme.
 - Dokunma alanı en az 44 pt. Silme iki dokunuş ister.
+- `kur.html` yalnız sunucu sahibi içindir, web'e konmaz.
+- Sınav tarihi `elle.js` içindeki `SINAV`dadır, ÖSYM yeni takvim açıklayınca güncelle.

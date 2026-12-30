@@ -43,6 +43,7 @@ Soru tipleri yanlışa sırasıyla bağlanır. Ham kayıtta `mistakes` sırasın
 - `fetihStart`: Fetih başlangıcı
 - `reminders`: `[{id, text, at, done}]`, `pending`: `[{text, added}]`
 - `planDers`: plan ders listesi, `oneri`: `[{d, w}]` öneriler
+- `hedef`: `{TYT: {ders: net}, AYT: {ders: net}}`. `sinav`: `{t, a, gizli}` sınav tarihleri, `gizli` sayacı kapatır. `turBitti`: giriş turu görüldü
 - `skin`, `temaV`: görünüm. `sonYedek`: son yedek tarihi
 
 `meta/space` eski bir ekranın verisidir, okunmaz.
