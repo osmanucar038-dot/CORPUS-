@@ -1,1 +1,8 @@
-window.SOLO_AYAR={"url": "https://ckrcyayzskqmjlzklprr.supabase.co", "key": "sb_publishable_ubMwA5aK6pjDMijs9kve5Q_A9_bDrQE", "web": "https://osmanucar038-dot.github.io/CORPUS-/ogrenci/", "surum": "1"};
+// Bağlantı ayarı. Buraya yalnız herkese açık (publishable) anahtar yazılır, gizli anahtar asla.
+window.SOLO_AYAR={
+  // Doldurursan uygulama bağlantıyı sormaz, doğrudan bu projeye bağlanır.
+  url:"",
+  key:"",
+  // Açılıştaki "CORPUS'taki verimi kullan" düğmesi. Kaldırmak için satırı sil.
+  mevcut:{url:"https://fzgnngeobnopdoskerkv.supabase.co",key:"sb_publishable_9pHeSjJcW-KkGHO5rgyVUQ_zhT9lHcj"}
+};
