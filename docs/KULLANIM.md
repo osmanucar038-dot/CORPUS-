@@ -55,6 +55,9 @@ Yönetim > Hedef ve sınav tarihi. Hedefin, son en çok 3 genel denemenin ortala
 
 Giriş turu, görmemiş herkeste bir kez açılır: iki ayar, sonra yedi panelin anlatımı. Yeniden açmak için: Yönetim > Giriş turu.
 
+## Yedek hatırlatması ve sorun bildirme
+Son yedekten 7 gün sonra Bugün ekranında "Yedeğini indir" çıkar, Sonra 7 gün erteler. Yönetim > Sorun bildir, uygulama sahibine e-posta açar.
+
 ## Hatırlatmalar
 Bugün ekranında görünür. Telefon uygulamasında zamanı gelince bildirim gelir. Tarayıcıda gelmez, orada **Takvime ekle**'ye dokun.
 

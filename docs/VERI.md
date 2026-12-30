@@ -44,6 +44,6 @@ Soru tipleri yanlışa sırasıyla bağlanır. Ham kayıtta `mistakes` sırasın
 - `reminders`: `[{id, text, at, done}]`, `pending`: `[{text, added}]`
 - `planDers`: plan ders listesi, `oneri`: `[{d, w}]` öneriler
 - `hedef`: `{TYT: {ders: net}, AYT: {ders: net}}`. `sinav`: `{t, a, gizli}` sınav tarihleri, `gizli` sayacı kapatır. `turBitti`: turun ayarları görüldü, `turPanel`: panel gezisi görüldü
-- `skin`, `temaV`: görünüm. `sonYedek`: son yedek tarihi
+- `skin`, `temaV`: görünüm. `sonYedek`: son yedek tarihi, `yedekErt`: yedek hatırlatmasının ertelendiği gün
 
 `meta/space` eski bir ekranın verisidir, okunmaz.

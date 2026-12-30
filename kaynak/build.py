@@ -47,7 +47,7 @@ print("ok")
 
 M=json.loads((K/'magaza.json').read_text(encoding='utf-8'))
 assert not M['key'] or M['key'].startswith('sb_publishable_'),'Buraya yalnız publishable anahtar yazılır'
-(R/'ayar.js').write_text('window.SOLO_AYAR='+json.dumps({k:M[k] for k in('url','key','web','surum')},ensure_ascii=False)+';\n',encoding='utf-8')
+(R/'ayar.js').write_text('window.SOLO_AYAR='+json.dumps({k:M[k] for k in('url','key','web','surum','eposta')},ensure_ascii=False)+';\n',encoding='utf-8')
 for a in ('shim.js','ornek.js'):shutil.copy(K/a,R/a)
 if not (R/'yerel.js').exists():(R/'yerel.js').write_text('',encoding='utf-8')
 # yasal metinler

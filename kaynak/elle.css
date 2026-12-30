@@ -33,3 +33,6 @@
 #gz p{margin:6px 0 14px;font-size:16px;line-height:1.45}#gz h2{margin:0;font-size:22px;outline:0}.gzb{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.gzd{display:flex;gap:8px;align-items:center}#gz .btn{min-height:44px}
 .gzn main{padding-bottom:280px}.gzn nav a[aria-current=page]{box-shadow:0 0 0 2px var(--link,var(--acc))}.gzn .toast{display:none!important}
 @media(max-width:760px){#gz{bottom:calc(92px + env(safe-area-inset-bottom))}}
+.ydk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}.ydk>div{flex:1 1 160px}.ydk b,.ydk span{display:block}.ydk .btn{min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+#srM{width:100%;box-sizing:border-box;min-height:130px;font-size:16px}
+@media(max-width:760px){.ydk>div{flex-basis:100%}.ydk .btn{flex:1;justify-content:center}}

@@ -549,7 +549,7 @@ ${planCard()}
 <a class="kpi" href="#ayt"><span>Son AYT</span><b>${la?f2(exNet(la)):"—"}</b><span>${la?esc(la.name):""}</span> ${la?delta(exNet(la),pa&&exNet(pa)):""}</a>
 <a class="kpi" href="#fetih"><span>Fetih</span><b>${fs.t-fs.d}</b><span>yanlış test bekliyor</span></a>
 </div>
-${hedefKart("TYT",3)}${hedefKart("AYT",3)}
+${yedekKart()}${hedefKart("TYT",3)}${hedefKart("AYT",3)}
 ${kodBanner()}
 ${remCard()}
 ${(S.cfg.pending||[]).length?pendCard():""}
