@@ -17,6 +17,8 @@ async function pdf(dosya){const P=await import(new URL("pdfoku.js",document.base
   const is=P.getDocument({data:new Uint8Array(await dosya.arrayBuffer()),isEvalSupported:false,disableFontFace:true}),d=await is.promise;let t="";
   try{for(let n=1;n<=Math.min(d.numPages,30);n++)t+=satirlar((await(await d.getPage(n)).getTextContent()).items)+"\n"}finally{is.destroy()}return t}
 const DERS=[[/^t[üu]rk[çc]e/i,"Türkçe"],[/^tarih/i,"Tarih"],[/^co[ğg]rafya/i,"Coğrafya"],[/^felsefe.*se[çc]meli/i,"Seçmeli"],[/^felsefe/i,"Felsefe"],[/^din/i,"Din Kültürü"],[/^matematik/i,"Matematik"],[/^geometri/i,"Geometri"],[/^fizik/i,"Fizik"],[/^kimya/i,"Kimya"],[/^biyoloji/i,"Biyoloji"],[/edebiyat/i,"Edebiyat"]];
+// AYT Tarih-2 ve Coğrafya-2 ayrı testtir, -1 ile karışmasın
+const iki=(k,a)=>k==="AYT"&&/^(tarih|co[ğg]rafya).*(?:-\s*2|\bII\b|\s2)\s*$/i.test(a.trim());
 const dersAdi=a=>DERS.find(d=>d[0].test(a.trim()))?.[1]||a.trim().replace(/-\d+$/,"");
 // [ders, desen, konu grubu]: kazanımı uygulamadaki konu grubuna çevirir. Uymayan kazanım kendi adıyla kalır.
 const GRUP={Türkçe:[[/paragraf|düşünce|metne sözcük/i,"Paragraf"],[/cümle(de|ler)|içerik ve özellik|iki cümle/i,"Cümlede Anlam"],[/sözcükte|söz öbek|deyim/i,"Sözcükte Anlam"],[/noktalama/i,"Noktalama İşaretleri"],[/yazım|yazılı|yazılan/i,"Yazım Kuralları"],[/fiilimsi/i,"Fiilimsiler"],[/öge/i,"Cümlenin Ögeleri"],[/ek(ler)?i? ve|yapım ek|çekim ek/i,"Ekler"],[/ses (bilgisi|olay)/i,"Ses Bilgisi"],[/anlatım bozuk/i,"Anlatım Bozukluğu"]],
@@ -25,15 +27,16 @@ Geometri:[[/benzer/i,"Üçgende Benzerlik"],[/öklit|pisagor|dik üçgen/i,"Dik 
 Fizik:[[/ayna|mercek|kırılma|optik|gölge/i,"Optik"],[/hâl değişim|hal değişim|sıcaklı|ısı/i,"Isı ve Sıcaklık"],[/dalga/i,"Dalgalar"],[/nicelik/i,"Fizik Bilimine Giriş"],[/kaldırma/i,"Kaldırma Kuvveti"],[/basınç/i,"Basınç"],[/elektrik devre/i,"Elektrik"]],
 Kimya:[[/ayırma|karışım/i,"Karışımlar"],[/asit|baz/i,"Asitler ve Bazlar"],[/etkileşim/i,"Kimyasal Türler Arası Etkileşimler"],[/periyodik/i,"Periyodik Sistem"],[/hesapla|mol/i,"Kimyasal Hesaplamalar"],[/organik/i,"Organik Kimya"]],
 Biyoloji:[[/mitoz|mayoz|bölünme/i,"Hücre Bölünmeleri"],[/taşınma|hücre/i,"Hücre"],[/soyağac|kalıtım/i,"Kalıtım"],[/ekosistem|çevre/i,"Ekoloji"],[/protein|enzim|karbonhidrat|yağlar|nükleik/i,"Canlıların Temel Bileşenleri"]],
+Edebiyat:[[/divan/i,"Divan Edebiyatı"],[/halk (edeb|şiir)|[âa]şık/i,"Halk Edebiyatı"],[/tanzimat/i,"Tanzimat Edebiyatı"],[/servet[- ]?i ?f[üu]n[ûu]n/i,"Servetifünun Edebiyatı"],[/fecr/i,"Fecriati Edebiyatı"],[/mill[îi] edebiyat/i,"Milli Edebiyat"],[/cumhuriyet/i,"Cumhuriyet Dönemi Edebiyatı"],[/söz sanat|edeb[îi] sanat/i,"Edebi Sanatlar"],[/akım/i,"Edebi Akımlar"],[/tiyatro/i,"Tiyatro"],[/roman|hik[âa]ye|öykü/i,"Hikâye ve Roman"],[/nazım|ölçü|uyak|kafiye|şiir/i,"Şiir Bilgisi"],[/makale|deneme|fıkra|söyleşi|öğretici/i,"Öğretici Metinler"]],
 Coğrafya:[[/nüfus/i,"Nüfus"],[/afet/i,"Doğal Afetler"],[/bölge/i,"Bölgeler"],[/iklim/i,"İklim"],[/harita/i,"Harita Bilgisi"],[/kuvvet|yer şekil/i,"Yer Şekilleri"]]};
 const duz=s=>s.toLocaleLowerCase("tr").replace(/[^a-zçğıöşü0-9]+/g,"");
 function grup(ders,kaz,var_){const kk=kaz.toLocaleLowerCase("tr"),h=GRUP[ders]?.find(x=>x[0].test(kk))?.[1]||kaz;return var_.find(g=>duz(g)===duz(kaz))||var_.find(g=>duz(g)===duz(h))||h}
 // metin -> {kind, ad, scores, mistakes, toplam:{d,y,b}, karne:{d,y,b}|null, uyari:[]}
-function oku(metin,gruplar=()=>[]){
+function oku(metin,gruplar=()=>[],alan="say"){
   const t=metin.replace(/\u00a0/g," "),uyari=[];const kind=(t.match(/AYT/g)||[]).length>(t.match(/TYT/g)||[]).length?"AYT":"TYT";
   const bas=[...t.matchAll(/([^\n\t]{2,45}?)[ \t]Dersi\s+(?=Soru)/g)];if(!bas.length)return null;
   let D=[];
-  bas.forEach((b,i)=>{const ders=dersAdi(b[1].replace(/^.*Testi\s+/,"")),son=i+1<bas.length?bas[i+1].index:t.length;
+  bas.forEach((b,i)=>{const ha=b[1].replace(/^.*Testi\s+/,""),ders=dersAdi(ha)+(iki(kind,ha)?"-2":""),son=i+1<bas.length?bas[i+1].index:t.length;
     const g=t.slice(b.index+b[0].length,son).split(/\n[^\n]*\b[TA]YT [^\n]*Testi|\n\s*(?:Çıkış|Net\s|GENEL\b)/)[0].replace(/\s+/g," ")+" ";
     const R=/(?:^| )(\d{1,3}) (?:[^\w\sçğıöşüÇĞİÖŞÜ]+ )?([A-EX]) (?:([A-E]|[-–—_*]) )?\S\d+\S (.+?)(?= \d{1,3} (?:[^\w\sçğıöşüÇĞİÖŞÜ]+ )?[A-EX] (?:(?:[A-E]|[-–—_*]) )?\S\d+\S | $)/g;
     const S=[...g.matchAll(R)].map(m=>({no:+m[1],dc:m[2],oc:/[A-E]/.test(m[3]||"")?m[3]:"",k:temiz(m[4])}));if(!S.length)return;
@@ -43,7 +46,7 @@ function oku(metin,gruplar=()=>[]){
   // Din Kültürü ya da seçmeli felsefe: hangisi çözüldüyse o sayılır
   const dol=x=>x.S.filter(s=>s.oc).length,se=D.find(x=>x.ders==="Seçmeli"),di=D.find(x=>x.ders==="Din Kültürü");
   if(se){if(di&&dol(di)>=dol(se))D=D.filter(x=>x!==se);else{D=D.filter(x=>x!==di);se.ders="Din Kültürü";uyari.push("Seçmeli felsefe, Din Kültürü satırına yazıldı")}}
-  if(kind==="AYT"){const ana=["Matematik","Geometri","Fizik","Kimya","Biyoloji"],at=D.filter(x=>!ana.includes(x.ders)&&!dol(x));D=D.filter(x=>!at.includes(x))}
+  if(kind==="AYT"){const ana=alan==="ea"?["Matematik","Geometri","Edebiyat","Tarih","Coğrafya"]:["Matematik","Geometri","Fizik","Kimya","Biyoloji"],at=D.filter(x=>!ana.includes(x.ders)&&!dol(x));D=D.filter(x=>!at.includes(x))}
   const scores=[],mistakes=[];
   for(const{ders,S}of D){const v={ders,soru:S.length,d:0,y:0,b:0},var_=gruplar(kind,ders);
     for(const s of S){if(!s.oc)v.b++;else if(s.oc===s.dc||s.dc==="X"){v.d++;continue}else v.y++;
