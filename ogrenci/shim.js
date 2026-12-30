@@ -54,7 +54,7 @@ const solo=window.solo={yerel:window.soloYerel||null,
   async eposta(){if(ornek)return"Örnek veri";const{data}=await sb.auth.getUser();return data?.user?.email||""},
   async sifre(yeni){const{error}=await sb.auth.updateUser({password:yeni});if(error)throw error},
   async cikis(){if(!ornek){yazL(GK+":"+uid,null);await solo.yerel?.bildirimSil?.().catch(()=>{});await sb.auth.signOut({scope:"local"})}ornekBit();location.hash="";location.reload()},
-  get profil(){return profil},surum:AYAR.surum||"1",metin:ad=>metinAc(ad),
+  get profil(){return profil},surum:AYAR.surum||"1",iletisim:AYAR.eposta||"",metin:ad=>metinAc(ad),
   // Yapay zekâ bağlantısı
   yzAdres:k=>AYAR.url+"/functions/v1/quick-api/"+k,
   async yzOku(){const t=e=>{if(e)throw new Error(/schema cache|does not exist|PGRST205/i.test(e.message+(e.code||""))?"KURULU_DEGIL":ceviri(e.message))};const a=await sb.from("yz_anahtar").select("no,ad,yaz,created_at,son").order("no");t(a.error);const g=await sb.from("yz_gecmis").select("no,ad,coll,id,eski,yeni,at").order("no",{ascending:false}).limit(40);t(g.error);return{anahtar:a.data,gecmis:g.data}},
