@@ -26,12 +26,12 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate .agK{font-size:14px;line-height:1.5}#authGate button.agL{background:none;border:0;padding:12px 4px;margin:-12px 0;font-size:14px;font-weight:600;color:#4da3ff}
 #metin{position:fixed;inset:0;z-index:10000;background:#000;color:#f5f5f7;overflow:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#metin .mt{max-width:680px;margin:0 auto;padding:16px 20px 64px;font:17px/1.6 -apple-system,system-ui,sans-serif}#metin button{position:sticky;top:12px;float:right;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:#0a84ff;color:#fff;font:600 16px system-ui}#metin h1{line-height:1.2;clear:none}#metin h2{margin-top:2em;font-size:20px}#metin a{color:#4da3ff}
 </style>
-<script src="supabase.js?v=1798647922"></script>
-<script src="ayar.js?v=1798647922"></script>
-<script src="ornek.js?v=1798647922"></script>
-<script src="yerel.js?v=1798647922"></script>
-<script src="karne.js?v=1798647922"></script>
-<script src="shim.js?v=1798647922"></script>
+<script src="supabase.js?v=1798648784"></script>
+<script src="ayar.js?v=1798648784"></script>
+<script src="ornek.js?v=1798648784"></script>
+<script src="yerel.js?v=1798648784"></script>
+<script src="karne.js?v=1798648784"></script>
+<script src="shim.js?v=1798648784"></script>
 <title>CORPUS Solo</title>
 
 <style>
@@ -479,6 +479,10 @@ details.analiz>summary::-webkit-details-marker{display:none}
 #srM{width:100%;box-sizing:border-box;min-height:130px;font-size:16px}
 @media(max-width:760px){.ydk>div{flex-basis:100%}.ydk .btn{flex:1;justify-content:center}}
 .krk{background:color-mix(in srgb,var(--good) 16%,var(--bg2));border-radius:16px;padding:14px 16px;margin-bottom:14px;line-height:1.45}.warn+.fg{margin-top:14px}
+.yny{width:8px;height:8px;border-radius:50%;background:var(--link,var(--acc));margin-left:8px;flex:none}
+#nav .morelink{position:relative}#nav .yni::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--link,var(--acc))}
+.yma{margin-bottom:16px}.yma h2{margin:2px 0 12px;font-size:22px}.yma h3{margin:14px 0 4px;font-size:15px;color:var(--mut)}.yma ul{margin:0;padding-left:20px}.yma li{margin:6px 0;line-height:1.45}.ynb{color:var(--link,var(--acc))}
+@media(max-width:760px){#nav .yni::after{top:8px;right:calc(50% - 18px)}}
 
 </style>
 <style id="tema">
@@ -808,13 +812,14 @@ function lineChart(svg,series,max){
 function kodAuto(){try{if(!S.ready||S.view!=="panel"||$("dlg").open)return;const L=kodList();if(!L.length)return;const seen=JSON.parse(localStorage.getItem("solo-kodseen")||"[]");const ex=[...new Set(L.map(x=>x.e.id))].filter(id=>!seen.includes(id));if(!ex.length)return;localStorage.setItem("solo-kodseen",JSON.stringify([...seen,...ex]));location.hash="kodla"}catch(e){}}
 function render(){setTimeout(kodAuto,0);
   charts.splice(0).forEach(r=>r.disconnect());
-  const GRP={tyt:"tyt",brans:"tyt",ayt:"tyt",konular:"konular",harita:"konular",tipler:"konular",defter:"more",yonet:"more"};const g=GRP[S.view]||S.view;
+  const GRP={tyt:"tyt",brans:"tyt",ayt:"tyt",konular:"konular",harita:"konular",tipler:"konular",defter:"more",yonet:"more",notlar:"more"};const g=GRP[S.view]||S.view;
   document.querySelectorAll("#nav a").forEach(a=>{if(a.dataset.g===g)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(!S.ready)return;
   const m=$("main");m.classList.toggle("full",S.view==="fetih"||(S.view==="tipler"&&S.pn.mode==="pano"));m.classList.toggle("fmfull",S.view==="fetih"&&S.fm.mode==="map");
-  {const k=$("skin");if(k&&k.closest("main")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}({kodla:vKodla,panel:vPanel,tyt:vTYT,brans:vBrans,ayt:vAYT,konular:vKonu,harita:vMap,tipler:vTipler,yonet:vYonet,ajanda:vAjanda,defter:vDefter,fetih:vFetih}[S.view]||vPanel)(m);if(S.view==="panel"&&k2On())k2Panel(m);
-  const SUB={tyt:[["tyt","TYT Genel"],["brans","TYT Branş"],["ayt","AYT"]],konular:[["konular","Kayıp özeti"],["harita","Konu durumu"],["tipler","Soru tipleri"]],more:[["defter","Yanlış defteri"],["yonet","Yönetim"],["ayar","Görünüm"]]}[g];
-  if(SUB)m.insertAdjacentHTML("afterbegin",`<div class="subnav">${SUB.map(([h,l])=>h==="ayar"?`<label class="subsel">Görünüm <span id="skinSlot"></span></label>`:`<a href="#${h}" ${h===S.view?'aria-current="page"':""}>${l}</a>`).join("")}</div>`);
+  {const k=$("skin");if(k&&k.closest("main")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}({kodla:vKodla,panel:vPanel,tyt:vTYT,brans:vBrans,ayt:vAYT,konular:vKonu,harita:vMap,tipler:vTipler,yonet:vYonet,notlar:vNotlar,ajanda:vAjanda,defter:vDefter,fetih:vFetih}[S.view]||vPanel)(m);if(S.view==="panel"&&k2On())k2Panel(m);
+  const SUB={tyt:[["tyt","TYT Genel"],["brans","TYT Branş"],["ayt","AYT"]],konular:[["konular","Kayıp özeti"],["harita","Konu durumu"],["tipler","Soru tipleri"]],more:[["defter","Yanlış defteri"],["yonet","Yönetim"],["notlar","Yama notları"],["ayar","Görünüm"]]}[g];
+  if(SUB)m.insertAdjacentHTML("afterbegin",`<div class="subnav">${SUB.map(([h,l])=>h==="ayar"?`<label class="subsel">Görünüm <span id="skinSlot"></span></label>`:`<a href="#${h}" ${h===S.view?'aria-current="page"':""}>${l}${h==="notlar"&&yamaYeni()?'<i class="yny" role="img" aria-label="yeni"></i>':""}</a>`).join("")}</div>`);
+  document.querySelector("#nav .morelink").classList.toggle("yni",yamaYeni());
   const sl=document.getElementById("skinSlot");if(sl){const k=$("skin");k.hidden=false;sl.appendChild(k)}else{const k=$("skin");if(k.parentNode!==document.querySelector("header .bar")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}
 }
 
@@ -2161,9 +2166,21 @@ function hatirAc(i){const L=S.cfg.reminders||[],r=i==null?{id:uid(),text:"",at:"
     dosyaVer(new File([["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//CORPUS Solo//TR","BEGIN:VEVENT","UID:"+r.id+"@corpus-solo","DTSTAMP:"+f(new Date()),"DTSTART:"+f(b),"DTEND:"+f(new Date(+b+15*6e4)),"SUMMARY:"+k,"BEGIN:VALARM","ACTION:DISPLAY","TRIGGER:PT0M","DESCRIPTION:"+k,"END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")],"hatirlatma.ics",{type:"text/calendar"}))}}
 async function dosyaVer(f){if(solo.yerel){try{return await solo.yerel.dosya(f)}catch(e){toast("Dosya verilemedi");return false}}if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==="AbortError")return false}}const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return true}
 
+/* --- yama notları --- */
+// Kullanıcının göreceği her yenilik ya da düzeltme yayınlanırken en üste yeni kayıt olarak yazılır. no bir artar, eski kayıt değişmez.
+const YAMA=[
+{no:3,t:"2026-12-30",ad:"Karneden ekle",yeni:["<b>Karneden ekle:</b> Okulizyon sonuç sayfanın PDF'ini seç, netlerin, yanlışların ve kazanımların kendiliğinden dolsun. iPhone, iPad, Android ve bilgisayarda çalışır. Yeri: + Ekle.","<b>Yama notları:</b> Yenilikler artık bu sekmede. Okumadığın not varsa Daha'nın yanında küçük bir nokta çıkar."],duzelt:["+ Ekle'den açılan deneme penceresinde Kaydet çalışmıyordu. Düzeldi."]},
+{no:2,t:"2026-12-30",ad:"Tur, yedek ve sorun bildirme",yeni:["<b>Giriş turu:</b> Her panelin ne işe yaradığını anlatır. Yönetim'den yeniden açılır.","<b>Yedek hatırlatması:</b> Son yedeğinden bir hafta sonra Bugün ekranında çıkar.","<b>Sorun bildir:</b> Yönetim'in altında. Bozuk bir şey görürsen buradan yaz."],duzelt:[]},
+{no:1,t:"2026-12-30",ad:"Hedefler ve yapay zekâ",yeni:["<b>Hedef net:</b> Ders ders hedef yaz, ne kadar kaldığını gör.","<b>Sınava kalan gün:</b> Bugün ekranında.","<b>Yapay zekâ bağlantısı:</b> Claude, Grok ya da benzerini kendi hesabına bağla."],duzelt:["Ham kayıtlar, yanlışlıkla bozulmasın diye Gelişmiş'in altına indi."]}];
+let yamaOk=0;try{yamaOk=+localStorage.getItem("ogrenci-yama")||0}catch(e){}
+function yamaYeni(){return YAMA[0].no>yamaOk}
+function vNotlar(m){const eski=yamaOk,L=(b,x)=>x.length?`<h3>${b}</h3><ul>${x.map(y=>`<li>${y}</li>`).join("")}</ul>`:"";
+  if(yamaYeni()){S.yamaEski=eski;yamaOk=YAMA[0].no;try{localStorage.setItem("ogrenci-yama",yamaOk)}catch(e){}}
+  m.innerHTML=`<h1>Yama notları</h1><p class="sub">Uygulamaya eklenenler ve düzeltilenler. En yenisi üstte.</p>${YAMA.map(y=>`<section class="card yma"><p class="note">${fd(y.t)}${y.no>(S.yamaEski??eski)?' · <b class="ynb">Yeni</b>':""}</p><h2>${y.ad}</h2>${L("Yeni",y.yeni)}${L("Düzeltilen",y.duzelt)}</section>`).join("")}`}
+
 /* --- karneden deneme ekleme (Okulizyon) --- */
 function karneAc(){pencere("Karneden ekle",`<p>Okulizyon'da denemenin sonuç sayfasını aç, sayfanın PDF'ini al ve buradan seç.</p><label class="btn pri">PDF seç<input type="file" id="krF" accept="application/pdf,.pdf" hidden></label><p class="note" id="krD" role="status">Dosya cihazında okunur, hiçbir yere gönderilmez.</p>
-<details class="ek"><summary>PDF nasıl alınır?</summary><ol><li>Safari'de sonuç sayfasını aç, ekran görüntüsü al.</li><li>Küçük resme dokun, üstten <b>Tam Sayfa</b>'yı seç.</li><li>PDF olarak Dosyalar'a kaydet.</li></ol><p class="note">Bilgisayarda: Yazdır, sonra PDF olarak kaydet.</p></details>
+<details class="ek"><summary>PDF nasıl alınır?</summary><p><b>iPhone, iPad: Safari</b></p><ol><li>Sonuç sayfasını aç, ekran görüntüsü al.</li><li>Küçük resme dokun, üstten <b>Tam Sayfa</b>'yı seç.</li><li>PDF olarak Dosyalar'a kaydet.</li></ol><p><b>iPhone, iPad: Chrome</b></p><ol><li>Sonuç sayfasını aç, paylaş simgesine dokun, listeden <b>Yazdır</b>'ı seç.</li><li>Açılan yazdırma ekranında paylaş simgesine dokun.</li><li><b>Dosyalar'a Kaydet</b>'i seç.</li></ol><p><b>Android: Chrome</b></p><ol><li>Sonuç sayfasını aç.</li><li>⋮ > Paylaş > <b>Yazdır</b>'a dokun.</li><li>Yazıcı olarak <b>PDF olarak kaydet</b>'i seç, kaydet.</li></ol><p class="note">Android'de ekran görüntüsü işe yaramaz, resimdeki yazı okunmaz.</p><p><b>Bilgisayar</b></p><p>Yazdır, sonra PDF olarak kaydet.</p></details>
 <details class="ek"><summary>PDF yerine metin yapıştır</summary><label class="f">Sonuç sayfasında hepsini seç, kopyala, buraya yapıştır<textarea id="krM" rows="5" autocapitalize="none" spellcheck="false"></textarea></label><div class="ykb"><button type="button" class="btn ghost" id="krO">Metni oku</button></div></details>`);
   const de=(t,h)=>{const d=$("krD");if(d){d.textContent=t;d.style.color=h?"var(--bad)":""}};
   $("krF").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;if(f.size>3e7){de("Dosya çok büyük.",1);return}de("Okunuyor…");let t;try{t=await soloKarne.pdf(f)}catch(e){console.warn(e);de(/password/i.test(e?.name||"")?"PDF şifreli, açılamadı.":"PDF okunamadı. Metin yapıştırmayı dene.",1);return}
@@ -2364,7 +2381,7 @@ $("dlg").addEventListener("close",()=>{if($("dlg").open)return;ED=null;render()}
 function applySkin(k,save){k=k||"";if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;try{localStorage.setItem("solo-skin",k)}catch(e){}if(save&&S.db&&S.ready&&(S.cfg.skin||"")!==k)saveCfg({skin:k});render()}
 $("skin").addEventListener("change",e=>applySkin(e.target.value,true));
 try{$("skin").value=localStorage.getItem("solo-skin")||""}catch(e){}
-function route(){const[h,alt]=location.hash.slice(1).split("/");S.yon=alt||"";S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler","yonet"].includes(h)?h:"panel";render();scrollTo(0,0)}
+function route(){const[h,alt]=location.hash.slice(1).split("/");S.yon=alt||"";S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler","yonet","notlar"].includes(h)?h:"panel";render();scrollTo(0,0)}
 addEventListener("hashchange",route);
 
 /* ---------- data ---------- */

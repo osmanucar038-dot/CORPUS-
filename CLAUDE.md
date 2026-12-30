@@ -34,3 +34,4 @@ CORPUS Solo'nun `magaza` dalı: Play Store ve App Store için, çok kullanıcıl
 - `kur.html` yalnız sunucu sahibi içindir, web'e konmaz.
 - Sınav tarihi `elle.js` içindeki `SINAV`dadır, ÖSYM yeni takvim açıklayınca güncelle.
 - `kaynak/karne.js` Okulizyon karnesini okur (PDF ya da metin), kazanımı `GRUP` tablosuyla konu grubuna çevirir. Gerçek karneyle yalnız TYT denendi. `pdfoku.js` ve `pdfoku-isci.js` pdf.js kitaplığıdır (Apache 2.0), elle değiştirme. Gerçek karneyi depoya koyma.
+- **Yama notları:** kullanıcının göreceği her yenilik ya da düzeltme yayınlanırken `elle.js` içindeki `YAMA` listesinin en üstüne, `no` bir artırılarak kısa ve sade yazılır (Osman'ın kuralı, 30 Aralık 2026).
