@@ -58,3 +58,6 @@ for f in sorted((K/'yasal').glob('*.html')):
     for k,v in(('SAHIP',M['sahip'] or '[AD SOYAD YA DA ŞİRKET]'),('EPOSTA',M['eposta'] or '[İLETİŞİM E-POSTASI]'),('TARIH',M['tarih']),('SURUM',M['surum'])):t=t.replace('{{'+k+'}}',html.escape(v))
     b=re.search(r'<h1>(.*?)</h1>',t).group(1)
     (R/'yasal'/f.name).write_text('<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+b+' · CORPUS Solo</title><style>body{margin:0;background:#000;color:#f5f5f7;font:17px/1.6 -apple-system,system-ui,sans-serif}main{max-width:680px;margin:0 auto;padding:32px 20px 64px}h1{line-height:1.2}h2{margin-top:2em;font-size:20px}a{color:#4da3ff}li{margin:.4em 0}</style></head><body><main>'+t+'</main></body></html>',encoding='utf-8')
+# yapay zekâ bağlantısı kurulum sayfası
+js=(K/'baglan.js').read_text(encoding='utf-8').replace('@@URL@@',M['url']).replace('@@KEY@@',M['key'])
+(R/'kur.html').write_text((K/'kur.html').read_text(encoding='utf-8').replace('@@SQL@@',html.escape((K/'yz-baglanti.sql').read_text(encoding='utf-8'))).replace('@@JS@@',html.escape(js)),encoding='utf-8')

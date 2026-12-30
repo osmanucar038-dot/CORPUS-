@@ -55,6 +55,11 @@ const solo=window.solo={yerel:window.soloYerel||null,
   async sifre(yeni){const{error}=await sb.auth.updateUser({password:yeni});if(error)throw error},
   async cikis(){if(!ornek){yazL(GK+":"+uid,null);await solo.yerel?.bildirimSil?.().catch(()=>{});await sb.auth.signOut({scope:"local"})}ornekBit();location.hash="";location.reload()},
   get profil(){return profil},surum:AYAR.surum||"1",metin:ad=>metinAc(ad),
+  // Yapay zekâ bağlantısı
+  yzAdres:k=>AYAR.url+"/functions/v1/quick-api/"+k,
+  async yzOku(){const t=e=>{if(e)throw new Error(/schema cache|does not exist|PGRST205/i.test(e.message+(e.code||""))?"KURULU_DEGIL":ceviri(e.message))};const a=await sb.from("yz_anahtar").select("no,ad,yaz,created_at,son").order("no");t(a.error);const g=await sb.from("yz_gecmis").select("no,ad,coll,id,eski,yeni,at").order("no",{ascending:false}).limit(40);t(g.error);return{anahtar:a.data,gecmis:g.data}},
+  async yzAc(ad,yaz){const{data,error}=await sb.rpc("yz_anahtar_ac",{p_ad:ad,p_yaz:yaz});if(error)throw new Error(/ANAHTAR_SINIRI/.test(error.message)?"En çok 5 bağlantı olur. Birini iptal et.":ceviri(error.message));return data},
+  async yzSil(tablo,no){const{error}=await sb.from(tablo).delete().eq("no",no);if(error)throw new Error(ceviri(error.message))},
   async hesapSil(){const{error}=await sb.rpc("hesabimi_sil");if(error)throw new Error(ceviri(error.message));yazL(GK+":"+uid,null);await solo.yerel?.bildirimSil?.().catch(()=>{});await sb.auth.signOut({scope:"local"}).catch(()=>{});location.hash="";location.reload()}
 };
 const ornekBit=()=>{try{sessionStorage.removeItem("ogrenci-ornek")}catch(e){}};

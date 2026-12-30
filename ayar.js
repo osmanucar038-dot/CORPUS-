@@ -1,1 +1,1 @@
-window.SOLO_AYAR={"url": "https://ckrcyayzskqmjlzklprr.supabase.co", "key": "sb_publishable_ubMwA5aK6pjDMijs9kve5Q_A9_bDrQE", "web": "https://osmanucar038-dot.github.io/CORPUS-/ogrenci/", "surum": "1"};
+window.SOLO_AYAR={"url": "https://ckrcyayzskqmjlzklprr.supabase.co", "key": "sb_publishable_ubMwA5aK6pjDMijs9kve5Q_A9_bDrQE", "web": "https://osmanucar038-dot.github.io/CORPUS-/ogrenci/", "surum": "2"};

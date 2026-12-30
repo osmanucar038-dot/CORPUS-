@@ -26,6 +26,9 @@ Kayıtlar yalnız uygulamayı sunmak için durur. Yapay zekâ eğitimi, araştı
 
 **Yayından önce bir hukukçuya göster:** `kaynak/yasal/` metinleri, veli onayının nasıl doğrulanacağı, verinin yurt dışındaki sunucuya aktarılması (KVKK 9. madde), VERBİS kaydı gerekip gerekmediği.
 
+## Yapay zekâ bağlantısı (isteğe bağlı)
+`<web>/kur.html` sayfasındaki üç adımı bir kez yap: `kaynak/yz-baglanti.sql`, `quick-api` adlı Edge Function (`kaynak/baglan.js`), Verify JWT kapalı.
+
 ## 3. Web sürümü
 Hesap silme ve gizlilik sayfaları herkese açık olmalı. `bash mobil/hazirla.sh magaza` sonrası `mobil/www` klasörünü `web` adresine koy.
 - Gizlilik: `<web>/yasal/gizlilik.html`

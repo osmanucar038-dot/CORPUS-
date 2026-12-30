@@ -62,6 +62,9 @@ Yönetim > Yedek:
 - Geri yüklerken **Yalnız eksikleri ekle** var olana dokunmaz. **Hepsini yedekteki haliyle yaz** aynı kayıtların üzerine yazar. İkisi de yedekte olmayan kaydı silmez.
 - Yedek bütün verini içerir, kimseyle paylaşma.
 
+## Yapay zekâ bağlantısı
+Yönetim > Yapay zekâ bağlantısı > **+ Bağlantı ekle**. Çıkan adresi yapay zekâna özel bağlayıcı (uzaktan MCP) olarak ekle. Adres şifre gibidir. Yazma izni verirsen yaptıkları aynı ekranda listelenir, tek tek geri alınır. **İptal et** bağlantıyı anında kapatır.
+
 ## Ham kayıtlar
 Verinin veritabanındaki halini gösterir. Alanların anlamı [VERI.md](VERI.md)'de. Bozuk yazılmış kayıt kaydedilmez.
 

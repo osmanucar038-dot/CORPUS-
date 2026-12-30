@@ -8,6 +8,7 @@ CORPUS Solo'nun `magaza` dalı: Play Store ve App Store için, çok kullanıcıl
 - `kaynak/corpus.html`: ekranlar. `kaynak/elle.js`, `kaynak/elle.css`: elle düzenleme pencereleri ve Yönetim ekranı, derlemede corpus.html içine gömülür.
 - `kaynak/shim.js`: Supabase köprüsü, bağlantı ve giriş ekranı, geri alma geçmişi (`window.solo`).
 - `kaynak/magaza.json`: sunucu adresi, publishable anahtar, veri sorumlusu, metin sürümü. `kaynak/sunucu.sql`: ortak veritabanı. `kaynak/yasal/`: koşullar, gizlilik, hesap silme.
+- `kaynak/baglan.js` (Supabase'de adı `quick-api`, MCP) ve `kaynak/yz-baglanti.sql`: kullanıcının kendi yapay zekâsını bağlaması. Yetki `yz_islem` içinde denetlenir, fonksiyon gizli anahtar kullanmaz. Veri yapısı değişirse `KILAVUZ` ve `yz_denetle` de değişir.
 - `mobil/`: telefon projeleri (Capacitor). `mobil/kopru.js` bildirim, paylaşma, geri tuşu. `kaynak/ornek.js`: uydurma örnek veri.
 - `tema/`: Apple Koyu görünümü ve logo. `docs/`: kullanıcı belgeleri.
 - Kökteki `app.html`, `index.html`, `shim.js`, `ayar.js`, `ornek.js`, `kurulum.sql`, `manifest.webmanifest`, simgeler **üretilir, elle değiştirme.**
