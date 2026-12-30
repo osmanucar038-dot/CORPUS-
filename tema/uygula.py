@@ -1,9 +1,9 @@
 """Apple Koyu görünümünü üretilmiş siteye ekler. Yeni app.html üretildikten sonra her seferinde çalıştır:
     python3 tema/uygula.py            (repo kökünde)
 Kaynakları tema/apple.css ve tema/apple.js. İkinci kez çalıştırmak zarar vermez."""
-import re, pathlib, shutil
+import json, re, pathlib, shutil
 KOK = pathlib.Path(__file__).resolve().parent.parent
-css = (KOK/"tema/apple.css").read_text()+(KOK/"tema/canli.css").read_text(); js = (KOK/"tema/apple.js").read_text()+(KOK/"tema/canli.js").read_text()
+css = (KOK/"tema/apple.css").read_text()+(KOK/"tema/canli.css").read_text(); js = (KOK/"tema/apple.js").read_text()+(KOK/"tema/canli.js").read_text().replace("/*CANLI2*/", (KOK/"tema/canli2.js").read_text())
 p = KOK/"app.html"; s = p.read_text()
 
 # Görünüm seçicisi, "Daha" ekranı yeniden çizilirken siliniyordu; çizimden önce başlığa geri alınır
@@ -12,7 +12,8 @@ SECICI = '{const k=$("skin");if(k&&k.closest("main")){k.hidden=true;document.que
 # önceki uygulamayı sök
 s = re.sub(r'<style id="tema">.*?</style>\n', '', s, flags=re.S)
 s = re.sub(r'/\* TEMA BAŞ \*/.*?/\* TEMA SON \*/\n', '', s, flags=re.S)
-SECENEK = '<option value="apple">Apple Koyu</option><option value="orman">Orman</option><option value="okyanus">Okyanus</option><option value="peri">Peri Tozu</option>'
+TEMALAR = {"orman": "Orman", "okyanus": "Okyanus", "peri": "Peri Tozu", "col": "Çöl", "kar": "Kar", "sakura": "Sakura", "galaksi": "Galaksi", "volkan": "Volkan", "sahne": "Sahne", "sehir": "Şehir", "kapadokya": "Kapadokya", "kahve": "Kahve", "lab": "Laboratuvar"}
+SECENEK = '<option value="apple">Apple Koyu</option>'+"".join(f'<option value="{k}">{v}</option>' for k, v in TEMALAR.items())
 for x in (SECENEK, 'if(S.view==="panel"&&k2On())k2Panel(m);', 'k2Goc();', SECICI):
     s = s.replace(x, '')
 
@@ -35,7 +36,7 @@ ekle('try{$("skin").value=localStorage.getItem("solo-skin")||""}catch(e){}', '{l
 # ilk kare: kayıtlı görünüm yoksa ya da eskiyse koyu Apple ile aç
 bas = r'<script>try\{(?:const|let) k=localStorage\.getItem\("solo-skin"\);.*?</script>'
 assert len(re.findall(bas, s)) == 1
-s = re.sub(bas, lambda m: '<script>try{let k=localStorage.getItem("solo-skin");if(!localStorage.getItem("solo-tema1")){k="apple";localStorage.setItem("solo-skin",k);localStorage.setItem("solo-tema1","1")}const h=document.documentElement;if(["orman","okyanus","peri"].includes(k)){h.dataset.tema=k}h.dataset.skin="apple"}catch(e){document.documentElement.dataset.skin="apple"}</script>', s)
+s = re.sub(bas, lambda m: '<script>try{let k=localStorage.getItem("solo-skin");if(!localStorage.getItem("solo-tema1")){k="apple";localStorage.setItem("solo-skin",k);localStorage.setItem("solo-tema1","1")}const h=document.documentElement;if('+json.dumps(list(TEMALAR), separators=(",", ":"))+'.includes(k)){h.dataset.tema=k}h.dataset.skin="apple"}catch(e){document.documentElement.dataset.skin="apple"}</script>', s)
 s = s.replace('html,body{background:#050b18}', 'html,body{background:#000}').replace('<meta name="theme-color" content="#050b18">', '<meta name="theme-color" content="#000000">')
 p.write_text(s)
 for ad in ("index.html", "manifest.webmanifest"):
