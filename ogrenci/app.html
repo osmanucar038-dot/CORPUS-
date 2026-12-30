@@ -26,11 +26,11 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate .agK{font-size:14px;line-height:1.5}#authGate button.agL{background:none;border:0;padding:12px 4px;margin:-12px 0;font-size:14px;font-weight:600;color:#4da3ff}
 #metin{position:fixed;inset:0;z-index:10000;background:#000;color:#f5f5f7;overflow:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#metin .mt{max-width:680px;margin:0 auto;padding:16px 20px 64px;font:17px/1.6 -apple-system,system-ui,sans-serif}#metin button{position:sticky;top:12px;float:right;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:#0a84ff;color:#fff;font:600 16px system-ui}#metin h1{line-height:1.2;clear:none}#metin h2{margin-top:2em;font-size:20px}#metin a{color:#4da3ff}
 </style>
-<script src="supabase.js?v=1798636379"></script>
-<script src="ayar.js?v=1798636379"></script>
-<script src="ornek.js?v=1798636379"></script>
-<script src="yerel.js?v=1798636379"></script>
-<script src="shim.js?v=1798636379"></script>
+<script src="supabase.js?v=1798636678"></script>
+<script src="ayar.js?v=1798636678"></script>
+<script src="ornek.js?v=1798636678"></script>
+<script src="yerel.js?v=1798636678"></script>
+<script src="shim.js?v=1798636678"></script>
 <title>CORPUS Solo</title>
 
 <style>
@@ -2170,12 +2170,12 @@ function hedefOku(kok){const y={};const sn=k=>kok.querySelector(`[data-sn=${k}]`
 
 /* --- giriş turu --- */
 const turBitir=()=>{if(!S.cfg.turBitti)cfgYaz({turBitti:true}).then(()=>{solo.son=null}).catch(()=>{})};
-function tur1(){pencere("Hoş geldin",`<p class="note">1 / 3</p><p>CORPUS Solo denemelerini, yanlışlarını ve günlük planını tek yerde tutar. Üç kısa adımda kuralım.</p>${sinavForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=hedefOku($("dbody"));if(!k)return false;if(await islem("Sınav tarihi",()=>cfgYaz(k)))tur2();return false}})}
+function tur1(){pencere(S.exams.length?"Kısa bir tur":"Hoş geldin",`<p class="note">1 / 3</p><p>${S.exams.length?"Hedef net ve sınava kalan gün eklendi. Üç kısa adımda ayarla. Kayıtların değişmez.":"CORPUS Solo denemelerini, yanlışlarını ve günlük planını tek yerde tutar. Üç kısa adımda kuralım."}</p>${sinavForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=hedefOku($("dbody"));if(!k)return false;if(await islem("Sınav tarihi",()=>cfgYaz(k)))tur2();return false}})}
 function tur2(){pencere("Hedefin ne?",`<p class="note">2 / 3 · Emin değilsen boş bırak, sonra Yönetim'den yazarsın.</p>${hedefForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=hedefOku($("dbody"));if(!k)return false;if(await islem("Hedef",()=>cfgYaz(k)))tur3();return false}})}
-function tur3(){turBitir();pencere("Nereden başlayalım?",`<p class="note">3 / 3</p><div class="yl"><button type="button" data-tur="deneme"><div><b>İlk denemeni gir</b><span>Netlerin ve yanlışların</span></div></button><button type="button" data-tur="konu"><div><b>Konularını işaretle</b><span>Bildiğin, bilmediğin konular</span></div></button><button type="button" data-tur="plan"><div><b>Bugünü planla</b><span>Çalışacağın dersler</span></div></button></div><p class="note">Her şeyi değiştirdiğin yer Daha > Yönetim. Yanlış yaparsan altta çıkan Geri al'a dokun.</p>`,{vazEtiket:"Şimdilik kapat"})}
+function tur3(){turBitir();pencere("Nereden başlayalım?",`<p class="note">3 / 3</p><div class="yl"><button type="button" data-tur="deneme"><div><b>${S.exams.length?"Yeni deneme gir":"İlk denemeni gir"}</b><span>Netlerin ve yanlışların</span></div></button><button type="button" data-tur="konu"><div><b>Konularını işaretle</b><span>Bildiğin, bilmediğin konular</span></div></button><button type="button" data-tur="plan"><div><b>Bugünü planla</b><span>Çalışacağın dersler</span></div></button></div><p class="note">Her şeyi değiştirdiğin yer Daha > Yönetim. Yanlış yaparsan altta çıkan Geri al'a dokun.</p>`,{vazEtiket:"Şimdilik kapat"})}
 document.addEventListener("click",ev=>{const t=ev.target.closest("[data-tur]")?.dataset.tur;if(!t)return;kapat();if(t==="deneme")openExam(null);else if(t==="plan")planEdit(todayS());else location.hash="harita"});
-// Yeni hesapta kendiliğinden bir kez açılır
-function turKontrol(){if(S.turGor||!S.ready||solo.ornek||S.view!=="panel"||S.cfg.turBitti||S.exams.length||S.log?.length||S.plans?.length||S.defter?.length||$("dlg").open||document.getElementById("authGate"))return;S.turGor=true;tur1()}
+// Turu görmemiş herkeste, kaydı olsa da, bir kez açılır
+function turKontrol(){if(S.turGor||!S.ready||solo.ornek||S.view!=="panel"||S.cfg.turBitti||$("dlg").open||document.getElementById("authGate"))return;S.turGor=true;tur1()}
 
 /* --- yapay zekâ bağlantısı --- */
 const YZA={Claude:["claude.ai'yi tarayıcıda aç, Connectors (Bağlayıcılar) sayfasına gir.","Add custom connector (Özel bağlayıcı ekle) seç."],
