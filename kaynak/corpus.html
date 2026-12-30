@@ -1079,7 +1079,7 @@ ${rev&&!yzVar(q)?`<div class="dqa"><button class="btn sm pri" data-dfok="${esc(q
 ${due.length?`<h2>Bugünkü tekrar</h2><div class="dqg">${due.map(q=>card(q,1)).join("")}</div>`:""}
 <h2>Tüm sorular <span class="note">${all.length}</span></h2>
 ${ders.length?`<div class="chips"><button class="chip" data-dfd="" aria-pressed="${!S.df.ders}">Hepsi</button>${ders.map(d=>`<button class="chip" data-dfd="${esc(d)}" aria-pressed="${S.df.ders===d}">${esc(d)}</button>`).join("")}</div>`:""}
-${list.length?`<div class="dqg">${list.map(q=>card(q)).join("")}</div>`:`<p class="empty">Henüz soru yok. İlk yanlış sorunun fotoğrafını ekle.</p>`}`;
+${list.length?`<div class="dqg">${list.map(q=>card(q)).join("")}</div>`:`<p class="empty">Henüz soru yok. İlk yanlış sorunu ekle.</p>`}`;
 }
 async function dfClassify(blob){
   const sample=await claude.use("sample");if(!sample)return null;

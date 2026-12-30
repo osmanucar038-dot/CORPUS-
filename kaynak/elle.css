@@ -28,3 +28,8 @@
 .hdt{height:8px;border-radius:4px;background:var(--bg3);overflow:hidden}.hdt i{display:block;height:100%;border-radius:4px}
 .hdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:12px}#hdF>.card,#dbody .hdf{margin-bottom:16px}#yGel{margin-bottom:24px}
 #hdF{margin-top:16px}
+/* giriş turu kartı */
+#gz{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));z-index:75;box-sizing:border-box;width:min(560px,calc(100vw - 24px));padding:18px 20px 16px;border-radius:24px;background:var(--bg3);color:var(--ink);border:1px solid var(--line);box-shadow:0 16px 48px rgba(0,0,0,.6)}
+#gz p{margin:6px 0 14px;font-size:16px;line-height:1.45}#gz h2{margin:0;font-size:22px;outline:0}.gzb{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.gzd{display:flex;gap:8px;align-items:center}#gz .btn{min-height:44px}
+.gzn main{padding-bottom:280px}.gzn nav a[aria-current=page]{box-shadow:0 0 0 2px var(--link,var(--acc))}.gzn .toast{display:none!important}
+@media(max-width:760px){#gz{bottom:calc(92px + env(safe-area-inset-bottom))}}

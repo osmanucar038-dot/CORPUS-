@@ -114,7 +114,7 @@ function planEdit(ds){
 }
 
 /* --- YÖNETİM --- */
-const YON={hedef:["Hedef ve sınav tarihi","Ders ders hedef net, kalan gün"],tur:["Giriş turu","İlk kurulumu yeniden aç"],denemeler:["Denemeler","Netler, yanlışlar"],ajanda:["Ajanda günleri","Satırlar, süre, enerji"],planlar:["Planlar","Her günün dersleri"],defter:["Defter soruları","Tekrar tarihi, yazılı hali, not"],tipler:["Soru tipleri","Neden, ipucu, örnek sorular"],
+const YON={hedef:["Hedef ve sınav tarihi","Ders ders hedef net, kalan gün"],tur:["Giriş turu","Paneller ne işe yarar"],denemeler:["Denemeler","Netler, yanlışlar"],ajanda:["Ajanda günleri","Satırlar, süre, enerji"],planlar:["Planlar","Her günün dersleri"],defter:["Defter soruları","Tekrar tarihi, yazılı hali, not"],tipler:["Soru tipleri","Neden, ipucu, örnek sorular"],
 seriler:["Branş serileri","Ekle, sırala, sil"],hatirlatma:["Hatırlatmalar","Ekle, düzenle, takvime aktar"],bekleyen:["Eklenecek denemeler","Çözdüğün, henüz girmediğin"],liste:["Çalışma listesi","Plandaki dersler ve öneriler"],fetih:["Fetih ayarı","Başlangıç tarihi, gizli konular"],yz:["Yapay zekâ bağlantısı","Claude ya da benzerini bağla"],
 gecmis:["Son işlemler","Geri al"],yedek:["Yedek","İndir, geri yükle"],ham:["Ham kayıtlar","Verinin kendisini düzenle"],hesap:["Hesap ve gizlilik","Şifre, metinler, hesap silme"]};
 const satirL=(L,bos)=>L.length?`<div class="yl">${L.join("")}</div>`:`<p class="empty">${bos}</p>`;
@@ -145,7 +145,7 @@ function vYonet(m){
     h=`<p class="note">Verinin veritabanındaki hali. Diğer ekranlarda bulamadığın bir alanı buradan değiştir.</p><div class="chips">${Object.entries(YCOL).map(([k,l])=>`<button class="chip" data-yc="${k}" aria-pressed="${k===c}">${l}</button>`).join("")}</div>`+satirL(L.map(k=>satirB(`data-yham="${esc(k.coll+"/"+k.id)}"`,esc(ad(c,k.id,k.data)),esc(k.id))),"Kayıt yok.")}
   if(y==="yz"){bas=solo.ornek?"":`<button class="btn pri" id="yYeni">+ Bağlantı ekle</button>`;h=solo.ornek?'<p class="empty">Bağlantı için hesap açman gerekir.</p>':'<div id="yzL"><p class="note">Yükleniyor…</p></div>';if(!solo.ornek)yzCiz()}
   if(y==="hedef")h=`<div id="hdF">${sinavForm()}${hedefForm()}<div class="ykb"><button class="btn pri" id="hdK">Kaydet</button></div></div>`;
-  if(y==="tur")h=`<p>Sınav tarihini, hedeflerini ve ilk kayıtlarını adım adım kurar. Var olan kayıtların değişmez.</p><button class="btn pri" id="turAc">Turu başlat</button>`;
+  if(y==="tur")h=`<p>Sınav tarihini ve hedeflerini kurar, sonra panelleri tek tek anlatır. Var olan kayıtların değişmez.</p><div class="ykb"><button class="btn pri" id="turAc">Turu başlat</button><button class="btn ghost" id="turGz">Yalnız panelleri gez</button></div>`;
   if(y==="hesap"){h=`<div class="card"><h3>Hesap</h3><p id="yEp">${solo.ornek?"Hesapsız deniyorsun. Hiçbir şey kaydedilmez.":""}</p><div class="ykb">${solo.ornek?"":`<button class="btn ghost" id="ySif">Şifre değiştir</button>`}<button class="btn ghost" id="yCik">${solo.ornek?"Hesap aç ya da giriş yap":"Çıkış yap"}</button></div></div>
 <h2>Metinler</h2><div class="yl"><button type="button" data-metin="kosullar"><div><b>Kullanım koşulları</b></div></button><button type="button" data-metin="gizlilik"><div><b>Gizlilik ve aydınlatma</b></div></button></div>
 ${solo.ornek?"":`<div class="card"><h3>Hesabı sil</h3><p>Hesabın ve bütün kayıtların kalıcı olarak silinir. Geri alınamaz. Saklamak istersen önce Yedek'ten indir.</p><button class="btn danger" id="yHs">Hesabımı sil</button></div>`}`;
@@ -181,13 +181,31 @@ function hedefOku(kok){const y={};const sn=k=>kok.querySelector(`[data-sn=${k}]`
   return y}
 
 /* --- giriş turu --- */
-const turBitir=()=>{if(!S.cfg.turBitti)cfgYaz({turBitti:true}).then(()=>{solo.son=null}).catch(()=>{})};
-function tur1(){pencere(S.exams.length?"Kısa bir tur":"Hoş geldin",`<p class="note">1 / 3</p><p>${S.exams.length?"Hedef net ve sınava kalan gün eklendi. Üç kısa adımda ayarla. Kayıtların değişmez.":"CORPUS Solo denemelerini, yanlışlarını ve günlük planını tek yerde tutar. Üç kısa adımda kuralım."}</p>${sinavForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=hedefOku($("dbody"));if(!k)return false;if(await islem("Sınav tarihi",()=>cfgYaz(k)))tur2();return false}})}
-function tur2(){pencere("Hedefin ne?",`<p class="note">2 / 3 · Emin değilsen boş bırak, sonra Yönetim'den yazarsın.</p>${hedefForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=hedefOku($("dbody"));if(!k)return false;if(await islem("Hedef",()=>cfgYaz(k)))tur3();return false}})}
-function tur3(){turBitir();pencere("Nereden başlayalım?",`<p class="note">3 / 3</p><div class="yl"><button type="button" data-tur="deneme"><div><b>${S.exams.length?"Yeni deneme gir":"İlk denemeni gir"}</b><span>Netlerin ve yanlışların</span></div></button><button type="button" data-tur="konu"><div><b>Konularını işaretle</b><span>Bildiğin, bilmediğin konular</span></div></button><button type="button" data-tur="plan"><div><b>Bugünü planla</b><span>Çalışacağın dersler</span></div></button></div><p class="note">Her şeyi değiştirdiğin yer Daha > Yönetim. Yanlış yaparsan altta çıkan Geri al'a dokun.</p>`,{vazEtiket:"Şimdilik kapat"})}
+const turBitir=()=>{if(!S.cfg.turBitti||!S.cfg.turPanel)cfgYaz({turBitti:true,turPanel:true}).then(()=>{solo.son=null}).catch(()=>{})};
+function tur1(){pencere(S.exams.length?"Kısa bir tur":"Hoş geldin",`<p class="note">Ayar 1 / 2</p><p>${S.exams.length?"Önce iki kısa ayar, sonra panelleri gezeriz. Kayıtların değişmez.":"CORPUS Solo denemelerini, yanlışlarını ve günlük planını tek yerde tutar. Önce iki kısa ayar, sonra panelleri gezeriz."}</p>${sinavForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=hedefOku($("dbody"));if(!k)return false;if(await islem("Sınav tarihi",()=>cfgYaz(k)))tur2();return false}})}
+function tur2(){pencere("Hedefin ne?",`<p class="note">Ayar 2 / 2 · Emin değilsen boş bırak, sonra Yönetim'den yazarsın.</p>${hedefForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=hedefOku($("dbody"));if(!k)return false;if(await islem("Hedef",()=>cfgYaz({...k,turBitti:true}))){kapat();gezi(0,true)}return false}})}
+// Panel gezisi: gerçek ekranı açar, altta anlatır. Alt menüden başka panele geçilirse kart da geçer.
+const GEZI=[
+["Bugün",["panel"],"Buradan başla. Sıradaki dersin, planın, son netlerin ve hatırlatmaların burada. Dersi bitirince <b>Bitti</b>'ye dokun."],
+["Denemeler",["tyt","ayt","brans"],"Bütün denemelerin TYT, AYT ve branş olarak burada. Eklemek için üstteki <b>+ Ekle</b>'ye, açmak için denemenin adına dokun."],
+["Konular",["konular","harita","tipler","kodla"],"Hangi konuda ne kadar soru kaçırdığını gösterir. <b>Konu durumu</b>'nda bildiğin ve bilmediğin konuları işaretle."],
+["Fetih",["fetih"],"Denemedeki her yanlış ve boş bir altıgen olur. O konudan bir test çöz, altıgene dokun, senin olsun."],
+["Ajanda",["ajanda"],"Gün gün ne çalıştığını yaz: kaç soru, kaç saat, nasıl hissettin. Geriye dönüp nerede aksattığını görürsün."],
+["Yanlış defteri",["defter"],"Yanlış yaptığın soruyu buraya yaz. 1, 3, 7 ve 21 gün sonra yeniden karşına çıkar."],
+["Yönetim",["yonet"],"Her kaydı buradan düzeltir ya da silersin. Hedef, yedek ve yapay zekâ bağlantısı da burada. Yanlış yaparsan <b>Son işlemler</b>'den geri al."]];
+let gz=null;
+const geziYol=()=>location.hash.slice(1).split("/")[0]||"panel";
+function gezi(i,son){gz={i,son};document.body.classList.add("gzn");if(!GEZI[i][1].includes(geziYol()))location.hash=GEZI[i][1][0];geziCiz()}
+function geziCiz(){let k=$("gz");if(!k){k=document.createElement("section");k.id="gz";k.setAttribute("role","region");k.setAttribute("aria-label","Giriş turu");document.body.appendChild(k)}
+  const{i}=gz,[a,,t]=GEZI[i];k.innerHTML=`<div class="gzb"><h2 tabindex="-1">${a}</h2><span class="note">${i+1} / ${GEZI.length}</span></div><p>${t}</p><div class="gzd"><button type="button" class="btn ghost" data-gz="son">Turu geç</button><span style="flex:1"></span>${i?'<button type="button" class="btn ghost" data-gz="geri">Geri</button>':""}<button type="button" class="btn pri" data-gz="ileri">${i<GEZI.length-1?"İleri":"Bitir"}</button></div>`;
+  scrollTo(0,0);k.querySelector("h2").focus({preventScroll:true})}
+function geziKapat(bitti){const son=gz?.son;gz=null;$("gz")?.remove();document.body.classList.remove("gzn");turBitir();location.hash="panel";if(bitti&&son)setTimeout(tur3,250)}
+document.addEventListener("click",ev=>{const d=ev.target.closest("[data-gz]")?.dataset.gz;if(!d||!gz)return;if(d==="son")geziKapat();else if(d==="geri")gezi(gz.i-1,gz.son);else if(gz.i<GEZI.length-1)gezi(gz.i+1,gz.son);else geziKapat(true)});
+addEventListener("hashchange",()=>{if(!gz)return;const n=GEZI.findIndex(x=>x[1].includes(geziYol()));if(n>=0&&n!==gz.i){gz.i=n;geziCiz()}});
+function tur3(){turBitir();pencere("Nereden başlayalım?",`<div class="yl"><button type="button" data-tur="deneme"><div><b>${S.exams.length?"Yeni deneme gir":"İlk denemeni gir"}</b><span>Netlerin ve yanlışların</span></div></button><button type="button" data-tur="konu"><div><b>Konularını işaretle</b><span>Bildiğin, bilmediğin konular</span></div></button><button type="button" data-tur="plan"><div><b>Bugünü planla</b><span>Çalışacağın dersler</span></div></button></div><p class="note">Her şeyi değiştirdiğin yer Daha > Yönetim. Yanlış yaparsan altta çıkan Geri al'a dokun.</p>`,{vazEtiket:"Şimdilik kapat"})}
 document.addEventListener("click",ev=>{const t=ev.target.closest("[data-tur]")?.dataset.tur;if(!t)return;kapat();if(t==="deneme")openExam(null);else if(t==="plan")planEdit(todayS());else location.hash="harita"});
-// Turu görmemiş herkeste, kaydı olsa da, bir kez açılır
-function turKontrol(){if(S.turGor||!S.ready||solo.ornek||S.view!=="panel"||S.cfg.turBitti||$("dlg").open||document.getElementById("authGate"))return;S.turGor=true;tur1()}
+// Turu görmemiş herkeste bir kez açılır. Ayarları daha önce yapmış olan yalnız panel gezisini görür.
+function turKontrol(){if(S.turGor||!S.ready||solo.ornek||S.view!=="panel"||S.cfg.turBitti&&S.cfg.turPanel||gz||$("dlg").open||document.getElementById("authGate"))return;S.turGor=true;S.cfg.turBitti?gezi(0):tur1()}
 
 /* --- yapay zekâ bağlantısı --- */
 const YZA={Claude:["claude.ai'yi tarayıcıda aç, Connectors (Bağlayıcılar) sayfasına gir.","Add custom connector (Özel bağlayıcı ekle) seç."],
@@ -253,7 +271,7 @@ document.addEventListener("click",async ev=>{const t=ev.target.closest("button")
   else if(d.yzi){if(!t.dataset.sure){t.dataset.sure=1;t.textContent="Emin misin?";return}t.disabled=true;try{await solo.yzSil("yz_anahtar",+d.yzi);toast("Bağlantı kapatıldı")}catch(e){toast("Kapatılamadı: "+e.message)}yzCiz()}
   else if(d.yzg){const x=yzG.find(k=>k.no===+d.yzg);if(!x)return;await solo.yenile().catch(()=>{});geriAl({no:"yz"+x.no,L:[{c:x.coll,id:x.id,eski:x.eski,yeni:x.yeni}]},()=>solo.yzSil("yz_gecmis",x.no))}
   else if(t.id==="hdK"){const k=hedefOku($("hdF"));if(k)islem("Hedef",()=>cfgYaz(k),"Kaydedildi")}
-  else if(t.id==="turAc")tur1();
+  else if(t.id==="turAc")tur1();else if(t.id==="turGz")gezi(0);
   else if(d.yzs){try{await navigator.clipboard.writeText(YZS[+d.yzs]);toast("Kopyalandı")}catch(e){toast("Kopyalanamadı. Metni basılı tutup seç")}}
   else if(t.id==="yCik")solo.cikis();
   else if(t.id==="yHs")pencere("Hesabını sil",`<p>Hesabın ve bütün kayıtların kalıcı olarak silinir. Bu işlem geri alınamaz.</p><label class="f">Onaylamak için SİL yaz<input id="hsO" autocomplete="off" autocapitalize="characters"></label>`,{etiket:"Kalıcı olarak sil",kaydet:async()=>{if($("hsO").value.trim().toLocaleUpperCase("tr")!=="SİL"&&$("hsO").value.trim().toUpperCase()!=="SIL"){toast("Onaylamak için SİL yaz");return false}try{await solo.hesapSil()}catch(e){toast("Silinemedi: "+e.message);return false}}});
@@ -264,5 +282,5 @@ document.addEventListener("change",ev=>{const t=ev.target;if(t.id==="yFs")islem(
 // Telefon uygulaması: hatırlatma bildirimleri ve Android geri tuşu
 claude.use("db").then(()=>setTimeout(turKontrol,600)).catch(()=>{});
 claude.use("db").then(db=>{if(solo.yerel&&!solo.ornek)db.doc("meta/config").onSnapshot(s=>{if(s.exists)solo.yerel.bildirimKur(s.data().reminders||[]).catch(()=>{})})}).catch(()=>{});
-solo.geri=()=>{const m=document.getElementById("metin"),p=[...document.querySelectorAll("#pen")].at(-1);if(m){m.remove();return true}if(p){p.querySelector("#pX").click();return true}if($("dlg").open){$("dfoot").onclick=null;$("dlg").close();return true}if(document.getElementById("authGate"))return false;if(S.view==="yonet"&&S.yon){location.hash="yonet";return true}if(S.view!=="panel"){location.hash="panel";return true}return false};
+solo.geri=()=>{const m=document.getElementById("metin"),p=[...document.querySelectorAll("#pen")].at(-1);if(m){m.remove();return true}if(gz&&!$("dlg").open){geziKapat();return true}if(p){p.querySelector("#pX").click();return true}if($("dlg").open){$("dfoot").onclick=null;$("dlg").close();return true}if(document.getElementById("authGate"))return false;if(S.view==="yonet"&&S.yon){location.hash="yonet";return true}if(S.view!=="panel"){location.hash="panel";return true}return false};
 addEventListener("hashchange",()=>{setTimeout(turKontrol,300);S.yAra="";S.yListe=null;S.yDosya=null});
