@@ -1,9 +1,9 @@
-// CORPUS Solo: Supabase köprüsü. Bağlantı, giriş, kayıt okuma/yazma, geri alma geçmişi, yedek.
+// CORPUS Solo (mağaza): ortak Supabase köprüsü. Giriş, koşullar, kayıt okuma/yazma, geri alma geçmişi, yedek, hesap silme.
 // Sayfa buraya claude.use("db" | "assets") ile, yönetim ekranı window.solo ile ulaşır.
 (function(){
 const AYAR=window.SOLO_AYAR||{};
 const oku=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},yazL=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let bag=AYAR.url&&AYAR.key?{url:AYAR.url,key:AYAR.key,sabit:true}:oku("solo-bag"),ornek=false;try{ornek=!!AYAR.ornek||location.search.includes("ornek=1")||sessionStorage.getItem("solo-ornek")==="1"}catch(e){}
+let bag=AYAR.url&&AYAR.key?{url:AYAR.url,key:AYAR.key,sabit:true}:null,uid="",profil=null,ornek=false;try{ornek=!!AYAR.ornek||location.search.includes("ornek=1")||sessionStorage.getItem("solo-ornek")==="1"}catch(e){}
 let sb=null;const kur=()=>{sb=window.supabase.createClient(bag.url,bag.key,{auth:{persistSession:true,storageKey:"solo-oturum",autoRefreshToken:true,detectSessionInUrl:true}});sb.auth.onAuthStateChange(o=>{if(o==="PASSWORD_RECOVERY")solo.kurtarma=true})};
 const cache=new Map();// coll -> Map(id -> data)
 const colL=new Map(),docL=new Map();let loaded=false,readyP=null;
@@ -16,27 +16,19 @@ function fireAll(){for(const c of new Set([...cache.keys(),...colL.keys()]))(col
 async function loadAll(){
   if(ornek){loaded=true;fireAll();return}
   let from=0;const all=[];
-  for(;;){const{data,error}=await sb.from("docs").select("coll,id,data").range(from,from+999);if(error)throw error;all.push(...data);if(data.length<1000)break;from+=1000}
+  for(;;){const{data,error}=await sb.from("docs").select("coll,id,data").order("coll").order("id").range(from,from+999);if(error)throw error;all.push(...data);if(data.length<1000)break;from+=1000}
   cache.clear();for(const r of all)C(r.coll).set(r.id,r.data);loaded=true;fireAll();
 }
-let chan=null;
-function live(){
-  if(ornek)return;
-  if(chan)sb.removeChannel(chan);
-  chan=sb.channel("docs").on("postgres_changes",{event:"*",schema:"public",table:"docs"},p=>{
-    if(p.eventType==="DELETE"){const o=p.old||{};if(o.coll){C(o.coll).delete(o.id);fire(o.coll,o.id)}else loadAll()}
-    else{const n=p.new;C(n.coll).set(n.id,n.data);fire(n.coll,n.id)}
-  }).subscribe();
-}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&loaded){loadAll().catch(()=>{});live()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&loaded&&!ornek&&Date.now()-sonOku>2e4){sonOku=Date.now();loadAll().catch(()=>{})}});
+let sonOku=0;
 // Ham yazma: önce ekrana, sonra sunucuya. Sunucu kabul etmezse ekran eski haline döner.
 async function yazHam(c,id,d){const old=C(c).get(id);if(d===undefined)C(c).delete(id);else C(c).set(id,d);fire(c,id);if(ornek)return;
-  const{error}=d===undefined?await sb.from("docs").delete().eq("coll",c).eq("id",id):await sb.from("docs").upsert({coll:c,id,data:d},{onConflict:"coll,id"});
-  if(error){if(old===undefined)C(c).delete(id);else C(c).set(id,old);fire(c,id);throw error}}
+  const{error}=d===undefined?await sb.from("docs").delete().eq("coll",c).eq("id",id):await sb.from("docs").upsert({coll:c,id,data:d},{onConflict:"uid,coll,id"});
+  if(error){if(old===undefined)C(c).delete(id);else C(c).set(id,old);fire(c,id);throw new Error(ceviri(error.message))}}
 // Geçmiş: her yazma eski haliyle saklanır. Aynı grup içindekiler birlikte geri alınır.
 const GK="solo-gecmis";let gecmis=[],grupNo=null;
-const gecmisOku=()=>{gecmis=ornek?[]:(oku(GK+":"+(bag?.url||""))||[])};
-function gecmisYaz(){if(gecmis.length>60)gecmis=gecmis.slice(-60);if(ornek)return;let L=gecmis.slice(),t=JSON.stringify(L);while(t.length>900000&&L.length>1){L=L.slice(Math.ceil(L.length/4));t=JSON.stringify(L)}if(t.length>900000)L=[];yazL(GK+":"+bag.url,L)}
+const gecmisOku=()=>{gecmis=ornek?[]:(oku(GK+":"+uid)||[])};
+function gecmisYaz(){if(gecmis.length>60)gecmis=gecmis.slice(-60);if(ornek)return;let L=gecmis.slice(),t=JSON.stringify(L);while(t.length>900000&&L.length>1){L=L.slice(Math.ceil(L.length/4));t=JSON.stringify(L)}if(t.length>900000)L=[];yazL(GK+":"+uid,L)}
 function not(c,id,eski,yeni){const k={c,id,eski:clone(eski),yeni:clone(yeni)};let g=grupNo&&gecmis.find(x=>x.no===grupNo.no);
   if(!g){g=grupNo?{no:grupNo.no,ad:grupNo.ad,t:Date.now(),L:[]}:{no:Date.now()+"-"+Math.random().toString(36).slice(2,6),t:Date.now(),L:[]};gecmis.push(g)}
   const v=g.L.find(x=>x.c===c&&x.id===id);if(v)v.yeni=k.yeni;else g.L.push(k);solo.son=g;gecmisYaz()}
@@ -49,7 +41,7 @@ const db={
     async delete(){const old=C(c).get(id);await yazHam(c,id,undefined);if(old!==undefined)not(c,id,old,undefined)}
   }}
 };
-const solo=window.solo={
+const solo=window.solo={yerel:window.soloYerel||null,
   get ornek(){return ornek},get bag(){return bag},son:null,kurtarma:/type=recovery/.test(location.hash),
   // fn içindeki bütün yazmalar tek işlem sayılır
   async grup(ad,fn){if(grupNo)return fn();grupNo={ad,no:Date.now()+"-"+Math.random().toString(36).slice(2,6)};try{return await fn()}finally{grupNo=null}},
@@ -63,14 +55,16 @@ const solo=window.solo={
   async blobYaz(L){if(ornek){L.forEach(b=>yerel.set(b.id,b));return}for(const b of L)blobURL.delete(b.id);const{error}=await sb.from("blobs").upsert(L);if(error)throw error},
   async eposta(){if(ornek)return"Örnek veri";const{data}=await sb.auth.getUser();return data?.user?.email||""},
   async sifre(yeni){const{error}=await sb.auth.updateUser({password:yeni});if(error)throw error},
-  async cikis(){if(!ornek)await sb.auth.signOut({scope:"local"});ornekBit();location.reload()},
-  bagSil(){yazL("solo-bag",null);ornekBit();location.href=location.pathname}
+  async cikis(){if(!ornek){yazL(GK+":"+uid,null);await solo.yerel?.bildirimSil?.().catch(()=>{});await sb.auth.signOut({scope:"local"})}ornekBit();location.hash="";location.reload()},
+  get profil(){return profil},surum:AYAR.surum||"1",metin:ad=>metinAc(ad),
+  async veriIzni(v){const{error}=await sb.rpc("veri_izni_ver",{p_izin:v,p_surum:solo.surum});if(error)throw new Error(ceviri(error.message));profil={...profil,veri_izni:v}},
+  async hesapSil(){const{error}=await sb.rpc("hesabimi_sil");if(error)throw new Error(ceviri(error.message));yazL(GK+":"+uid,null);await solo.yerel?.bildirimSil?.().catch(()=>{});await sb.auth.signOut({scope:"local"}).catch(()=>{});location.hash="";location.reload()}
 };
 const ornekBit=()=>{try{sessionStorage.removeItem("solo-ornek")}catch(e){}};
 // Görseller: blobs tablosu, sıkıştırılmış JPEG
 const blobURL=new Map(),yerel=new Map();
 async function toJpeg(f){const img=await createImageBitmap(f);const s=Math.min(1,1600/Math.max(img.width,img.height));const cv=document.createElement("canvas");cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);return cv.toDataURL("image/jpeg",.82)}
-const assets={async upload(f){const u=await toJpeg(f);const id="b"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);if(ornek)yerel.set(id,{id,mime:"image/jpeg",b64:u.split(",")[1]});else{const{error}=await sb.from("blobs").insert({id,mime:"image/jpeg",b64:u.split(",")[1]});if(error)throw error}blobURL.set(id,u);return{id}},
+const assets={async upload(f){const u=await toJpeg(f);const id="b"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);if(ornek)yerel.set(id,{id,mime:"image/jpeg",b64:u.split(",")[1]});else{const{error}=await sb.from("blobs").insert({id,mime:"image/jpeg",b64:u.split(",")[1]});if(error)throw new Error(ceviri(error.message))}blobURL.set(id,u);return{id}},
  async put(id,mime,b64){if(ornek){yerel.set(id,{id,mime,b64});blobURL.set(id,`data:${mime};base64,${b64}`);return{id}}const{error}=await sb.from("blobs").upsert({id,mime,b64});if(error)throw error;blobURL.set(id,`data:${mime};base64,${b64}`);return{id}},
  async many(ids){if(ornek)return ids.map(i=>yerel.get(i)).filter(Boolean);const{data,error}=await sb.from("blobs").select("id,mime,b64").in("id",ids);if(error)throw error;return data||[]},
  async get(id){if(ornek)return yerel.get(id)||null;const{data}=await sb.from("blobs").select("mime,b64").eq("id",id).maybeSingle();return data||null}};
@@ -79,49 +73,61 @@ new MutationObserver(()=>{document.querySelectorAll('img[src^="/_blob/"]').forEa
 // Ekranlar: bağlantı kurma ve giriş
 const logo='<div class="agLogo"><img src="icon-192.png" alt=""><b>CORPUS Solo</b></div>';
 const kapi=ic=>{document.getElementById("authGate")?.remove();const box=document.createElement("div");box.id="authGate";box.innerHTML=ic;document.body.appendChild(box);return box};
-function adresTemiz(u){u=u.trim().replace(/\/+$/,"").replace(/\/rest\/v1$/,"");if(/^[a-z0-9]{20}$/.test(u))u=`https://${u}.supabase.co`;return u}
-function anahtarHata(k){if(/^sb_secret_/.test(k))return"Bu gizli anahtar. Onu hiçbir uygulamaya yazma. Publishable anahtarı kopyala.";
-  if(/^eyJ/.test(k)){try{if(JSON.parse(atob(k.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).role==="service_role")return"Bu gizli (service_role) anahtar. Publishable anahtarı kopyala."}catch(e){return"Anahtar eksik kopyalanmış"}return""}
-  return /^sb_publishable_/.test(k)?"":"Anahtar sb_publishable_ ile başlamalı"}
-async function dene(url,key){let r;try{r=await fetch(url+"/rest/v1/rpc/widget_today",{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:'{"d":"2000-01-01"}'})}catch(e){return"Adrese ulaşılamadı. Adresi ve interneti kontrol et."}
-  if(r.ok)return"";if(r.status===401||r.status===403)return"Anahtar bu projeye ait değil";if(r.status===404)return"Tablolar kurulmamış. Önce kurulum SQL'ini çalıştır.";return"Bağlanamadı (hata "+r.status+")"}
-function baglan(){return new Promise(res=>{
-  const M=AYAR.mevcut;const box=kapi(`<form id="bgF">${logo}<p id="bgM">Verin nerede dursun?</p>
-${M?`<button type="button" id="bgV" class="ana">CORPUS'taki verimi kullan</button>`:""}<button type="button" id="bgY" class="${M?"":"ana"}">Yeni veritabanı bağla</button><button type="button" id="bgO">Örnek veriyle dene</button>
-<div id="bgD" hidden><input id="bgU" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Proje adresi" placeholder="https://….supabase.co"><input id="bgK" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Publishable anahtar" placeholder="sb_publishable_…"><button type="submit" class="ana">Bağlan</button><button type="button" id="bgS">Kurulum SQL'ini kopyala</button><a href="https://github.com/osmanucar038-dot/CORPUS-/blob/solo/docs/KURULUM.md" target="_blank" rel="noopener">Kurulum adımları</a></div></form>`);
-  const q=i=>box.querySelector(i),m=q("#bgM");const tamam=b=>{bag=b;yazL("solo-bag",b);kur();box.remove();res()};
-  if(M)q("#bgV").onclick=()=>tamam({url:M.url,key:M.key});
-  q("#bgY").onclick=()=>{q("#bgD").hidden=false;q("#bgY").hidden=true;if(M)q("#bgV").classList.remove("ana");m.textContent="Supabase'deki adresi ve anahtarı yapıştır";q("#bgU").focus()};
-  q("#bgO").onclick=()=>{try{sessionStorage.setItem("solo-ornek","1")}catch(e){}ornek=true;box.remove();res()};
-  q("#bgS").onclick=async()=>{const t=await fetch("kurulum.sql").then(r=>r.text()).catch(()=>"");try{await navigator.clipboard.writeText(t);m.textContent="Kopyalandı. Supabase'de SQL Editor'a yapıştırıp çalıştır."}catch(e){window.open("kurulum.sql")}};
-  q("#bgF").onsubmit=async e=>{e.preventDefault();const url=adresTemiz(q("#bgU").value),key=q("#bgK").value.trim();if(!/^https:\/\/[\w.-]+$/.test(url)){m.textContent="Adres https:// ile başlamalı";return}const h=anahtarHata(key);if(h){m.textContent=h;return}
-    m.textContent="Deneniyor…";const s=await dene(url,key);if(s){m.textContent=s;return}tamam({url,key})}})}
-const ceviri=t=>/invalid login/i.test(t)?"E-posta ya da şifre yanlış":/confirm/i.test(t)?"E-postana gelen onay bağlantısına dokun, sonra giriş yap":/signups? not allowed/i.test(t)?"Yeni hesap kapalı. Var olan hesabınla gir.":/already registered/i.test(t)?"Bu e-posta kayıtlı. Giriş yap.":/rate limit|too many|security purposes/i.test(t)?"Çok sık denendi. Biraz bekle.":"Olmadı: "+t;
-function gate(){return new Promise(res=>{
-  const box=kapi(`<form id="agF">${logo}<p id="agMsg">Giriş yap</p>
-  <input id="agE" type="email" autocomplete="username" placeholder="E-posta" required><input id="agP" type="password" autocomplete="current-password" placeholder="Şifre" minlength="6" required>
-  <button type="submit" id="agIn">Giriş yap</button><button type="button" id="agUp">İlk kez: hesap aç</button><button type="button" id="agUn">Şifremi unuttum</button>${bag.sabit?"":`<button type="button" id="agBg">Bağlantıyı değiştir</button>`}</form>`);
-  const q=i=>box.querySelector(i),m=q("#agMsg"),don=location.origin+location.pathname;
-  const go=async up=>{const email=q("#agE").value.trim(),password=q("#agP").value;if(!email||password.length<6){m.textContent="E-posta ve en az 6 karakter şifre gir";return}
-    m.textContent="Bekle…";const r=up?await sb.auth.signUp({email,password,options:{emailRedirectTo:don}}):await sb.auth.signInWithPassword({email,password});
+const ceviri=t=>/FOTO_SINIRI/.test(t)?"Fotoğraf alanın doldu. Eski soruları silip yeniden dene.":/KAYIT_SINIRI/.test(t)?"Kayıt sınırına ulaştın.":/failed to fetch|network|load failed/i.test(t)?"İnternet yok gibi. Bağlantını kontrol et.":/invalid login/i.test(t)?"E-posta ya da şifre yanlış":/confirm/i.test(t)?"E-postana gelen onay bağlantısına dokun, sonra giriş yap":/signups? not allowed/i.test(t)?"Yeni hesap kapalı. Var olan hesabınla gir.":/already registered/i.test(t)?"Bu e-posta kayıtlı. Giriş yap.":/rate limit|too many|security purposes/i.test(t)?"Çok sık denendi. Biraz bekle.":"Olmadı: "+t;
+const donus=()=>AYAR.web?AYAR.web.replace(/\/?$/,"/")+"app.html":location.origin+location.pathname;
+// Yasal metinler uygulamanın içinde açılır
+async function metinAc(ad){const k=document.createElement("div");k.id="metin";k.innerHTML='<div class="mt"><button type="button" class="btn">Kapat</button><article>Yükleniyor…</article></div>';document.body.appendChild(k);const kp=()=>k.remove();k.querySelector("button").onclick=kp;k.querySelector("button").focus();
+  try{const t=await fetch("yasal/"+ad+".html").then(r=>{if(!r.ok)throw 0;return r.text()});const m=new DOMParser().parseFromString(t,"text/html").querySelector("main");k.querySelector("article").replaceChildren(...m.childNodes)}catch(e){k.querySelector("article").textContent="Metin açılamadı. İnternetini kontrol et."}}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-metin]");if(a){e.preventDefault();metinAc(a.dataset.metin)}});
+const bagla='<p class="agK"><button type="button" class="agL" data-metin="kosullar">Kullanım koşulları</button> · <button type="button" class="agL" data-metin="gizlilik">Gizlilik ve aydınlatma</button></p>';
+function gate(){return new Promise(res=>{let yeni=false;
+  const box=kapi(`<form id="agF">${logo}<p id="agMsg" aria-live="polite">Giriş yap</p>
+  <input id="agE" type="email" autocomplete="username" placeholder="E-posta" aria-label="E-posta" required><input id="agP" type="password" autocomplete="current-password" placeholder="Şifre" aria-label="Şifre" minlength="8" required>
+  <button type="submit" id="agIn">Giriş yap</button><button type="button" id="agUp">Yeni hesap aç</button><button type="button" id="agUn">Şifremi unuttum</button><button type="button" id="agO">Hesapsız dene</button>${bagla}</form>`);
+  const q=i=>box.querySelector(i),m=q("#agMsg"),bitir=s=>{box.remove();res(s)};
+  const mod=y=>{yeni=y;m.textContent=y?"Yeni hesap: e-posta ve en az 8 karakter şifre":"Giriş yap";q("#agIn").textContent=y?"Hesap aç":"Giriş yap";q("#agUp").textContent=y?"Hesabım var":"Yeni hesap aç";q("#agUn").hidden=y;q("#agP").autocomplete=y?"new-password":"current-password"};
+  q("#agO").onclick=()=>{try{sessionStorage.setItem("solo-ornek","1")}catch(e){}ornek=true;bitir(null)};
+  q("#agUp").onclick=()=>mod(!yeni);
+  const hazir=()=>{if(sb)return true;m.textContent="Sunucu henüz bağlı değil. Hesapsız deneyebilirsin.";return false};
+  q("#agF").onsubmit=async e=>{e.preventDefault();if(!hazir())return;const email=q("#agE").value.trim(),password=q("#agP").value;if(!email||password.length<8){m.textContent="E-posta ve en az 8 karakter şifre gir";return}
+    m.textContent="Bekle…";q("#agIn").disabled=true;let r;try{r=yeni?await sb.auth.signUp({email,password,options:{emailRedirectTo:donus()}}):await sb.auth.signInWithPassword({email,password})}catch(x){r={error:x}}q("#agIn").disabled=false;
     if(r.error){m.textContent=ceviri(r.error.message);return}
-    if(!r.data.session){m.textContent="E-postana gelen onay bağlantısına dokun, sonra buradan giriş yap";return}
-    box.remove();res(r.data.session)};
-  q("#agF").onsubmit=e=>{e.preventDefault();go(false)};q("#agUp").onclick=()=>go(true);
-  q("#agUn").onclick=async()=>{const email=q("#agE").value.trim();if(!email){m.textContent="Önce e-postanı yaz";return}const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:don});m.textContent=error?ceviri(error.message):"Sıfırlama bağlantısı e-postana gitti"};
-  if(q("#agBg"))q("#agBg").onclick=()=>solo.bagSil();
+    if(!r.data.session){mod(false);m.textContent="E-postana gelen bağlantıya dokun, sonra buradan giriş yap";return}bitir(r.data.session)};
+  q("#agUn").onclick=async()=>{if(!hazir())return;const email=q("#agE").value.trim();if(!email){m.textContent="Önce e-postanı yaz";return}const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:donus()});m.textContent=error?ceviri(error.message):"Sıfırlama bağlantısı e-postana gitti"};
 })}
-function yeniSifre(){return new Promise(res=>{const box=kapi(`<form id="ysF">${logo}<p id="ysM">Yeni şifreni yaz</p><input id="ysP" type="password" autocomplete="new-password" placeholder="Yeni şifre" minlength="6" required><button type="submit" class="ana">Kaydet</button></form>`);
+// Koşullar zorunlu, veri izni isteğe bağlı ve ayrı. Biri diğerine bağlanmaz.
+function kosullar(){return new Promise(res=>{
+  const box=kapi(`<form id="ksF">${logo}<p id="ksM" aria-live="polite">Başlamadan önce</p>
+  <fieldset><legend>Yaşın</legend><label><input type="radio" name="ksY" value="1"> 18 yaşında ya da daha büyüğüm</label><label><input type="radio" name="ksY" value="0"> 18 yaşından küçüğüm</label></fieldset>
+  <label id="ksV" hidden><input type="checkbox" id="ksVk"><span>Velim ya da vasim koşulları okudu, hesap açmama izin verdi</span></label>
+  <label><input type="checkbox" id="ksK"><span>Kullanım koşullarını kabul ediyorum</span></label>
+  <div id="ksI" hidden><label><input type="checkbox" id="ksIk"><span><b>İsteğe bağlı:</b> Ders verilerim yapay zekâ eğitiminde kullanılsın</span></label><p class="agK">Ders bazında doğru, yanlış ve hata türlerin. Adın, e-postan, notların ve fotoğrafların girmez. İşaretlemesen de her şey çalışır, istediğin an kapatırsın. <button type="button" class="agL" data-metin="veri-izni">Ayrıntı</button></p></div>
+  <button type="submit" class="ana">Başla</button><button type="button" id="ksH">Kabul etmiyorum, hesabımı sil</button>${bagla}</form>`);
+  const q=i=>box.querySelector(i),m=q("#ksM"),yas=()=>box.querySelector("[name=ksY]:checked")?.value;
+  if(profil){m.textContent="Koşullar güncellendi"}
+  box.querySelectorAll("[name=ksY]").forEach(x=>x.onchange=()=>{const y=yas()==="1";q("#ksV").hidden=y;q("#ksI").hidden=!y;if(!y)q("#ksIk").checked=false});
+  q("#ksH").onclick=async e=>{const t=e.target;if(!t.dataset.sure){t.dataset.sure=1;t.textContent="Emin misin? Hesap ve veriler silinir";return}try{await solo.hesapSil()}catch(x){m.textContent=x.message}};
+  q("#ksF").onsubmit=async e=>{e.preventDefault();const y=yas();if(!y){m.textContent="Yaşını seç";return}if(y==="0"&&!q("#ksVk").checked){m.textContent="Velinin ya da vasinin izni gerekli";return}if(!q("#ksK").checked){m.textContent="Devam etmek için koşulları kabul etmelisin";return}
+    m.textContent="Bekle…";const{error}=await sb.rpc("kosul_kabul",{p_yetiskin:y==="1",p_surum:solo.surum});if(error){m.textContent=ceviri(error.message);return}
+    profil={...(profil||{}),yetiskin:y==="1",kosul_surum:solo.surum,veri_izni:y==="1"&&!!profil?.veri_izni};const iz=q("#ksIk").checked;
+    if(iz!==profil.veri_izni){try{await solo.veriIzni(iz)}catch(x){}}box.remove();res()};
+  if(profil?.veri_izni)q("#ksIk").checked=true;
+})}
+function yeniSifre(){return new Promise(res=>{const box=kapi(`<form id="ysF">${logo}<p id="ysM">Yeni şifreni yaz</p><input id="ysP" type="password" autocomplete="new-password" placeholder="Yeni şifre" minlength="8" required><button type="submit" class="ana">Kaydet</button></form>`);
   box.querySelector("#ysF").onsubmit=async e=>{e.preventDefault();try{await solo.sifre(box.querySelector("#ysP").value);solo.kurtarma=false;box.remove();res()}catch(x){box.querySelector("#ysM").textContent=ceviri(x.message)}}})}
 async function ready(){
-  if(!ornek){if(bag)kur();else await baglan()}
-  if(ornek){const o=window.soloOrnek();o.docs.forEach(d=>C(d.coll).set(d.id,d.data));o.blobs.forEach(b=>yerel.set(b.id,b));loaded=true;fireAll();return db}
-  let{data:{session}}=await sb.auth.getSession();
+  const basla=()=>{const o=window.soloOrnek();o.docs.forEach(d=>C(d.coll).set(d.id,d.data));o.blobs.forEach(b=>yerel.set(b.id,b));loaded=true;fireAll();return db};
+  if(ornek)return basla();
+  if(bag)kur();
+  let session=sb?(await sb.auth.getSession()).data.session:null;
   if(!session)session=await gate();
+  if(ornek)return basla();
   await new Promise(r=>setTimeout(r));if(solo.kurtarma)await yeniSifre();
-  const{data:ok,error}=await sb.rpc("claim_owner");
-  if(error||!ok){const box=kapi(`<form>${logo}<p>${error?"Veritabanına ulaşılamadı. İnterneti kontrol et ya da projenin duraklatılıp duraklatılmadığına bak.":"Bu hesabın bu veriye erişimi yok."}</p><button type="button" class="ana" id="gyT">Yeniden dene</button><button type="button" id="gyC">Başka hesapla gir</button></form>`);box.querySelector("#gyT").onclick=()=>location.reload();box.querySelector("#gyC").onclick=()=>solo.cikis();throw new Error("no access")}
-  gecmisOku();await loadAll();live();return db;
+  uid=session.user.id;
+  const{data,error}=await sb.from("profil").select("yetiskin,kosul_surum,veri_izni").eq("uid",uid).maybeSingle();
+  if(error){const box=kapi(`<form>${logo}<p>Sunucuya ulaşılamadı. İnternetini kontrol et.</p><button type="button" class="ana" id="gyT">Yeniden dene</button><button type="button" id="gyC">Çıkış yap</button></form>`);box.querySelector("#gyT").onclick=()=>location.reload();box.querySelector("#gyC").onclick=()=>solo.cikis();throw new Error("no access")}
+  profil=data;if(!profil||profil.kosul_surum!==solo.surum)await kosullar();
+  gecmisOku();sonOku=Date.now();await loadAll();return db;
 }
 window.claude={use:async n=>{if(n==="db"){readyP=readyP||ready();return readyP}if(n==="assets"){await(readyP||(readyP=ready()));return assets}return null}};
 })();

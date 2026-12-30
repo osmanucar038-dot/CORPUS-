@@ -1,0 +1,44 @@
+# Android paketini GitHub'da derler. Mağazaya yüklemez.
+#   deneme-* etiketi: telefona kurulan deneme paketi (.apk)
+#   magaza-* etiketi: Play Console'a elle yüklenecek imzalı paket (.aab)
+name: Android paketi
+on:
+  push:
+    tags: ['deneme-*', 'magaza-*']
+permissions:
+  contents: read
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+        working-directory: mobil
+      - name: Deneme paketi
+        if: startsWith(github.ref_name, 'deneme-')
+        run: bash mobil/hazirla.sh && cd mobil/android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Mağaza paketi
+        if: startsWith(github.ref_name, 'magaza-')
+        env:
+          ANAHTAR: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SIFRE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TAKMA: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          test -n "$ANAHTAR" || { echo "İmza anahtarı eklenmemiş, docs/MAGAZA.md"; exit 1; }
+          bash mobil/hazirla.sh magaza
+          cd mobil/android
+          echo "$ANAHTAR" | base64 -d > yayin.jks
+          printf 'storeFile=yayin.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$SIFRE" "$TAKMA" "$SIFRE" > keystore.properties
+          chmod +x gradlew && ./gradlew bundleRelease -PsurumNo=${{ github.run_number }}
+          rm -f yayin.jks keystore.properties
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.ref_name }}
+          path: |
+            mobil/android/app/build/outputs/**/*.apk
+            mobil/android/app/build/outputs/**/*.aab
+          if-no-files-found: error

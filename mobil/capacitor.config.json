@@ -1,0 +1,7 @@
+{
+  "appId": "com.corpussolo.app",
+  "appName": "CORPUS Solo",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "plugins": { "SystemBars": { "style": "DARK", "initialViewportFitValueHint": "cover" } }
+}

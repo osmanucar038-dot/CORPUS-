@@ -1,11 +1,11 @@
 # CORPUS Solo
 
-YKS (TYT/AYT Sayısal) takip uygulaması. CORPUS'un elle yönetilen sürümü: her kayıt uygulamanın içinden eklenir, değiştirilir, silinir ve geri alınır. Yapay zekâ gerekmez.
+YKS (TYT/AYT Sayısal) takip uygulaması. CORPUS'un elle yönetilen sürümü: her kayıt uygulamanın içinden eklenir, değiştirilir, silinir ve geri alınır. Yapay zekâ gerekmez. Bu dal mağaza sürümüdür: kullanıcı yalnız hesap açar, veritabanı kurmaz.
 
-iPad ve iPhone için tasarlandı. Düz HTML/CSS/JS, derleyici yok. Veri senin Supabase projende durur.
+iPad ve iPhone için tasarlandı. Düz HTML/CSS/JS, derleyici yok. Veri ortak bir Supabase projesinde, her kullanıcıya ayrı durur.
 
 ## Belgeler
-- [Kurulum](docs/KURULUM.md): Supabase, yayın, ana ekrana ekleme, sorun çözme
+- [Mağazaya çıkarma](docs/MAGAZA.md): sunucu, veri izni, Android, iPhone
 - [Kullanım](docs/KULLANIM.md): hangi işlem nerede yapılır
 - [Veri yapısı](docs/VERI.md): kayıtlar ve alanlar
 - [Geliştirme](CLAUDE.md): dosyalar ve kurallar

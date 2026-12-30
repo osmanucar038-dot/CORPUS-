@@ -52,7 +52,7 @@ Fotoğrafta işaretin ve cevabın görünüyorsa soruyu yazılı hale getir: sor
 **Çöz** ekranında kalemle karalar, şıkka kısa dokunup seçer, **Kontrol et**'e basarsın. Karalama saklanmaz. **Asıl fotoğraf** fotoğrafı açar.
 
 ## Hatırlatmalar
-Bugün ekranında görünür. Uygulama bildirim göndermez. Bildirim için hatırlatmada **Takvime ekle**'ye dokun.
+Bugün ekranında görünür. Telefon uygulamasında zamanı gelince bildirim gelir. Tarayıcıda gelmez, orada **Takvime ekle**'ye dokun.
 
 ## Son işlemler
 Son 60 işlem yalnız işlemi yaptığın cihazda tutulur, çok yer kaplayanlar önce silinir. Kayıt sonradan yine değiştiyse geri almadan önce sorar. Geri alma işleminin kendisi geri alınamaz.

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CORPUS Solo</string>
+    <string name="title_activity_main">CORPUS Solo</string>
+    <string name="package_name">com.corpussolo.app</string>
+    <string name="custom_url_scheme">com.corpussolo.app</string>
+</resources>
