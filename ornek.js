@@ -20,3 +20,19 @@ window.soloOrnek=()=>{
   D("meta","config",{skin:"apple",temaV:1,series:[{id:"biyo",label:"Biyoloji",publisher:"Örnek Yayın",soru:13,parts:[{ders:"Biyoloji",soru:13}],fillGaps:false}],topics:{"TYT|Matematik|Olasılık":{s:"Bilmiyorum",u:g(-3)},"TYT|Geometri|Üçgende Benzerlik":{s:"Çalışıyorum",n:"Kelebeğe geldim",u:g(-3)},"TYT|Biyoloji|Kalıtım":{s:"Biliyorum",u:g(-3)}},reminders:[{id:"h1",at:g(1)+"T18:00:00+03:00",text:"Deneme analizini bitir",done:false}],pending:[],fetihStart:g(-30)});
   return{docs};
 };
+/* Koçluk ekranının sahte sunucusu: kişiler uydurma, yalnız bellekte durur */
+{const g=n=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const S=(L)=>L.map(([ders,soru,d,y])=>({ders,soru,d,y,b:soru-d-y}));
+const D={koc:null,koclarim:[],gelen:[{no:1,koc:"Örnek Koç",tarih:g(1),veri:{blocks:[{ders:"Geometri",is:"Benzerlik, 30 soru (60 dk)"},{ders:"AYT Matematik",is:"Trigonometri, 25 soru (50 dk)"},{ders:"Türkçe / Paragraf",is:"25 soru (20 dk)"}],not:"Geometriyi ilk sıraya koydum."}}],
+ ogrenciler:[{id:"o1",ad:"Örnek Öğrenci 1",at:g(-9),son:new Date(Date.now()-54e5).toISOString(),dk:1830,plan:{top:6,bitti:4},yollanan:[{tarih:g(0),durum:"kabul"},{tarih:g(1),durum:"bekliyor"}],denemeler:[{kind:"TYT",name:"Örnek 2",date:g(-6),scores:S([["Türkçe",40,34,4],["Matematik",30,24,3],["Fizik",7,6,1]])},{kind:"TYT",name:"Örnek 1",date:g(-20),scores:S([["Türkçe",40,31,5],["Matematik",30,22,4],["Fizik",7,5,1]])},{kind:"AYT",name:"Örnek 1",date:g(-10),scores:S([["Matematik",30,21,4],["Fizik",14,9,2]])}]},
+ {id:"o2",ad:"Örnek Öğrenci 2",at:g(-3),son:new Date(Date.now()-2.2e8).toISOString(),dk:340,plan:null,yollanan:[],denemeler:[{kind:"TYT",name:"Örnek 1",date:g(-4),scores:S([["Türkçe",40,28,8],["Matematik",30,12,6]])}]}]};
+let O=[...D.ogrenciler];D.ogrenciler=[];
+window.soloOrnekKoc=async(ne,a)=>{const h=t=>{throw new Error(t)};
+ if(ne==="durum")return JSON.parse(JSON.stringify(D));if(ne==="ol"){D.koc={ad:a.p_ad,kod:D.koc?.kod||"KRPS2345"};if(!D.ogrenciler.length)D.ogrenciler=[...O]}
+ else if(ne==="kod_yenile")D.koc.kod="YENY6789";else if(ne==="birak"){D.koc=null;D.ogrenciler=[]}
+ else if(ne==="bul"){if(a.p_kod!=="ABCD2345")h("Bu kodla koç bulunamadı. Denemek için ABCD 2345 yaz.");return"Örnek Koç"}
+ else if(ne==="katil")D.koclarim=[{id:"k1",ad:"Örnek Koç",at:new Date().toISOString()}];else if(ne==="ayril"){D.koclarim=[];D.gelen=[]}
+ else if(ne==="cikar")D.ogrenciler=D.ogrenciler.filter(o=>o.id!==a.p_ogrenci);else if(ne==="yanit")D.gelen=D.gelen.filter(p=>p.no!==a.p_no);
+ else if(ne==="veri")return window.soloOrnek().docs.filter(d=>a.p_ogrenci==="o1"||d.id==="tyt-ornek-1"||d.coll==="log");
+ else if(ne==="yolla"){const o=D.ogrenciler.find(x=>x.id===a.p_ogrenci);o.yollanan=[...o.yollanan.filter(y=>!(y.tarih===a.p_tarih&&y.durum==="bekliyor")),{tarih:a.p_tarih,durum:"bekliyor"}].sort((x,y)=>x.tarih<y.tarih?-1:1)}
+ return null}}

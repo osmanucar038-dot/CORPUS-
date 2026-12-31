@@ -35,7 +35,7 @@ function ibYan(){const L=[...S.ibS].sort(byDate).at(-1);return ibOzet()+(L?`<a c
 function ibPanel(m){const T=ibTes().filter(t=>!t.bitti).slice(0,3);
   m.innerHTML=`<h1>Bugün</h1><p class="sub">${esc(new Date().toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"}))}${sayac()?" · "+sayac():""}</p>${planCard()}${k2On()?"":`<div class="card">${ibYan()}</div>`}
 ${ibC().dersler.length?"":`<section class="card"><h3>IB derslerini seç</h3><p class="note">Altı dersini, seviyesini ve hedef notunu yaz.</p><button class="btn pri" data-ib="kur">Derslerimi seç</button></section>`}
-${T.length?`<section class="card"><div class="hdb"><h3>Yaklaşan teslimler</h3><a href="#ayt">Hepsi</a></div>${T.map(ibTesSat).join("")}</section>`:""}${yedekKart()}${remCard()}`}
+${T.length?`<section class="card"><div class="hdb"><h3>Yaklaşan teslimler</h3><a href="#ayt">Hepsi</a></div>${T.map(ibTesSat).join("")}</section>`:""}${kocPanel()}${yedekKart()}${remCard()}`}
 
 /* --- Dersler --- */
 function ibDersler(m){const r=ibDurum(),c=r.c;

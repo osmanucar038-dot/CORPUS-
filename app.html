@@ -26,12 +26,12 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate .agK{font-size:14px;line-height:1.5}#authGate button.agL{background:none;border:0;padding:12px 4px;margin:-12px 0;font-size:14px;font-weight:600;color:#4da3ff}
 #metin{position:fixed;inset:0;z-index:10000;background:#000;color:#f5f5f7;overflow:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#metin .mt{max-width:680px;margin:0 auto;padding:16px 20px 64px;font:17px/1.6 -apple-system,system-ui,sans-serif}#metin button{position:sticky;top:12px;float:right;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:#0a84ff;color:#fff;font:600 16px system-ui}#metin h1{line-height:1.2;clear:none}#metin h2{margin-top:2em;font-size:20px}#metin a{color:#4da3ff}
 </style>
-<script src="supabase.js?v=1798708050"></script>
-<script src="ayar.js?v=1798708050"></script>
-<script src="ornek.js?v=1798708050"></script>
-<script src="yerel.js?v=1798708050"></script>
-<script src="karne.js?v=1798708050"></script>
-<script src="shim.js?v=1798708050"></script>
+<script src="supabase.js?v=1798715795"></script>
+<script src="ayar.js?v=1798715795"></script>
+<script src="ornek.js?v=1798715795"></script>
+<script src="yerel.js?v=1798715795"></script>
+<script src="karne.js?v=1798715795"></script>
+<script src="shim.js?v=1798715795"></script>
 <title>CORPUS Solo</title>
 
 <style>
@@ -440,6 +440,13 @@ details.analiz>summary::-webkit-details-marker{display:none}
 .ibr{display:grid;grid-template-columns:minmax(0,1fr) 76px 92px;gap:8px;margin-bottom:8px}.ibr>*,.ibp>input,.ibm>input{min-width:0;width:100%;box-sizing:border-box;min-height:44px}
 .ibp{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr)) 44px;gap:6px;align-items:center;margin-bottom:6px}.ibh{font-size:12px;color:var(--mut);margin-bottom:2px}.ibm{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:6px;margin-bottom:6px;align-items:center}
 @media(max-width:760px){.ibr{grid-template-columns:minmax(0,1fr) 68px 82px}}
+/* Koçluk */
+#bakS{position:sticky;top:0;z-index:39;display:flex;align-items:center;gap:10px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));background:#7a3d00;color:#fff}#bakS[hidden]{display:none}#bakS>div{flex:1;min-width:0;line-height:1.25}#bakS b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bakS span{font-size:13px;opacity:.85}#bakS .btn{min-height:44px;white-space:nowrap;background:#fff!important;color:#5a2d00!important}#bakS .btn:last-child{background:transparent!important;color:#fff!important;border:1px solid #ffffff88}
+:root[data-salt] #addBtn,:root[data-salt] .ylb.kcp{display:none!important}
+:root[data-salt] .enb,:root[data-salt] .k2act,:root[data-salt] #planTm,:root[data-salt] #planTd{display:none!important}
+.kck{margin-bottom:12px}.kcl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}.kcl .card{margin:0}.kcs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:12px 0}.kcs span{display:block;font-size:13px;color:var(--mut)}.kcs b{font-size:24px;line-height:1.2}.kcs em{font-style:normal;white-space:nowrap;display:inline-block;font-size:13px;color:var(--mut);margin-left:4px}.kcs em.y{color:var(--good)}.kcs em.k{color:var(--bad)}
+.kck b{display:block;font:700 34px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em}.kcm{display:flex;align-items:center;gap:12px;margin-bottom:10px}.kcm>div{flex:1}.kcm b,.kcm .note{display:block}.kcm .btn{min-height:44px}
+.kcg ul,.kcu,.kcy{margin:10px 0;padding-left:20px;line-height:1.55}.kcg{margin-bottom:12px}.kcp{margin-bottom:12px;border-radius:16px;background:var(--bg2)}#kcK{text-transform:uppercase;letter-spacing:.08em}#main h2+.kck{margin-top:0}
 
 </style>
 <style id="tema">
@@ -751,6 +758,7 @@ main.full~#dip{display:none!important}
 <span class="sync" id="sync">Bağlanıyor…</span>
 <button class="btn pri" id="addBtn">+ Ekle</button>
 </div></header>
+<div id="bakS" role="status" hidden></div>
 <main id="main"><p class="empty">Veriler yükleniyor…</p></main>
 
 <dialog id="dlg"><form method="dialog" id="dform" novalidate>
@@ -852,17 +860,17 @@ function lineChart(svg,series,max){
 }
 
 /* ---------- views ---------- */
-function kodAuto(){try{if(ib()||!S.ready||S.view!=="panel"||$("dlg").open)return;const L=kodList();if(!L.length)return;const seen=JSON.parse(localStorage.getItem("solo-kodseen")||"[]");const ex=[...new Set(L.map(x=>x.e.id))].filter(id=>!seen.includes(id));if(!ex.length)return;localStorage.setItem("solo-kodseen",JSON.stringify([...seen,...ex]));location.hash="kodla"}catch(e){}}
+function kodAuto(){try{if(solo.salt||ib()||!S.ready||S.view!=="panel"||$("dlg").open)return;const L=kodList();if(!L.length)return;const seen=JSON.parse(localStorage.getItem("solo-kodseen")||"[]");const ex=[...new Set(L.map(x=>x.e.id))].filter(id=>!seen.includes(id));if(!ex.length)return;localStorage.setItem("solo-kodseen",JSON.stringify([...seen,...ex]));location.hash="kodla"}catch(e){}}
 function render(){setTimeout(kodAuto,0);
   charts.splice(0).forEach(r=>r.disconnect());
-  const GRP={tyt:"tyt",brans:"tyt",ayt:"tyt",konular:"konular",harita:"konular",tipler:"konular",defter:"more",yonet:"more",notlar:"more"};const g=GRP[S.view]||S.view;
+  const GRP={tyt:"tyt",brans:"tyt",ayt:"tyt",konular:"konular",harita:"konular",tipler:"konular",defter:"more",yonet:"more",notlar:"more",koc:"more"};const g=GRP[S.view]||S.view;
   document.querySelectorAll("#nav a").forEach(a=>{if(a.dataset.g===g)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(!S.ready)return;
   if(ib()&&["fetih","kodla"].includes(S.view))S.view="panel";
   const m=$("main");m.classList.toggle("full",S.view==="fetih"||(S.view==="tipler"&&S.pn.mode==="pano"));m.classList.toggle("fmfull",S.view==="fetih"&&S.fm.mode==="map");
   const IBV=ib()&&{tyt:ibSinavlar,brans:ibDersler,ayt:ibTeslimler,konular:ibKonular,harita:ibKonular,tipler:ibKonular}[S.view];
-  {const k=$("skin");if(k&&k.closest("main")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}(IBV||{kodla:vKodla,panel:vPanel,tyt:vTYT,brans:vBrans,ayt:vAYT,konular:vKonu,harita:vMap,tipler:vTipler,yonet:vYonet,notlar:vNotlar,ajanda:vAjanda,defter:vDefter,fetih:vFetih}[S.view]||vPanel)(m);if(S.view==="panel"&&k2On())k2Panel(m);
-  const SUB={tyt:ib()?[["tyt","Sınavlar"],["brans","Dersler"],["ayt","Teslimler"]]:[["tyt","TYT Genel"],["brans","TYT Branş"],["ayt","AYT"]],konular:!ib()&&[["konular","Kayıp özeti"],["harita","Konu durumu"],["tipler","Soru tipleri"]],more:[["defter","Yanlış defteri"],["yonet","Yönetim"],["notlar","Yama notları"],["ayar","Görünüm"]]}[g];
+  {const k=$("skin");if(k&&k.closest("main")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}(IBV||{kodla:vKodla,panel:vPanel,tyt:vTYT,brans:vBrans,ayt:vAYT,konular:vKonu,harita:vMap,tipler:vTipler,yonet:vYonet,notlar:vNotlar,koc:vKoc,ajanda:vAjanda,defter:vDefter,fetih:vFetih}[S.view]||vPanel)(m);if(S.view==="panel"&&k2On())k2Panel(m);
+  const SUB={tyt:ib()?[["tyt","Sınavlar"],["brans","Dersler"],["ayt","Teslimler"]]:[["tyt","TYT Genel"],["brans","TYT Branş"],["ayt","AYT"]],konular:!ib()&&[["konular","Kayıp özeti"],["harita","Konu durumu"],["tipler","Soru tipleri"]],more:solo.salt?[["defter","Yanlış defteri"]]:[["defter","Yanlış defteri"],["koc","Koçluk"],["yonet","Yönetim"],["notlar","Yama notları"],["ayar","Görünüm"]]}[g];
   if(SUB)m.insertAdjacentHTML("afterbegin",`<div class="subnav">${SUB.map(([h,l])=>h==="ayar"?`<label class="subsel">Görünüm <span id="skinSlot"></span></label>`:`<a href="#${h}" ${h===S.view?'aria-current="page"':""}>${l}${h==="notlar"&&yamaYeni()?'<i class="yny" role="img" aria-label="yeni"></i>':""}</a>`).join("")}</div>`);
   document.querySelector("#nav .morelink").classList.toggle("yni",yamaYeni());
   const sl=document.getElementById("skinSlot");if(sl){const k=$("skin");k.hidden=false;sl.appendChild(k)}else{const k=$("skin");if(k.parentNode!==document.querySelector("header .bar")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}
@@ -885,7 +893,7 @@ ${planCard()}
 <a class="kpi" href="#ayt"><span>Son AYT</span><b>${la?f2(exNet(la)):"—"}</b><span>${la?esc(la.name):""}</span> ${la?delta(exNet(la),pa&&exNet(pa)):""}</a>
 <a class="kpi" href="#fetih"><span>Fetih</span><b>${fs.t-fs.d}</b><span>yanlış test bekliyor</span></a>
 </div>
-${yedekKart()}${hedefKart("TYT",3)}${hedefKart("AYT",3)}
+${kocPanel()}${yedekKart()}${hedefKart("TYT",3)}${hedefKart("AYT",3)}
 ${kodBanner()}
 ${remCard()}
 ${(S.cfg.pending||[]).length?pendCard():""}
@@ -2224,6 +2232,7 @@ async function dosyaVer(f){if(solo.yerel){try{return await solo.yerel.dosya(f)}c
 /* --- yama notları --- */
 // Kullanıcının göreceği her yenilik ya da düzeltme yayınlanırken en üste yeni kayıt olarak yazılır. no bir artar, eski kayıt değişmez.
 const YAMA=[
+{no:9,t:"2026-12-31",ad:"Koçluk",yeni:["<b>Koçuna bağlan:</b> Daha > Koçluk'ta koçunun kodunu gir. Neyi paylaştığını görüp onaylarsın, istediğin an ayrılırsın.","<b>Koçlar için:</b> Tek kodla bütün öğrencilerin bağlanır. Denemelerini, planını ve çalışma saatlerini görürsün.","<b>Program gönderme:</b> Koçun program yollar, sen kabul edince planına girer."],duzelt:[]},
 {no:8,t:"2026-12-31",ad:"IB dersleri",yeni:["<b>Ders ekranı kendiliğinden açılır:</b> Yönetim > Alan'dan IB'yi seçince altı dersini hemen girersin.","<b>Yapay zekâ:</b> Yazdığın sınavın dersi listende yoksa önce dersi ekler."],duzelt:[]},
 {no:7,t:"2026-12-31",ad:"IB modu",yeni:["<b>IB Diploma:</b> Yönetim > Alan'dan seç. Altı dersini HL ya da SL olarak yaz, hedef notunu gir.","<b>Sınavlar:</b> Paper ve IA puanlarını gir, yüzdeni ve notunu izle. 45 üzerinden toplamını, TOK ve EE puanını ve diploma koşullarını gösterir.","<b>Teslimler:</b> IA, EE, TOK ve CAS tarihlerin. Yaklaşanlar Bugün ekranında.","<b>Geri dönüş:</b> YKS kayıtların silinmez, alanı değiştirince yine görünür."],duzelt:[]},
 {no:6,t:"2026-12-31",ad:"Eşit Ağırlık",yeni:["<b>Eşit Ağırlık alanı:</b> AYT dersleri Matematik, Geometri, Edebiyat, Tarih-1 ve Coğrafya-1 olur. Değiştirmek için: Yönetim > Alan.","<b>Her yerde geçerli:</b> Deneme girişi, hedef net, konular, plan, ajanda, Fetih ve Karneden ekle alanına uyar. Eski kayıtların değişmez."],duzelt:[]},
@@ -2254,7 +2263,7 @@ function karneAktar(t,de){let r;try{r=soloKarne.oku(t,(k,d)=>[...new Set([...gro
 
 /* --- yedek hatırlatması ve sorun bildirme --- */
 // Kaydı olan kullanıcıya son yedekten 7 gün sonra çıkar. "Sonra" 7 gün erteler.
-function yedekKart(){if(solo.ornek)return"";const son=S.cfg.sonYedek,ert=S.cfg.yedekErt,n=S.exams.length+S.ibS.length+(S.log?.length||0)+(S.defter?.length||0);if(n<3||son&&gunF(son)>-7||ert&&gunF(ert)>-7)return"";
+function yedekKart(){if(solo.ornek||solo.salt)return"";const son=S.cfg.sonYedek,ert=S.cfg.yedekErt,n=S.exams.length+S.ibS.length+(S.log?.length||0)+(S.defter?.length||0);if(n<3||son&&gunF(son)>-7||ert&&gunF(ert)>-7)return"";
   return `<section class="card ydk"><div><b>Yedeğini indir</b><span class="note">${son?`Son yedeğin ${-gunF(son)} gün önce.`:"Henüz hiç yedek almadın."}</span></div><button class="btn sm ghost" id="ydS">Sonra</button><a class="btn sm pri" href="#yonet/yedek">Yedek al</a></section>`}
 document.addEventListener("click",ev=>{if(ev.target.closest("#ydS"))cfgYaz({yedekErt:todayS()}).then(()=>{solo.son=null;toast("Bir hafta sonra hatırlatırım")}).catch(()=>toast("Kaydedilemedi"))});
 document.addEventListener("input",ev=>{if(ev.target.id==="srM")S.srM=ev.target.value});
@@ -2314,7 +2323,7 @@ addEventListener("hashchange",()=>{if(!gz)return;const n=gzL().findIndex(x=>x[1]
 function tur3(){turBitir();pencere("Nereden başlayalım?",`<div class="yl"><button type="button" data-tur="deneme"><div><b>${ib()?"Bir sınav gir":S.exams.length?"Yeni deneme gir":"İlk denemeni gir"}</b><span>${ib()?"Puanların ve kayıp konular":"Netlerin ve yanlışların"}</span></div></button><button type="button" data-tur="konu"><div><b>${ib()?"Teslimlerini yaz":"Konularını işaretle"}</b><span>${ib()?"IA, EE ve TOK tarihleri":"Bildiğin, bilmediğin konular"}</span></div></button><button type="button" data-tur="plan"><div><b>Bugünü planla</b><span>Çalışacağın dersler</span></div></button></div><p class="note">Her şeyi değiştirdiğin yer Daha > Yönetim. Yanlış yaparsan altta çıkan Geri al'a dokun.</p>`,{vazEtiket:"Şimdilik kapat"})}
 document.addEventListener("click",ev=>{const t=ev.target.closest("[data-tur]")?.dataset.tur;if(!t)return;kapat();if(ib()&&t!=="plan"){location.hash=t==="deneme"?"tyt":"ayt";if(t==="deneme")setTimeout(()=>ibSinavAc(""),80);return}if(t==="deneme")openExam(null);else if(t==="plan")planEdit(todayS());else location.hash="harita"});
 // Turu görmemiş herkeste bir kez açılır. Ayarları daha önce yapmış olan yalnız panel gezisini görür.
-function turKontrol(){if(S.turGor||!S.ready||solo.ornek||S.view!=="panel"||S.cfg.turBitti&&S.cfg.turPanel||gz||$("dlg").open||document.getElementById("authGate"))return;S.turGor=true;S.cfg.turBitti?gezi(0):tur1()}
+function turKontrol(){if(solo.salt||S.turGor||!S.ready||solo.ornek||S.view!=="panel"||S.cfg.turBitti&&S.cfg.turPanel||gz||$("dlg").open||document.getElementById("authGate"))return;S.turGor=true;S.cfg.turBitti?gezi(0):tur1()}
 
 /* --- yapay zekâ bağlantısı --- */
 const YZA={Claude:["claude.ai'yi tarayıcıda aç, Connectors (Bağlayıcılar) sayfasına gir.","Add custom connector (Özel bağlayıcı ekle) seç."],
@@ -2437,7 +2446,7 @@ function ibYan(){const L=[...S.ibS].sort(byDate).at(-1);return ibOzet()+(L?`<a c
 function ibPanel(m){const T=ibTes().filter(t=>!t.bitti).slice(0,3);
   m.innerHTML=`<h1>Bugün</h1><p class="sub">${esc(new Date().toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"}))}${sayac()?" · "+sayac():""}</p>${planCard()}${k2On()?"":`<div class="card">${ibYan()}</div>`}
 ${ibC().dersler.length?"":`<section class="card"><h3>IB derslerini seç</h3><p class="note">Altı dersini, seviyesini ve hedef notunu yaz.</p><button class="btn pri" data-ib="kur">Derslerimi seç</button></section>`}
-${T.length?`<section class="card"><div class="hdb"><h3>Yaklaşan teslimler</h3><a href="#ayt">Hepsi</a></div>${T.map(ibTesSat).join("")}</section>`:""}${yedekKart()}${remCard()}`}
+${T.length?`<section class="card"><div class="hdb"><h3>Yaklaşan teslimler</h3><a href="#ayt">Hepsi</a></div>${T.map(ibTesSat).join("")}</section>`:""}${kocPanel()}${yedekKart()}${remCard()}`}
 
 /* --- Dersler --- */
 function ibDersler(m){const r=ibDurum(),c=r.c;
@@ -2518,6 +2527,61 @@ document.addEventListener("change",ev=>{const t=ev.target,d=t.dataset||{};
   if(d.ibb)ibYaz("Teslim",{teslim:ibC().teslim.map(x=>x.id===d.ibb?{...x,bitti:t.checked}:x)},t.checked?"Bitti":"Geri açıldı");
   else if(d.ibc)ibYaz("TOK, EE, CAS",{[d.ibc]:d.ibc==="cas"?t.checked:t.value});
   else if(d.al!=null)document.querySelectorAll("#dbody [data-alg]").forEach(e=>{e.hidden=(e.dataset.alg==="ib")!==(t.value==="ib")})});
+
+/* ---------- KOÇLUK ----------
+   Öğrenci koçun kodunu girer, onaylar; koç bütün kayıtlarını okur (solo.bak), hiçbirini değiştiremez. Koçun programı öğrenci kabul edince plana girer.
+   Sunucu: kaynak/kocluk.sql. Örnek modunda ornek.js içindeki sahte sunucu çalışır. */
+S.koc=null;S.kocHata="";
+async function kocOku(ciz=true){try{S.koc=await solo.koc("durum");S.kocHata=""}catch(e){S.kocHata=e.message==="KURULU_DEGIL"?"Koçluk sunucuda henüz kurulmadı.":e.message}if(ciz&&["koc","panel"].includes(S.view)&&S.ready&&!$("dlg").open)render()}
+const kocIs=async(ne,arg,msg)=>{try{await solo.koc(ne,arg)}catch(e){toast(e.message);return false}await kocOku();if(msg)toast(msg);return true};
+const kocGun=t=>{const n=gunF(t);return n===0?"Bugün":n===1?"Yarın":`${fd(t)} ${dayName(t)}`};
+const kocSon=t=>{if(!t)return"Henüz kayıt yok";const d=(Date.now()-new Date(t))/6e4;return d<60?"Az önce":d<1440?`${Math.round(d/60)} saat önce`:`${Math.round(d/1440)} gün önce`};
+const kocNet=x=>(x.scores||[]).reduce((a,s)=>a+ +s.d-s.y/4,0);
+/* Koç ekranında öğrenci kartı */
+function kocKart(o){const L=o.denemeler||[],sat=k=>{const E=L.filter(x=>x.kind===k);if(!E.length)return"";const n=kocNet(E[0]),e=E[1]?n-kocNet(E[1]):null;return `<div><span>Son ${k}</span><b>${f2(n)}</b>${e==null?"":`<em class="${e<0?"k":"y"}">${e<0?"▼":"▲"} ${f2(Math.abs(e))}</em>`}</div>`},I=L.filter(x=>x.kind==="IB")[0],bek=(o.yollanan||[]).filter(y=>y.durum==="bekliyor").length;
+  return `<section class="card kco"><div class="hdb"><h3>${esc(o.ad)}</h3><span class="note">${kocSon(o.son)}</span></div><div class="kcs">${sat("TYT")}${sat("AYT")}${I?`<div><span>${esc(ibKisa(I.ders||"IB"))}</span><b>${I.not||yuzde(ibYuz(I))||"—"}</b></div>`:""}<div><span>Son 7 gün</span><b>${(o.dk/60).toLocaleString("tr-TR",{maximumFractionDigits:1})}</b><em>saat</em></div><div><span>Bugünün planı</span><b>${o.plan?`${o.plan.bitti}/${o.plan.top}`:"—"}</b></div></div>
+${bek?`<p class="note">${bek} program onay bekliyor.</p>`:""}<div class="ykb"><button class="btn pri" data-kc="ac|${esc(o.id)}">Kayıtlarını aç</button><button class="btn ghost" data-kc="cikar|${esc(o.id)}">Listeden çıkar</button></div></section>`}
+const kocGelen=()=>(S.koc?.gelen||[]).map(p=>`<section class="card kcg"><div class="hdb"><h3>${esc(p.koc)} program gönderdi</h3><span class="note">${kocGun(p.tarih)}</span></div><ul>${(p.veri.blocks||[]).map(b=>`<li><b>${esc(b.ders)}</b>${b.is?` <span class="note">${esc(b.is)}</span>`:""}</li>`).join("")}</ul>${p.veri.not?`<p class="note">${esc(p.veri.not)}</p>`:""}<div class="ykb"><button class="btn pri" data-kc="kabul|${p.no}">Kabul et</button><button class="btn ghost" data-kc="ret|${p.no}">Reddet</button></div></section>`).join("");
+/* Bugün ekranındaki kısa kartlar */
+function kocPanel(){if(solo.salt||!S.koc)return"";const o=S.koc.ogrenciler||[];return `${kocGelen()}${S.koc.koc&&o.length?`<a class="ylb kcp" href="#koc"><div><b>Öğrencilerin</b><span>${o.length} kişi</span></div></a>`:""}`}
+function vKoc(m){
+  if(!S.koc){m.innerHTML=`<h1>Koçluk</h1><p class="empty">${S.kocHata?esc(S.kocHata):"Yükleniyor…"}</p>${S.kocHata?'<button class="btn ghost" data-kc="yenile">Yeniden dene</button>':""}`;return}
+  const d=S.koc,O=d.ogrenciler||[],K=d.koclarim||[];
+  const ogr=d.koc?`<h2>Öğrencilerim${O.length?` (${O.length})`:""}</h2><section class="card kck"><div><span class="note">Öğrencilerine verdiğin kod</span><b aria-label="Koç kodu ${d.koc.kod.split("").join(" ")}">${esc(d.koc.kod.slice(0,4))} ${esc(d.koc.kod.slice(4))}</b></div><p class="note">Bütün öğrencilerin aynı kodu Daha > Koçluk'ta girer.</p><div class="ykb"><button class="btn pri" data-kc="kopya">Daveti kopyala</button><button class="btn ghost" data-kc="ayar">Koç ayarları</button></div></section>${O.length?`<div class="kcl">${O.map(kocKart).join("")}</div>`:'<p class="empty">Henüz bağlanan öğrenci yok.</p>'}`:"";
+  const koc=`<h2>Koçum</h2>${K.map(k=>`<div class="card kcm"><div><b>${esc(k.ad)}</b><span class="note">Bütün kayıtlarını görüyor</span></div><button class="btn ghost" data-kc="ayril|${esc(k.id)}">Ayrıl</button></div>`).join("")}<section class="card"><label class="f">Koç kodu<input id="kcK" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="12" placeholder="ör. ABCD 2345"></label><div class="ykb"><button class="btn ${d.koc?"ghost":"pri"}" data-kc="kod">Devam</button></div><p class="note">Kodu koçundan al. Bağlanmadan önce neyi paylaştığını görüp onaylarsın.</p></section>`;
+  m.innerHTML=`<h1>Koçluk</h1><p class="sub">${d.koc?"Öğrencilerini buradan izle, program gönder.":"Koçuna bağlan ya da kendi öğrencilerini izle."}</p>${kocGelen()}${d.koc?ogr+koc:koc+`<h2>Koç musun?</h2><section class="card"><p>Öğrencilerin kodunu girer, denemelerini ve çalışmalarını buradan izlersin.</p><button class="btn ghost" data-kc="ol">Koç olarak başla</button></section>`}`}
+function kocOl(){const k=S.koc?.koc;pencere(k?"Koç ayarları":"Koç olarak başla",`<label class="f">Öğrencilerin seni hangi adla görsün?<input id="kcA" maxlength="60" value="${esc(k?.ad||"")}" placeholder="ör. Ayşe Hoca"></label><p class="note" style="margin-top:12px">Öğrencilerin kayıtlarını yalnız koçluk için kullan, başkasıyla paylaşma.</p>${k?'<div class="ykb"><button type="button" class="btn ghost" data-kc="yenikod">Kodu değiştir</button></div><p class="note">Kod değişince eski kodla kimse katılamaz. Bağlı öğrencilerin kalır.</p>':""}`,
+  {etiket:k?"Kaydet":"Başla",kaydet:()=>{const a=$("kcA").value.trim();if(!a){toast("Adını yaz");return false}return kocIs("ol",{p_ad:a},k?"Kaydedildi":"Koç kodun hazır")},sil:k?()=>kocIs("birak",{},"Koçluk kapatıldı"):null,silEtiket:"Koçluğu kapat"})}
+async function kocKod(){const kod=$("kcK").value.replace(/[^a-z0-9]/gi,"").toUpperCase();if(kod.length!==8){toast("Kod 8 karakter");return}let ad;try{ad=await solo.koc("bul",{p_kod:kod})}catch(e){toast(e.message);return}
+  const kucuk=solo.profil?.yetiskin===false;
+  pencere(`${ad} koçun olsun mu?`,`<p><b>${esc(ad)}</b> bütün kayıtlarını görecek:</p><ul class="kcu"><li>Denemelerin, netlerin, yanlışların ve konu durumların</li><li>Planın, ajandan ve çalışma saatlerin</li><li>Yanlış defterin, notların ve enerji işaretin</li><li>Hedeflerin</li></ul><p>Hiçbirini değiştiremez. Program gönderirse sen kabul edince planına girer. İstediğin an ayrılırsın, o andan sonra göremez.</p><label class="f">Koçun seni hangi adla görsün?<input id="kcB" maxlength="60" placeholder="Adın"></label>${kucuk?'<label class="onay" style="margin-top:12px"><input type="checkbox" id="kcV"> Velim ya da vasim bu paylaşımı biliyor ve izin verdi</label>':""}`,
+  {etiket:"Onayla ve bağlan",kaydet:()=>{const a=$("kcB").value.trim();if(!a){toast("Adını yaz");return false}if(kucuk&&!$("kcV").checked){toast("Velinin ya da vasinin izni gerekli");return false}return kocIs("katil",{p_kod:kod,p_ad:a,p_veli:!!$("kcV")?.checked},"Koçuna bağlandın")}})}
+/* öğrencinin kayıtlarına salt okunur bakış */
+async function kocAc(id){const o=S.koc.ogrenciler.find(x=>x.id===id);if(!o)return;toast("Açılıyor…");try{await solo.bak(id)}catch(e){toast(e.message);kocOku();return}S.bakO=o;S.nowPick=null;S.kKey="";document.documentElement.dataset.salt="1";$("bakS").innerHTML=`<div><b>${esc(o.ad)}</b><span>Yalnız bakıyorsun</span></div><button class="btn pri" data-kc="yaz">Program gönder</button><button class="btn" data-kc="kapat">Kapat</button>`;$("bakS").hidden=false;$("toast").style.display="none";if(location.hash==="#panel")route();else location.hash="panel"}
+async function kocKapat(){try{await solo.bakBitir()}catch(e){location.reload();return}S.bakO=null;S.nowPick=null;delete document.documentElement.dataset.salt;$("bakS").hidden=true;kocOku(false).then(()=>render());location.hash="koc"}
+function kocYaz(){const o=S.bakO;let ilk=todayS();const kopya=ds=>structuredClone(S.plans.find(p=>p.date===ds)?.blocks||[]).map(b=>({ders:b.ders,is:b.is||""}));let B=kopya(ilk);if(!B.length)B=[{ders:pDers()[0],is:""}];
+  const ciz=()=>{$("kyR").innerHTML=B.map((b,i)=>`<div class="sr"><div class="al"><select data-ky="${i}|ders" aria-label="Ders">${secenek(pDers(b.ders),b.ders)}</select><input data-ky="${i}|is" value="${esc(b.is)}" placeholder="Ne? ör. s. 40–60" aria-label="Yapılacak iş"></div><div class="dg"><button type="button" class="sil" data-kv="${i}|-1" ${i?"":"disabled"} aria-label="Yukarı al">↑</button><button type="button" class="sil" data-kv="${i}|1" ${i<B.length-1?"":"disabled"} aria-label="Aşağı al">↓</button><button type="button" class="sil" data-kv="${i}|0" aria-label="Dersi çıkar">×</button></div></div>`).join("")||'<p class="empty">Henüz ders yok.</p>'};
+  const Y=(S.koc?.ogrenciler.find(x=>x.id===o.id)?.yollanan||[]);
+  pencere(`${o.ad} için program`,`<div class="fg"><label class="f">Gün<input type="date" id="kyG" value="${ilk}" min="${ilk}"></label><label class="f">Kaç gün aynısı?<select id="kyN">${secenek(["1","2","3","4","5","6","7"],"1")}</select></label></div><div id="kyR"></div><button type="button" class="btn ghost sm" id="kyA" style="margin-top:10px">+ Ders</button><label class="f" style="margin-top:14px">Not<textarea id="kyO" rows="2" maxlength="500" placeholder="İsteğe bağlı"></textarea></label><p class="note">Öğrencin kabul edince planına girer. Onay bekleyen aynı günün programı yenisiyle değişir.</p>${Y.length?`<h3 style="margin-top:14px">Gönderdiklerin</h3><ul class="kcy">${Y.map(y=>`<li>${kocGun(y.tarih)}: ${({bekliyor:"onay bekliyor",kabul:"kabul edildi",ret:"reddedildi"})[y.durum]}</li>`).join("")}</ul>`:""}`,
+  {etiket:"Gönder",kaydet:async()=>{const g=$("kyG").value,n=+$("kyN").value,L=B.map(b=>({ders:b.ders,is:(b.is||"").trim()}));if(!g||g<ilk){toast("Bugün ya da sonrası için gün seç");return false}if(!L.length){toast("En az bir ders ekle");return false}
+    for(let i=0;i<n;i++){const d=new Date(g+"T12:00");d.setDate(d.getDate()+i);const t=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;try{await solo.koc("yolla",{p_ogrenci:o.id,p_tarih:t,p_veri:{blocks:L,not:$("kyO").value.trim()}})}catch(e){toast(i?`${i} gün gönderildi. ${e.message}`:e.message);return false}}
+    await kocOku(false);toast("Program gönderildi")}});ciz();
+  $("kyA").onclick=()=>{B.push({ders:pDers().find(d=>!B.some(b=>b.ders===d))||pDers()[0],is:""});ciz()};
+  $("kyG").onchange=()=>{const v=kopya($("kyG").value);if(v.length){B=v;ciz()}};
+  $("kyR").oninput=ev=>{const v=ev.target.dataset.ky;if(!v)return;const[i,k]=v.split("|");B[+i][k]=ev.target.value};
+  $("kyR").onclick=ev=>{const v=ev.target.closest("[data-kv]")?.dataset.kv;if(!v)return;const[i,y]=v.split("|").map(Number);const[b]=B.splice(i,1);if(y)B.splice(i+y,0,b);ciz()}}
+/* gelen programı kabul */
+function kocKabul(no){const p=S.koc.gelen.find(x=>x.no===no);if(!p)return;const var_=S.plans.find(x=>x.date===p.tarih),Y=p.veri.blocks.map(b=>({id:uid(),ders:String(b.ders||""),is:String(b.is||""),done:false}));
+  const yaz=async yerine=>{const B=yerine||!var_?Y:[...var_.blocks,...Y.filter(y=>!var_.blocks.some(b=>b.ders===y.ders&&(b.is||"")===y.is))];const{auto,...k}=var_||{};if(!await islem("Koç programı",()=>S.db.doc("plan/"+p.tarih).set({ifthen:"",...k,date:p.tarih,blocks:B,updatedAt:simdi()})))return false;S.nowPick=null;return kocIs("yanit",{p_no:no,p_kabul:true},"Planına eklendi")};
+  if(!var_?.blocks?.length)return yaz(true);
+  pencere(`${kocGun(p.tarih)} için planın var`,`<p>${var_.blocks.length} dersin duruyor. Koçunun ${Y.length} dersini ne yapalım?</p>`,{etiket:"Planıma ekle",kaydet:()=>yaz(false),sil:()=>yaz(true),silEtiket:"Yerine koy"})}
+document.addEventListener("click",async ev=>{const t=ev.target.closest("[data-kc]");if(!t)return;const[k,a]=t.dataset.kc.split("|");
+  const emin=()=>{if(t.dataset.sure)return true;t.dataset.sure=1;t.textContent="Emin misin?";return false};
+  if(k==="ol"||k==="ayar")kocOl();else if(k==="kod")kocKod();else if(k==="ac")kocAc(a);else if(k==="kapat")kocKapat();else if(k==="yaz")kocYaz();else if(k==="yenile"){S.kocHata="";render();kocOku()}
+  else if(k==="kabul")kocKabul(+a);else if(k==="ret"){if(emin())kocIs("yanit",{p_no:+a,p_kabul:false},"Reddedildi")}
+  else if(k==="ayril"){if(emin())kocIs("ayril",{p_koc:a},"Ayrıldın. Koçun artık kayıtlarını göremez")}else if(k==="cikar"){if(emin())kocIs("cikar",{p_ogrenci:a},"Çıkarıldı")}
+  else if(k==="yenikod"){if(emin()&&await kocIs("kod_yenile",{},"Kod değişti"))kapat()}
+  else if(k==="kopya"){const c=S.koc.koc,m=`CORPUS Solo'da koçun olarak beni ekle. Uygulamada Daha > Koçluk'a gir, şu kodu yaz: ${c.kod}\n${(window.SOLO_AYAR||{}).web||""}`;try{await navigator.clipboard.writeText(m);toast("Davet kopyalandı")}catch(e){pencere("Davet",`<textarea rows="5" readonly>${esc(m)}</textarea>`)}}});
 
 // Pencere kapanıp hemen yeniden açılırsa bu olay yeni pencereden sonra gelir; açık pencerenin verisi silinmez
 /* TEMA BAŞ */
@@ -2735,7 +2799,7 @@ $("dlg").addEventListener("close",()=>{if($("dlg").open)return;ED=null;render()}
 function applySkin(k,save){k=k||"";k=skinAd(k);$("skin").value=k;skinYaz(k);try{localStorage.setItem("solo-skin",k)}catch(e){}if(save&&S.db&&S.ready&&(S.cfg.skin||"")!==k)saveCfg({skin:k});render()}
 $("skin").addEventListener("change",e=>applySkin(e.target.value,true));
 {let k="";try{k=localStorage.getItem("solo-skin")}catch(e){}k=skinAd(k);$("skin").value=k;skinYaz(k)}
-function route(){const[h,alt]=location.hash.slice(1).split("/");S.yon=alt||"";S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler","yonet","notlar"].includes(h)?h:"panel";render();scrollTo(0,0)}
+function route(){const[h,alt]=location.hash.slice(1).split("/");S.yon=alt||"";S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler","yonet","notlar","koc"].includes(h)?h:"panel";if(solo.salt&&["yonet","notlar","koc","kodla"].includes(S.view))S.view="panel";if(S.view==="koc"&&S.ready)kocOku();render();scrollTo(0,0)}
 addEventListener("hashchange",route);
 
 /* ---------- data ---------- */
@@ -2746,7 +2810,7 @@ addEventListener("hashchange",route);
   const db=await claude.use("db");
   if(!db){$("sync").textContent="Çevrimdışı";$("main").innerHTML='<p class="empty">Bu görünümde veritabanı kullanılamıyor. Giriş yapmış olarak açmayı dene.</p>';return}
   S.db=db;
-  const done=()=>{if(gotE&&gotC){S.ready=true;clearTimeout(timer);$("sync").textContent="Senkron · "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});if(!$("dlg").open)render();}};
+  const done=()=>{if(gotE&&gotC){if(!S.ready&&!S.koc)setTimeout(kocOku,300);S.ready=true;clearTimeout(timer);$("sync").textContent="Senkron · "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});if(!$("dlg").open)render();}};
   db.collection("exams").onSnapshot(snap=>{S.exams=snap.docs.map(d=>{const x=structuredClone(d.data());x.id=d.id;x.scores=x.scores||[];x.mistakes=x.mistakes||[];return x});S.ibS=S.exams.filter(x=>x.kind==="IB");S.exams=S.exams.filter(x=>x.kind!=="IB");if(!snap.metadata.fromCache)gotE=true;if(snap.docs.length)gotE=true;done()},err=>{$("sync").textContent="Bağlantı hatası";clearTimeout(timer)});
   db.collection("plan").onSnapshot(snap=>{S.plans=snap.docs.map(d=>({...structuredClone(d.data()),date:d.id}));if(["panel","yonet"].includes(S.view)&&S.ready&&!$("dlg").open)render()},()=>{});
   db.collection("tipler").onSnapshot(snap=>{S.tipler=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));if(["tipler","yonet"].includes(S.view)&&S.ready&&!$("dlg").open)render()},()=>{});

@@ -172,6 +172,7 @@ async function dosyaVer(f){if(solo.yerel){try{return await solo.yerel.dosya(f)}c
 /* --- yama notları --- */
 // Kullanıcının göreceği her yenilik ya da düzeltme yayınlanırken en üste yeni kayıt olarak yazılır. no bir artar, eski kayıt değişmez.
 const YAMA=[
+{no:9,t:"2026-12-31",ad:"Koçluk",yeni:["<b>Koçuna bağlan:</b> Daha > Koçluk'ta koçunun kodunu gir. Neyi paylaştığını görüp onaylarsın, istediğin an ayrılırsın.","<b>Koçlar için:</b> Tek kodla bütün öğrencilerin bağlanır. Denemelerini, planını ve çalışma saatlerini görürsün.","<b>Program gönderme:</b> Koçun program yollar, sen kabul edince planına girer."],duzelt:[]},
 {no:8,t:"2026-12-31",ad:"IB dersleri",yeni:["<b>Ders ekranı kendiliğinden açılır:</b> Yönetim > Alan'dan IB'yi seçince altı dersini hemen girersin.","<b>Yapay zekâ:</b> Yazdığın sınavın dersi listende yoksa önce dersi ekler."],duzelt:[]},
 {no:7,t:"2026-12-31",ad:"IB modu",yeni:["<b>IB Diploma:</b> Yönetim > Alan'dan seç. Altı dersini HL ya da SL olarak yaz, hedef notunu gir.","<b>Sınavlar:</b> Paper ve IA puanlarını gir, yüzdeni ve notunu izle. 45 üzerinden toplamını, TOK ve EE puanını ve diploma koşullarını gösterir.","<b>Teslimler:</b> IA, EE, TOK ve CAS tarihlerin. Yaklaşanlar Bugün ekranında.","<b>Geri dönüş:</b> YKS kayıtların silinmez, alanı değiştirince yine görünür."],duzelt:[]},
 {no:6,t:"2026-12-31",ad:"Eşit Ağırlık",yeni:["<b>Eşit Ağırlık alanı:</b> AYT dersleri Matematik, Geometri, Edebiyat, Tarih-1 ve Coğrafya-1 olur. Değiştirmek için: Yönetim > Alan.","<b>Her yerde geçerli:</b> Deneme girişi, hedef net, konular, plan, ajanda, Fetih ve Karneden ekle alanına uyar. Eski kayıtların değişmez."],duzelt:[]},
@@ -202,7 +203,7 @@ function karneAktar(t,de){let r;try{r=soloKarne.oku(t,(k,d)=>[...new Set([...gro
 
 /* --- yedek hatırlatması ve sorun bildirme --- */
 // Kaydı olan kullanıcıya son yedekten 7 gün sonra çıkar. "Sonra" 7 gün erteler.
-function yedekKart(){if(solo.ornek)return"";const son=S.cfg.sonYedek,ert=S.cfg.yedekErt,n=S.exams.length+S.ibS.length+(S.log?.length||0)+(S.defter?.length||0);if(n<3||son&&gunF(son)>-7||ert&&gunF(ert)>-7)return"";
+function yedekKart(){if(solo.ornek||solo.salt)return"";const son=S.cfg.sonYedek,ert=S.cfg.yedekErt,n=S.exams.length+S.ibS.length+(S.log?.length||0)+(S.defter?.length||0);if(n<3||son&&gunF(son)>-7||ert&&gunF(ert)>-7)return"";
   return `<section class="card ydk"><div><b>Yedeğini indir</b><span class="note">${son?`Son yedeğin ${-gunF(son)} gün önce.`:"Henüz hiç yedek almadın."}</span></div><button class="btn sm ghost" id="ydS">Sonra</button><a class="btn sm pri" href="#yonet/yedek">Yedek al</a></section>`}
 document.addEventListener("click",ev=>{if(ev.target.closest("#ydS"))cfgYaz({yedekErt:todayS()}).then(()=>{solo.son=null;toast("Bir hafta sonra hatırlatırım")}).catch(()=>toast("Kaydedilemedi"))});
 document.addEventListener("input",ev=>{if(ev.target.id==="srM")S.srM=ev.target.value});
@@ -262,7 +263,7 @@ addEventListener("hashchange",()=>{if(!gz)return;const n=gzL().findIndex(x=>x[1]
 function tur3(){turBitir();pencere("Nereden başlayalım?",`<div class="yl"><button type="button" data-tur="deneme"><div><b>${ib()?"Bir sınav gir":S.exams.length?"Yeni deneme gir":"İlk denemeni gir"}</b><span>${ib()?"Puanların ve kayıp konular":"Netlerin ve yanlışların"}</span></div></button><button type="button" data-tur="konu"><div><b>${ib()?"Teslimlerini yaz":"Konularını işaretle"}</b><span>${ib()?"IA, EE ve TOK tarihleri":"Bildiğin, bilmediğin konular"}</span></div></button><button type="button" data-tur="plan"><div><b>Bugünü planla</b><span>Çalışacağın dersler</span></div></button></div><p class="note">Her şeyi değiştirdiğin yer Daha > Yönetim. Yanlış yaparsan altta çıkan Geri al'a dokun.</p>`,{vazEtiket:"Şimdilik kapat"})}
 document.addEventListener("click",ev=>{const t=ev.target.closest("[data-tur]")?.dataset.tur;if(!t)return;kapat();if(ib()&&t!=="plan"){location.hash=t==="deneme"?"tyt":"ayt";if(t==="deneme")setTimeout(()=>ibSinavAc(""),80);return}if(t==="deneme")openExam(null);else if(t==="plan")planEdit(todayS());else location.hash="harita"});
 // Turu görmemiş herkeste bir kez açılır. Ayarları daha önce yapmış olan yalnız panel gezisini görür.
-function turKontrol(){if(S.turGor||!S.ready||solo.ornek||S.view!=="panel"||S.cfg.turBitti&&S.cfg.turPanel||gz||$("dlg").open||document.getElementById("authGate"))return;S.turGor=true;S.cfg.turBitti?gezi(0):tur1()}
+function turKontrol(){if(solo.salt||S.turGor||!S.ready||solo.ornek||S.view!=="panel"||S.cfg.turBitti&&S.cfg.turPanel||gz||$("dlg").open||document.getElementById("authGate"))return;S.turGor=true;S.cfg.turBitti?gezi(0):tur1()}
 
 /* --- yapay zekâ bağlantısı --- */
 const YZA={Claude:["claude.ai'yi tarayıcıda aç, Connectors (Bağlayıcılar) sayfasına gir.","Add custom connector (Özel bağlayıcı ekle) seç."],

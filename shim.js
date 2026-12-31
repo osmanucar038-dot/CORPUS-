@@ -15,24 +15,27 @@ function fire(c,id){(colL.get(c)||[]).forEach(f=>{try{f(colSnap(c))}catch(e){con
 function fireAll(){for(const c of new Set([...cache.keys(),...colL.keys()]))(colL.get(c)||[]).forEach(f=>f(colSnap(c)));for(const[p,a]of docL)a.forEach(f=>f(docSnap(p)))}
 async function loadAll(){
   if(ornek){loaded=true;fireAll();return}
+  if(salt)return bakYukle();
   let from=0;const all=[];
   for(;;){const{data,error}=await sb.from("docs").select("coll,id,data").order("coll").order("id").range(from,from+999);if(error)throw error;all.push(...data);if(data.length<1000)break;from+=1000}
   cache.clear();for(const r of all)C(r.coll).set(r.id,r.data);loaded=true;fireAll();
 }
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&loaded&&!ornek&&Date.now()-sonOku>2e4){sonOku=Date.now();loadAll().catch(()=>{})}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&loaded&&!ornek&&!document.querySelector("dialog[open]")&&Date.now()-sonOku>2e4){sonOku=Date.now();loadAll().catch(()=>{})}});
 let sonOku=0;
 // Ham yazma: önce ekrana, sonra sunucuya. Sunucu kabul etmezse ekran eski haline döner.
-async function yazHam(c,id,d){const old=C(c).get(id);if(d===undefined)C(c).delete(id);else C(c).set(id,d);fire(c,id);if(ornek)return;
+async function yazHam(c,id,d){if(salt)throw new Error("Öğrencinin kaydı, yalnız bakabilirsin");const old=C(c).get(id);if(d===undefined)C(c).delete(id);else C(c).set(id,d);fire(c,id);if(ornek)return;
   const{error}=d===undefined?await sb.from("docs").delete().eq("coll",c).eq("id",id):await sb.from("docs").upsert({coll:c,id,data:d},{onConflict:"uid,coll,id"});
   if(error){if(old===undefined)C(c).delete(id);else C(c).set(id,old);fire(c,id);throw new Error(ceviri(error.message))}}
 // Geçmiş: her yazma eski haliyle saklanır. Aynı grup içindekiler birlikte geri alınır.
 const GK="ogrenci-gecmis";let gecmis=[],grupNo=null;
 const gecmisOku=()=>{gecmis=ornek?[]:(oku(GK+":"+uid)||[])};
-function gecmisYaz(){if(gecmis.length>60)gecmis=gecmis.slice(-60);if(ornek)return;let L=gecmis.slice(),t=JSON.stringify(L);while(t.length>900000&&L.length>1){L=L.slice(Math.ceil(L.length/4));t=JSON.stringify(L)}if(t.length>900000)L=[];yazL(GK+":"+uid,L)}
+function gecmisYaz(){if(salt)return;if(gecmis.length>60)gecmis=gecmis.slice(-60);if(ornek)return;let L=gecmis.slice(),t=JSON.stringify(L);while(t.length>900000&&L.length>1){L=L.slice(Math.ceil(L.length/4));t=JSON.stringify(L)}if(t.length>900000)L=[];yazL(GK+":"+uid,L)}
 function not(c,id,eski,yeni){const k={c,id,eski:clone(eski),yeni:clone(yeni)};let g=grupNo&&gecmis.find(x=>x.no===grupNo.no);
   if(!g){g=grupNo?{no:grupNo.no,ad:grupNo.ad,t:Date.now(),L:[]}:{no:Date.now()+"-"+Math.random().toString(36).slice(2,6),t:Date.now(),L:[]};gecmis.push(g)}
   const v=g.L.find(x=>x.c===c&&x.id===id);if(v)v.yeni=k.yeni;else g.L.push(k);solo.son=g;gecmisYaz()}
 const ayni=(a,b)=>{const n=x=>x==null?"":JSON.stringify(x,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([p],[q])=>p<q?-1:1)):v);return n(a)===n(b)};
+let ornekKayit=[];
+async function bakYukle(){const L=await solo.koc("veri",{p_ogrenci:salt});if(ornek&&!ornekKayit.length)ornekKayit=solo.kayitlar();cache.clear();for(const r of L)C(r.coll).set(r.id,r.data);const k=C("meta").get("config")||{};C("meta").set("config",{series:[],...k,skin:"apple",temaV:1});fireAll()}
 const db={
   collection:c=>({onSnapshot(cb,err){if(!colL.has(c))colL.set(c,[]);colL.get(c).push(cb);if(loaded)cb(colSnap(c));return()=>{const a=colL.get(c);a.splice(a.indexOf(cb),1)}}}),
   doc:p=>{const[c,...r]=p.split("/");const id=r.join("/");return{
@@ -41,7 +44,13 @@ const db={
     async delete(){const old=C(c).get(id);await yazHam(c,id,undefined);if(old!==undefined)not(c,id,old,undefined)}
   }}
 };
+/* Koçluk: öğrenciye bakarken önbellekte onun kayıtları durur, yazma kapalıdır */
+let salt=null;const kocHata=e=>{const t=e.message||"";return new Error(/schema cache|does not exist|PGRST202/i.test(t+(e.code||""))?"KURULU_DEGIL":({KOD_YOK:"Bu kodla koç bulunamadı",AD_GEREK:"Adını yaz",VELI_GEREK:"Velinin ya da vasinin izni gerekli",KOC_SINIRI:"Bağlantı sınırına ulaşıldı",BAG_YOK:"Bu öğrenci artık bağlı değil",PROGRAM_SINIRI:"Onay bekleyen çok program var",PROGRAM:"Programda en az bir ders olmalı",TARIH:"Bugün ya da sonrası için gün seç"})[(t.match(/[A-Z_]{4,}/)||[])[0]]||ceviri(t))};
 const solo=window.solo={yerel:window.soloYerel||null,
+  get salt(){return salt},
+  async koc(ne,arg){if(ornek)return window.soloOrnekKoc(ne,arg||{});const{data,error}=await sb.rpc("koc_"+ne,arg||{});if(error)throw kocHata(error);return data},
+  async bak(id){salt=id;try{await bakYukle()}catch(e){salt=null;throw e}},
+  async bakBitir(){salt=null;if(ornek){cache.clear();ornekKayit.forEach(r=>C(r.coll).set(r.id,r.data));fireAll();return}await loadAll()},
   get ornek(){return ornek},get bag(){return bag},son:null,kurtarma:/type=recovery/.test(location.hash),
   // fn içindeki bütün yazmalar tek işlem sayılır
   async grup(ad,fn){if(grupNo)return fn();grupNo={ad,no:Date.now()+"-"+Math.random().toString(36).slice(2,6)};try{return await fn()}finally{grupNo=null}},
