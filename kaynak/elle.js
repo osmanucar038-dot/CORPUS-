@@ -183,14 +183,14 @@ const YAMA=[
 {no:1,t:"2026-12-30",ad:"Hedefler ve yapay zekâ",yeni:["<b>Hedef net:</b> Ders ders hedef yaz, ne kadar kaldığını gör.","<b>Sınava kalan gün:</b> Bugün ekranında.","<b>Yapay zekâ bağlantısı:</b> Claude, Grok ya da benzerini kendi hesabına bağla."],duzelt:["Ham kayıtlar, yanlışlıkla bozulmasın diye Gelişmiş'in altına indi."]}];
 let yamaOk=0;try{yamaOk=+localStorage.getItem("ogrenci-yama")||0}catch(e){}
 function yamaYeni(){return YAMA[0].no>yamaOk}
-function vRehber(m){window.rehberCiz(m,S.yon,k=>{location.hash="rehber"+(k?"/"+k:"")})}
+function vRehber(m){window.rehberCiz(m,S.yon,k=>{location.hash="rehber"+(k?"/"+k:"")},ib())}
 function vNotlar(m){const eski=yamaOk,L=(b,x)=>x.length?`<h3>${b}</h3><ul>${x.map(y=>`<li>${y}</li>`).join("")}</ul>`:"";
   if(yamaYeni()){S.yamaEski=eski;yamaOk=YAMA[0].no;try{localStorage.setItem("ogrenci-yama",yamaOk)}catch(e){}}
   m.innerHTML=`<h1>Yama notları</h1><p class="sub">Uygulamaya eklenenler ve düzeltilenler. En yenisi üstte.</p>${YAMA.map(y=>`<section class="card yma"><p class="note">${fd(y.t)}${y.no>(S.yamaEski??eski)?' · <b class="ynb">Yeni</b>':""}</p><h2>${y.ad}</h2>${L("Yeni",y.yeni)}${L("Düzeltilen",y.duzelt)}</section>`).join("")}`}
 
 /* --- karneden deneme ekleme (Okulizyon) --- */
 function karneAc(){pencere("Karneden ekle",`<p>Okulizyon'da denemenin sonuç sayfasını aç, sayfanın PDF'ini al ve buradan seç.</p><label class="btn pri">PDF seç<input type="file" id="krF" accept="application/pdf,.pdf" hidden></label><p class="note" id="krD" role="status">Dosya cihazında okunur, hiçbir yere gönderilmez.</p>
-<details class="ek"><summary>PDF nasıl alınır?</summary><p><b>iPhone, iPad: Safari</b></p><ol><li>Sonuç sayfasını aç, ekran görüntüsü al.</li><li>Küçük resme dokun, üstten <b>Tam Sayfa</b>'yı seç.</li><li>PDF olarak Dosyalar'a kaydet.</li></ol><p><b>iPhone, iPad: Chrome</b></p><ol><li>Sonuç sayfasını aç, paylaş simgesine dokun, listeden <b>Yazdır</b>'ı seç.</li><li>Açılan yazdırma ekranında paylaş simgesine dokun.</li><li><b>Dosyalar'a Kaydet</b>'i seç.</li></ol><p><b>Android: Chrome</b></p><ol><li>Sonuç sayfasını aç.</li><li>⋮ > Paylaş > <b>Yazdır</b>'a dokun.</li><li>Yazıcı olarak <b>PDF olarak kaydet</b>'i seç, kaydet.</li></ol><p class="note">Android'de ekran görüntüsü işe yaramaz, resimdeki yazı okunmaz.</p><p><b>Bilgisayar</b></p><p>Yazdır, sonra PDF olarak kaydet.</p></details>
+<details class="ek"><summary>PDF nasıl alınır?</summary><div class="rh">${window.karnePdf()}</div></details>
 <details class="ek"><summary>PDF yerine metin yapıştır</summary><label class="f">Sonuç sayfasında hepsini seç, kopyala, buraya yapıştır<textarea id="krM" rows="5" autocapitalize="none" spellcheck="false"></textarea></label><div class="ykb"><button type="button" class="btn ghost" id="krO">Metni oku</button></div></details>`);
   const de=(t,h)=>{const d=$("krD");if(d){d.textContent=t;d.style.color=h?"var(--bad)":""}};
   $("krF").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;if(f.size>3e7){de("Dosya çok büyük.",1);return}de("Okunuyor…");let t;try{t=await soloKarne.pdf(f)}catch(e){console.warn(e);de(/password/i.test(e?.name||"")?"PDF şifreli, açılamadı.":"PDF okunamadı. Metin yapıştırmayı dene.",1);return}
