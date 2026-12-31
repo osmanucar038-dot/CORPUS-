@@ -26,12 +26,12 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate .agK{font-size:14px;line-height:1.5}#authGate button.agL{background:none;border:0;padding:12px 4px;margin:-12px 0;font-size:14px;font-weight:600;color:#4da3ff}
 #metin{position:fixed;inset:0;z-index:10000;background:#000;color:#f5f5f7;overflow:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#metin .mt{max-width:680px;margin:0 auto;padding:16px 20px 64px;font:17px/1.6 -apple-system,system-ui,sans-serif}#metin button{position:sticky;top:12px;float:right;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:#0a84ff;color:#fff;font:600 16px system-ui}#metin h1{line-height:1.2;clear:none}#metin h2{margin-top:2em;font-size:20px}#metin a{color:#4da3ff}
 </style>
-<script src="supabase.js?v=1798666757"></script>
-<script src="ayar.js?v=1798666757"></script>
-<script src="ornek.js?v=1798666757"></script>
-<script src="yerel.js?v=1798666757"></script>
-<script src="karne.js?v=1798666757"></script>
-<script src="shim.js?v=1798666757"></script>
+<script src="supabase.js?v=1798708050"></script>
+<script src="ayar.js?v=1798708050"></script>
+<script src="ornek.js?v=1798708050"></script>
+<script src="yerel.js?v=1798708050"></script>
+<script src="karne.js?v=1798708050"></script>
+<script src="shim.js?v=1798708050"></script>
 <title>CORPUS Solo</title>
 
 <style>
@@ -2224,6 +2224,7 @@ async function dosyaVer(f){if(solo.yerel){try{return await solo.yerel.dosya(f)}c
 /* --- yama notları --- */
 // Kullanıcının göreceği her yenilik ya da düzeltme yayınlanırken en üste yeni kayıt olarak yazılır. no bir artar, eski kayıt değişmez.
 const YAMA=[
+{no:8,t:"2026-12-31",ad:"IB dersleri",yeni:["<b>Ders ekranı kendiliğinden açılır:</b> Yönetim > Alan'dan IB'yi seçince altı dersini hemen girersin.","<b>Yapay zekâ:</b> Yazdığın sınavın dersi listende yoksa önce dersi ekler."],duzelt:[]},
 {no:7,t:"2026-12-31",ad:"IB modu",yeni:["<b>IB Diploma:</b> Yönetim > Alan'dan seç. Altı dersini HL ya da SL olarak yaz, hedef notunu gir.","<b>Sınavlar:</b> Paper ve IA puanlarını gir, yüzdeni ve notunu izle. 45 üzerinden toplamını, TOK ve EE puanını ve diploma koşullarını gösterir.","<b>Teslimler:</b> IA, EE, TOK ve CAS tarihlerin. Yaklaşanlar Bugün ekranında.","<b>Geri dönüş:</b> YKS kayıtların silinmez, alanı değiştirince yine görünür."],duzelt:[]},
 {no:6,t:"2026-12-31",ad:"Eşit Ağırlık",yeni:["<b>Eşit Ağırlık alanı:</b> AYT dersleri Matematik, Geometri, Edebiyat, Tarih-1 ve Coğrafya-1 olur. Değiştirmek için: Yönetim > Alan.","<b>Her yerde geçerli:</b> Deneme girişi, hedef net, konular, plan, ajanda, Fetih ve Karneden ekle alanına uyar. Eski kayıtların değişmez."],duzelt:[]},
 {no:5,t:"2026-12-31",ad:"Osman’ın Speciali",yeni:["<b>Yeni tema:</b> Tam güneş tutulması, çölde bir gitarcı ve beş pedal. Seçmek için: Yönetim > Tema.","<b>Pedallar çalıyor:</b> Sayfanın sonuna in, pedallara dokun. İlk dördü akor çalar, beşinci distorsiyonu açar kapatır."],duzelt:[]},
@@ -2383,7 +2384,7 @@ document.addEventListener("click",async ev=>{const t=ev.target.closest("button")
   else if(d.yzg){const x=yzG.find(k=>k.no===+d.yzg);if(!x)return;await solo.yenile().catch(()=>{});geriAl({no:"yz"+x.no,L:[{c:x.coll,id:x.id,eski:x.eski,yeni:x.yeni}]},()=>solo.yzSil("yz_gecmis",x.no))}
   else if(t.id==="srG"||t.id==="srK"){const m=$("srM").value.trim();if(!m){toast("Önce ne olduğunu yaz");$("srM").focus();return}const g=m+"\n\n"+cihaz();
     if(t.id==="srG")location.href=`mailto:${solo.iletisim}?subject=${encodeURIComponent("CORPUS Solo: sorun bildirimi")}&body=${encodeURIComponent(g)}`;else try{await navigator.clipboard.writeText(g);toast("Kopyalandı")}catch(e){$("srM").select();toast("Seçili metni elle kopyala")}}
-  else if(t.id==="alK")islem("Alan",()=>cfgYaz(alanYama($("alF").querySelector("[data-al]").value)),"Kaydedildi").then(r=>{if(r)S.yListe=null});
+  else if(t.id==="alK")islem("Alan",()=>cfgYaz(alanYama($("alF").querySelector("[data-al]").value)),"Kaydedildi").then(r=>{if(!r)return;S.yListe=null;/* IB derssiz çalışmaz, ders ekranı hemen açılır */if(ib()&&!ibC().dersler.length)ibKur()});
   else if(t.id==="hdK"){const k=hedefOku($("hdF"));if(k)islem("Hedef",()=>cfgYaz(k),"Kaydedildi")}
   else if(t.id==="turAc")tur1();else if(t.id==="turGz")gezi(0);
   else if(d.yzs){try{await navigator.clipboard.writeText(yzsL()[+d.yzs]);toast("Kopyalandı")}catch(e){toast("Kopyalanamadı. Metni basılı tutup seç")}}
