@@ -46,7 +46,7 @@ language sql immutable set search_path = '' as $$
     when i is null or length(i) not between 1 and 120 or i like '%/%' then 'Kimlik hatalı'
     when c = 'meta' and i <> 'config' then 'meta içinde yalnız config değişir'
     when d is null or jsonb_typeof(d) <> 'object' then 'Veri bir nesne olmalı'
-    when c = 'exams' and (coalesce(d->>'kind','') not in ('TYT','AYT','BRANS') or coalesce(jsonb_typeof(d->'scores'),'') <> 'array' or coalesce(jsonb_typeof(d->'mistakes'),'') <> 'array') then 'Denemede kind (TYT, AYT, BRANS), scores ve mistakes olmalı'
+    when c = 'exams' and (coalesce(d->>'kind','') not in ('TYT','AYT','BRANS','IB') or coalesce(jsonb_typeof(d->'scores'),'') <> 'array' or coalesce(jsonb_typeof(d->'mistakes'),'') <> 'array') then 'Denemede kind (TYT, AYT, BRANS, IB), scores ve mistakes olmalı'
     when c in ('log','plan') and i !~ '^\d{4}-\d\d-\d\d$' then 'Kimlik YYYY-AA-GG olmalı'
     when c = 'log' and coalesce(jsonb_typeof(d->'items'),'') <> 'array' then 'Ajanda gününde items listesi olmalı'
     when c = 'plan' and coalesce(jsonb_typeof(d->'blocks'),'') <> 'array' then 'Planda blocks listesi olmalı'
