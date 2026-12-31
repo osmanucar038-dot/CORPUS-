@@ -1641,7 +1641,7 @@ function suggest(){
 function addMenu(){
   $("dtitle").textContent="Ne eklemek istiyorsun?";
   $("dbody").innerHTML=`<div class="addm">
-${ib()?`<button type="button" data-am="ibs"><b>Sınav sonucu</b><span>Kağıt puanları, not ve kayıp konular.</span></button><button type="button" data-am="ibt"><b>Teslim</b><span>IA, EE, TOK, CAS.</span></button>`:`<button type="button" data-am="ex"><b>Deneme sonucu</b><span>TYT, AYT ya da branş.</span></button>
+${ib()?`<button type="button" data-am="ibs"><b>Sınav sonucu</b><span>Kağıt puanları, not ve kayıp konular.</span></button><button type="button" data-am="ibt"><b>Teslim</b><span>IA, EE, TOK, CAS.</span></button>`:`<button type="button" data-am="hz"><b>Hızlı deneme</b><span>Yalnız doğru ve yanlış sayıları.</span></button><button type="button" data-am="ex"><b>Deneme sonucu</b><span>TYT, AYT ya da branş, yanlışlarıyla.</span></button>
 <button type="button" data-am="kr"><b>Karneden ekle</b><span>Okulizyon PDF'i. Netler, yanlışlar ve kazanımlar dolar.</span></button>`}
 <button type="button" data-am="aj"><b>Bugünün ajandası</b><span>Soru sayıları ve çalışma süresi.</span></button>
 <button type="button" data-am="pl"><b>Bugünün planı</b><span>Dersleri ve sırayı değiştir.</span></button>
@@ -1651,7 +1651,7 @@ ${ib()?`<button type="button" data-am="ibs"><b>Sınav sonucu</b><span>Kağıt pu
   $("amX").onclick=()=>d.close();
   $("dbody").querySelectorAll("[data-am]").forEach(b=>b.onclick=()=>{const k=b.dataset.am;d.close();
     if(k==="ex"){$("newBtn")?.click()||(openExam(null),ED.isNew=true,setKind(S.view==="ayt"?"AYT":S.view==="brans"?"BRANS":"TYT",S.brans),drawEd())}
-    else if(k==="kr")karneAc();else if(k==="ibs")ibSinavAc("");else if(k==="ibt")ibTesAc("");
+    else if(k==="kr")karneAc();else if(k==="hz")hizliDeneme(S.view==="ayt"?"AYT":"TYT");else if(k==="ibs")ibSinavAc("");else if(k==="ibt")ibTesAc("");
     else if(k==="aj"){location.hash="ajanda";setTimeout(()=>ajOpen(null),60)}
     else if(k==="pl")planEdit(todayS());else planEdit(addDays(todayS(),1))});
 }

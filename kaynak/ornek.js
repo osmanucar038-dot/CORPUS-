@@ -49,7 +49,7 @@ const D={koc:null,koclarim:[],gelen:[{no:1,koc:"Örnek Koç",tarih:g(1),veri:{bl
  {id:"o2",ad:"Örnek Öğrenci 2",at:g(-3),son:new Date(Date.now()-2.2e8).toISOString(),dk:340,plan:null,yollanan:[],denemeler:[{kind:"TYT",name:"Örnek 1",date:g(-4),scores:S([["Türkçe",40,28,8],["Matematik",30,12,6]])}]}]};
 const Z=window.soloOrnekOgrenci(),zl=k=>Z.filter(d=>d.coll===k);
 D.ogrenciler.unshift({id:"o0",ad:"Zeynep (uydurma)",at:g(-40),son:new Date(Date.now()-24e5).toISOString(),dk:zl("log").filter(d=>d.id>=g(-6)).reduce((a,d)=>a+d.data.min,0),plan:{top:5,bitti:3},yollanan:[{tarih:g(-1),durum:"kabul"},{tarih:g(0),durum:"kabul"}],denemeler:zl("exams").filter(d=>d.data.kind!=="BRANS").map(d=>({kind:d.data.kind,name:d.data.name,date:d.data.date,scores:d.data.scores})).sort((a,b)=>a.date<b.date?1:-1).slice(0,6)});
-let O=[...D.ogrenciler];if((window.SOLO_AYAR||{}).kocHazir)D.koc={ad:"Deneme Koç",kod:"KRPS2345"};else D.ogrenciler=[];
+if((window.SOLO_AYAR||{}).bosOrnek)D.gelen=[];let O=[...D.ogrenciler];if((window.SOLO_AYAR||{}).kocHazir)D.koc={ad:"Deneme Koç",kod:"KRPS2345"};else D.ogrenciler=[];
 window.soloOrnekKoc=async(ne,a)=>{const h=t=>{throw new Error(t)};
  if(ne==="durum")return JSON.parse(JSON.stringify(D));if(ne==="ol"){D.koc={ad:a.p_ad,kod:D.koc?.kod||"KRPS2345"};if(!D.ogrenciler.length)D.ogrenciler=[...O]}
  else if(ne==="kod_yenile")D.koc.kod="YENY6789";else if(ne==="birak"){D.koc=null;D.ogrenciler=[]}
@@ -59,3 +59,6 @@ window.soloOrnekKoc=async(ne,a)=>{const h=t=>{throw new Error(t)};
  else if(ne==="veri")return a.p_ogrenci==="o0"?JSON.parse(JSON.stringify(Z)):window.soloOrnek().docs.filter(d=>a.p_ogrenci==="o1"||d.id==="tyt-ornek-1"||d.coll==="log");
  else if(ne==="yolla"){const o=D.ogrenciler.find(x=>x.id===a.p_ogrenci);o.yollanan=[...o.yollanan.filter(y=>!(y.tarih===a.p_tarih&&y.durum==="bekliyor")),{tarih:a.p_tarih,durum:"bekliyor"}].sort((x,y)=>x.tarih<y.tarih?-1:1)}
  return null}}
+
+/* Ön gösterimde yeni kullanıcı gibi boş başlar */
+if((window.SOLO_AYAR||{}).bosOrnek)window.soloOrnek=()=>({docs:[{coll:"meta",id:"config",data:{skin:"apple",temaV:1,series:[],topics:{}}}]});
