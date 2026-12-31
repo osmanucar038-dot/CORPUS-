@@ -8,8 +8,10 @@ Canlı: https://osmanucar038-dot.github.io/CORPUS-/ (GitHub Pages, `main` dalı,
 - `kaynak/corpus.html` — **asıl kaynak.** İşlev burada değişir.
 - `kaynak/shim.js` — `claude.use("db" | "assets")` çağrılarını Supabase'e bağlar, giriş ekranı.
 - `tema/apple.css`, `tema/apple.js` — Apple Koyu görünümü. Görünüm burada değişir. `tema/logo/` simgeler.
+- `tema/canli.css`, `tema/canli.js`, `tema/canli2.js`, `tema/canli3.js` — canlı temalar (Orman … Osman’ın Speciali), Apple iskeletinin üstünde. Seçim Daha > Tema, `meta/config.skin` (orman, sakura, special…). `dataset.skin` canlı temada da "apple" kalır, rengi `dataset.tema` seçer.
+- `kaynak/karne.js` — Karneden ekle: Okulizyon karnesini okur. `pdfoku.js`, `pdfoku-isci.js` kökte durur (pdf.js, Apache 2.0), değiştirme.
 - `kaynak/setup.sql` — veritabanı kurulumu (bilgi için, yeniden çalıştırma).
-- `app.html`, `index.html`, `yeni.html`, `shim.js`, `manifest.webmanifest`, simgeler — **üretilir, elle değiştirme.**
+- `app.html`, `index.html`, `yeni.html`, `shim.js`, `karne.js`, `manifest.webmanifest`, simgeler — **üretilir, elle değiştirme.**
 
 - `solo/` — CORPUS Solo, ayrı uygulama (`.../CORPUS-/solo/`). Kaynağı `solo` dalında, burada yalnız üretilmiş dosyaları durur. Elle değiştirme, silme.
 - `ogrenci/` — CORPUS Solo'nun çok kullanıcılı sürümü (`.../CORPUS-/ogrenci/`), ayrı Supabase projesi. Kaynağı `magaza` dalında, burada yalnız üretilmiş dosyaları durur. Elle değiştirme, silme.

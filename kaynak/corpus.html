@@ -120,6 +120,11 @@ dialog::backdrop{background:rgba(10,15,25,.55)}
 .note{font-size:13px;color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;z-index:50;display:none}
 .x{all:unset;cursor:pointer;font-size:22px;line-height:1;padding:6px 10px}
+/* karneden ekle, tema sayfası */
+.ykb{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.ek{border-top:1px solid var(--line);margin-top:14px}.ek>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mut);font-size:15px}
+.krk{background:color-mix(in srgb,var(--good) 16%,var(--bg2));border-radius:16px;padding:14px 16px;margin-bottom:14px;line-height:1.45}.warn+.fg{margin-top:14px}
+.onay{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.onay input{width:22px;height:22px;min-height:0!important;flex:none}
 /* ---- skins ---- */
 :root{--font:Manrope,system-ui,sans-serif;--hfont:var(--font);--rad:14px;--c1:#1e3a5f;--c2:#7c4dcc}
 body{font-family:var(--font)}h1,h2,h3,.kpi b,.ser b,.logo{font-family:var(--hfont)}
@@ -523,12 +528,12 @@ function lineChart(svg,series,max){
 function kodAuto(){try{if(!S.ready||S.view==="kodla")return;const L=kodList();if(!L.length)return;const seen=JSON.parse(localStorage.getItem("corpus-kodseen")||"[]");const ex=[...new Set(L.map(x=>x.e.id))].filter(id=>!seen.includes(id));if(!ex.length)return;localStorage.setItem("corpus-kodseen",JSON.stringify([...seen,...ex]));location.hash="kodla"}catch(e){}}
 function render(){setTimeout(kodAuto,0);
   charts.splice(0).forEach(r=>r.disconnect());
-  const GRP={tyt:"tyt",brans:"tyt",ayt:"tyt",konular:"konular",harita:"konular",tipler:"konular",defter:"more"};const g=GRP[S.view]||S.view;
+  const GRP={tyt:"tyt",brans:"tyt",ayt:"tyt",konular:"konular",harita:"konular",tipler:"konular",defter:"more",tema:"more"};const g=GRP[S.view]||S.view;
   document.querySelectorAll("#nav a").forEach(a=>{if(a.dataset.g===g)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(!S.ready)return;
   const m=$("main");m.classList.toggle("full",S.view==="fetih"||(S.view==="tipler"&&S.pn.mode==="pano"));m.classList.toggle("fmfull",S.view==="fetih"&&S.fm.mode==="map");
-  ({kodla:vKodla,panel:vPanel,tyt:vTYT,brans:vBrans,ayt:vAYT,konular:vKonu,harita:vMap,tipler:vTipler,ajanda:vAjanda,defter:vDefter,fetih:vFetih}[S.view]||vPanel)(m);
-  const SUB={tyt:[["tyt","TYT Genel"],["brans","TYT Branş"],["ayt","AYT"]],konular:[["konular","Kayıp özeti"],["harita","Konu durumu"],["tipler","Soru tipleri"]],more:[["defter","Yanlış defteri"],["ayar","Görünüm"]]}[g];
+  ({kodla:vKodla,panel:vPanel,tyt:vTYT,brans:vBrans,ayt:vAYT,konular:vKonu,harita:vMap,tipler:vTipler,ajanda:vAjanda,defter:vDefter,tema:vTema,fetih:vFetih}[S.view]||vPanel)(m);
+  const SUB={tyt:[["tyt","TYT Genel"],["brans","TYT Branş"],["ayt","AYT"]],konular:[["konular","Kayıp özeti"],["harita","Konu durumu"],["tipler","Soru tipleri"]],more:[["defter","Yanlış defteri"],["tema","Tema"],["ayar","Görünüm"]]}[g];
   if(SUB)m.insertAdjacentHTML("afterbegin",`<div class="subnav">${SUB.map(([h,l])=>h==="ayar"?`<label class="subsel">Görünüm <span id="skinSlot"></span></label>`:`<a href="#${h}" ${h===S.view?'aria-current="page"':""}>${l}</a>`).join("")}</div>`);
   const sl=document.getElementById("skinSlot");if(sl){const k=$("skin");k.hidden=false;sl.appendChild(k)}else{const k=$("skin");if(k.parentNode!==document.querySelector("header .bar")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}
 }
@@ -719,7 +724,7 @@ let ED=null;
 function openExam(id,preset){
   const src=id?S.exams.find(e=>e.id===id):null;
   ED=src?structuredClone(src):Object.assign({id:"",kind:"TYT",series:"",publisher:"",name:"",date:new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),scores:TPL.TYT.map(([d,q])=>({ders:d,soru:q,d:"",y:"",b:""})),mistakes:[]},preset||{});
-  ED.isNew=!src;ED.fill=true;if(src)ED.mistakes.forEach((m,i)=>m._i=i);
+  ED.isNew=!src;ED.fill=true;if(src)ED.mistakes.forEach((m,i)=>m._i=i);$("dfoot").onclick=null;
   drawEd();$("dlg").showModal();
 }
 function setKind(k,sid){
@@ -734,7 +739,7 @@ function drawEd(){
   const allDers=[...new Set([...e.scores.map(x=>x.ders),...e.mistakes.map(x=>x.ders),...(e.kind==="BRANS"&&s?.mistakeDers||[])])];
   const gaps=e.kind==="BRANS"&&e.isNew&&s?.fillGaps?missingNos(s.id,+e.no):[];
   $("dtitle").textContent=e.isNew?"Yeni deneme":label(e);
-  $("dbody").innerHTML=`
+  $("dbody").innerHTML=`${e._kn||""}
 <div class="fg">
 <label class="f">Tür<select id="eKind" ${e.isNew?"":"disabled"}><option value="TYT" ${e.kind==="TYT"?"selected":""}>TYT genel</option><option value="BRANS" ${e.kind==="BRANS"?"selected":""}>TYT branş</option><option value="AYT" ${e.kind==="AYT"?"selected":""}>AYT</option></select></label>
 ${e.kind==="BRANS"?`<label class="f">Seri<select id="eSer" ${e.isNew?"":"disabled"}>${S.cfg.series.map(x=>`<option value="${esc(x.id)}" ${x.id===e.series?"selected":""}>${esc(x.label)} (${esc(x.publisher)})</option>`).join("")}</select></label>
@@ -1673,10 +1678,38 @@ function suggest(){
   const pl=planOf(t);const pd=new Set((pl?.blocks||[]).filter(b=>b.done).map(b=>b.ders));
   return L.filter(([d,why])=>(d!=="Defter tekrarı"||due)&&(d!=="Fetih testi"||fhOpen())&&!pd.has(d)&&!done.has(map[d]));
 }
+/* ---------- KARNEDEN EKLE ----------
+   Okulizyon sonucu cihazda okunur (karne.js, pdfoku.js), deneme penceresi dolu açılır. Kaydet demeden hiçbir şey yazılmaz. */
+const kapatP=()=>{$("dlg").close();$("dfoot").onclick=null};
+// Ortak pencere. kaydet() false dönerse açık kalır.
+function pencere(baslik,govde,{kaydet,sil,etiket="Kaydet",silEtiket="Sil",vazEtiket="",vazgec}={}){
+  $("dtitle").textContent=baslik;$("dbody").innerHTML=govde;
+  $("dfoot").innerHTML=`${sil?`<button type="button" class="btn danger" id="pnSil">${silEtiket}</button>`:""}<span style="flex:1"></span><button type="button" class="btn ghost" id="pnVaz">${vazEtiket||(kaydet?"Vazgeç":"Kapat")}</button>${kaydet?`<button type="button" class="btn pri" id="pnKay">${etiket}</button>`:""}`;
+  $("dfoot").onclick=async ev=>{const t=ev.target.closest("button");if(!t)return;
+    if(t.id==="pnVaz"){kapatP();vazgec?.();return}
+    if(t.id==="pnSil"){if(!t.dataset.sure){t.dataset.sure=1;t.textContent="Emin misin?";return}t.disabled=true;if(await sil()!==false)kapatP();else t.disabled=false;return}
+    if(t.id==="pnKay"){t.disabled=true;const r=await kaydet();t.disabled=false;if(r!==false)kapatP()}};
+  if(!$("dlg").open)$("dlg").showModal();$("dbody").scrollTop=0;
+}
+/* --- karneden deneme ekleme (Okulizyon) --- */
+function karneAc(){pencere("Karneden ekle",`<p>Okulizyon'da denemenin sonuç sayfasını aç, sayfanın PDF'ini al ve buradan seç.</p><label class="btn pri">PDF seç<input type="file" id="krF" accept="application/pdf,.pdf" hidden></label><p class="note" id="krD" role="status">Dosya cihazında okunur, hiçbir yere gönderilmez.</p>
+<details class="ek"><summary>PDF nasıl alınır?</summary><p><b>iPhone, iPad: Safari</b></p><ol><li>Sonuç sayfasını aç, ekran görüntüsü al.</li><li>Küçük resme dokun, üstten <b>Tam Sayfa</b>'yı seç.</li><li>PDF olarak Dosyalar'a kaydet.</li></ol><p><b>iPhone, iPad: Chrome</b></p><ol><li>Sonuç sayfasını aç, paylaş simgesine dokun, listeden <b>Yazdır</b>'ı seç.</li><li>Açılan yazdırma ekranında paylaş simgesine dokun.</li><li><b>Dosyalar'a Kaydet</b>'i seç.</li></ol><p><b>Android: Chrome</b></p><ol><li>Sonuç sayfasını aç.</li><li>⋮ > Paylaş > <b>Yazdır</b>'a dokun.</li><li>Yazıcı olarak <b>PDF olarak kaydet</b>'i seç, kaydet.</li></ol><p class="note">Android'de ekran görüntüsü işe yaramaz, resimdeki yazı okunmaz.</p><p><b>Bilgisayar</b></p><p>Yazdır, sonra PDF olarak kaydet.</p></details>
+<details class="ek"><summary>PDF yerine metin yapıştır</summary><label class="f">Sonuç sayfasında hepsini seç, kopyala, buraya yapıştır<textarea id="krM" rows="5" autocapitalize="none" spellcheck="false"></textarea></label><div class="ykb"><button type="button" class="btn ghost" id="krO">Metni oku</button></div></details>`);
+  const de=(t,h)=>{const d=$("krD");if(d){d.textContent=t;d.style.color=h?"var(--bad)":""}};
+  $("krF").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;if(f.size>3e7){de("Dosya çok büyük.",1);return}de("Okunuyor…");let t;try{t=await soloKarne.pdf(f)}catch(e){console.warn(e);de(/password/i.test(e?.name||"")?"PDF şifreli, açılamadı.":"PDF okunamadı. Metin yapıştırmayı dene.",1);return}
+    if(!$("krF"))return;if(t.trim().length<50){de("Bu PDF fotoğraf gibi, içinde yazı yok. Tam Sayfa PDF al ya da metni yapıştır.",1);return}karneAktar(t,de)};
+  $("krO").onclick=()=>karneAktar($("krM").value,de)}
+function karneAktar(t,de){let r;try{r=soloKarne.oku(t,(k,d)=>[...new Set([...groupsFor(d),...Object.keys(S.cfg.topics||{}).filter(x=>x.startsWith(k+"|"+d+"|")).map(x=>x.split("|").slice(2).join("|"))])],"say")}catch(e){console.warn(e)}
+  if(!r){de("Bunda soru listesi bulamadım. Kazanımların göründüğü sonuç sayfasını seç.",1);return}
+  const T=r.toplam,ayni=r.karne&&!r.uyari.length,var_=S.exams.some(e=>e.kind===r.kind&&e.name&&e.name.toLocaleLowerCase("tr")===r.ad.toLocaleLowerCase("tr"));
+  const n=[...r.uyari,...(var_?["Bu adda bir denemen zaten var"]:[])];
+  kapatP();openExam(null,{kind:r.kind,name:r.ad,scores:r.scores,mistakes:r.mistakes,_kn:`<div class="${n.length?"warn":"krk"}"><b>${T.d} doğru, ${T.y} yanlış, ${T.b} boş okundu.</b> ${ayni?"Karnedeki toplamla aynı.":""}${n.map(x=>`<br>${esc(x)}.`).join("")}<br>Karnede tarih yazmıyor, <b>tarihi sen seç</b>. Konulara göz at, sonra Kaydet.</div>`})}
+
 function addMenu(){
   $("dtitle").textContent="Ne eklemek istiyorsun?";
   $("dbody").innerHTML=`<div class="addm">
 <button type="button" data-am="ex"><b>Deneme sonucu</b><span>TYT, AYT ya da branş. İstersen fotoğrafları bana at, ben işlerim.</span></button>
+<button type="button" data-am="kr"><b>Karneden ekle</b><span>Okulizyon PDF'i. Netler, yanlışlar ve kazanımlar dolar.</span></button>
 <button type="button" data-am="aj"><b>Bugünün ajandası</b><span>Soru sayıları ve çalışma süresi.</span></button>
 <button type="button" data-am="pl"><b>Bugünün planı</b><span>Dersleri ve sırayı değiştir.</span></button>
 <button type="button" data-am="pt"><b>Yarının planı</b><span>Akşam yaz, sabah düşünme.</span></button></div>`;
@@ -1685,6 +1718,7 @@ function addMenu(){
   $("amX").onclick=()=>d.close();
   $("dbody").querySelectorAll("[data-am]").forEach(b=>b.onclick=()=>{const k=b.dataset.am;d.close();
     if(k==="ex"){$("newBtn")?.click()||(openExam(null),ED.isNew=true,setKind(S.view==="ayt"?"AYT":S.view==="brans"?"BRANS":"TYT",S.brans),drawEd())}
+    else if(k==="kr")karneAc();
     else if(k==="aj"){location.hash="ajanda";setTimeout(()=>ajOpen(null),60)}
     else if(k==="pl")planEdit(todayS());else planEdit(addDays(todayS(),1))});
 }
@@ -1720,11 +1754,11 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t
   if(t.id==="nowBtn")nowPick(false);else if(t.id==="nowNext")nowPick(true);else if(t.id==="planTm")planEdit(addDays(todayS(),1));else if(t.id==="planTd")planEdit(todayS());else if(t.dataset.pdone)planToggle(t.dataset.pdone,true)});
 document.addEventListener("change",ev=>{const t=ev.target;if(t.dataset.pchk)planToggle(t.dataset.pchk,t.checked);else if(t.dataset.hk!=null&&!t.closest("dialog")){const[a,b]=t.dataset.hk.split("|");setHk(a,b,t.value)}});
 
-$("dlg").addEventListener("close",()=>{ED=null;render()});
+$("dlg").addEventListener("close",()=>{if($("dlg").open)return;/* menüden pencereye geçince ED silinmesin */ED=null;render()});
 function applySkin(k,save){k=k||"";if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;try{localStorage.setItem("corpus-skin",k)}catch(e){}if(save&&S.db&&S.ready&&(S.cfg.skin||"")!==k)saveCfg({skin:k});render()}
 $("skin").addEventListener("change",e=>applySkin(e.target.value,true));
 try{$("skin").value=localStorage.getItem("corpus-skin")||""}catch(e){}
-function route(){const h=location.hash.slice(1);S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler"].includes(h)?h:"panel";render();scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler","tema"].includes(h)?h:"panel";render();scrollTo(0,0)}
 addEventListener("hashchange",route);
 
 /* ---------- data ---------- */

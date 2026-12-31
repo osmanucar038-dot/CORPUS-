@@ -24,12 +24,13 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #agIn{background:#22d3ee;color:#04121c}#agUp{background:transparent;color:#9fb4d0;border:1px solid #ffffff22!important}
 </style>
 <script src="supabase.js"></script>
+<script src="karne.js"></script>
 <script src="shim.js"></script>'''
 src=src.replace('<meta name="viewport" content="width=device-width,initial-scale=1">',head,1)
 assert 'shim.js' in src
 src=re.sub(r'<meta name="claude:search"[^>]*>','',src)
 V=str(int(__import__('time').time()))
-src=src.replace('src="supabase.js"','src="supabase.js?v='+V+'"').replace('src="shim.js"','src="shim.js?v='+V+'"')
+src=src.replace('src="supabase.js"','src="supabase.js?v='+V+'"').replace('src="shim.js"','src="shim.js?v='+V+'"').replace('src="karne.js"','src="karne.js?v='+V+'"')
 open(R/'app.html','w',encoding='utf-8').write(src)
 head2=head.split('<style>')[0]
 open(R/'index.html','w',encoding='utf-8').write('<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>CORPUS</title>'+head2+'<style>html,body{background:#050b18}</style><script>location.replace("app.html?v="+Date.now()+location.hash)</script></head><body></body></html>')
@@ -38,4 +39,4 @@ print("ok")
 
 # yeni tasarım reddedildi (21 Ara); açık kalan sayfa eskiye yönlensin
 open(R/'yeni.html','w',encoding='utf-8').write('<!DOCTYPE html><meta charset="utf-8"><script>try{localStorage.removeItem("corpus-ui")}catch(e){}location.replace("app.html?v="+Date.now())</script>')
-shutil.copy(K/'shim.js',R/'shim.js')
+for a in ('shim.js','karne.js'):shutil.copy(K/a,R/a)
