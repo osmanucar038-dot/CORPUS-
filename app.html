@@ -23,15 +23,16 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate button{font:inherit;font-size:17px;font-weight:700;padding:14px;border-radius:12px;border:0;cursor:pointer}
 #agIn{background:#22d3ee;color:#04121c}#agUp{background:transparent;color:#9fb4d0;border:1px solid #ffffff22!important}
 #authGate{overflow:auto;padding:24px 0}#authGate fieldset{border:0;padding:0;margin:0;display:grid;gap:4px}#authGate legend{padding:0;margin-bottom:4px;font-weight:700}#authGate label{display:flex;gap:12px;align-items:center;min-height:44px;font-size:16px;line-height:1.35}#authGate label[hidden]{display:none}#authGate label input{width:22px;height:22px;padding:0;margin:0;flex:none}
-#authGate .agK{font-size:14px;line-height:1.5}#authGate button.agL{background:none;border:0;padding:12px 4px;margin:-12px 0;font-size:14px;font-weight:600;color:#4da3ff}
-#metin{position:fixed;inset:0;z-index:10000;background:#000;color:#f5f5f7;overflow:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#metin .mt{max-width:680px;margin:0 auto;padding:16px 20px 64px;font:17px/1.6 -apple-system,system-ui,sans-serif}#metin button{position:sticky;top:12px;float:right;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:#0a84ff;color:#fff;font:600 16px system-ui}#metin h1{line-height:1.2;clear:none}#metin h2{margin-top:2em;font-size:20px}#metin a{color:#4da3ff}
+#authGate .agK{font-size:14px;line-height:1.5}#authGate .agR{background:none;color:#4da3ff;padding:10px}#authGate button.agL{background:none;border:0;padding:12px 4px;margin:-12px 0;font-size:14px;font-weight:600;color:#4da3ff}
+#metin{position:fixed;inset:0;z-index:10000;background:#000;color:#f5f5f7;overflow:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#metin .mt{max-width:680px;margin:0 auto;padding:16px 20px 64px;font:17px/1.6 -apple-system,system-ui,sans-serif}#metin .mt>button{position:sticky;top:12px;float:right;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:#0a84ff;color:#fff;font:600 16px system-ui}#metin h1{line-height:1.2;clear:none}#metin h2{margin-top:2em;font-size:20px}#metin a{color:#4da3ff}
 </style>
-<script src="supabase.js?v=1798718297"></script>
-<script src="ayar.js?v=1798718297"></script>
-<script src="ornek.js?v=1798718297"></script>
-<script src="yerel.js?v=1798718297"></script>
-<script src="karne.js?v=1798718297"></script>
-<script src="shim.js?v=1798718297"></script>
+<script src="supabase.js?v=1798719483"></script>
+<script src="ayar.js?v=1798719483"></script>
+<script src="ornek.js?v=1798719483"></script>
+<script src="yerel.js?v=1798719483"></script>
+<script src="karne.js?v=1798719483"></script>
+<script src="rehber.js?v=1798719483"></script>
+<script src="shim.js?v=1798719483"></script>
 <title>CORPUS Solo</title>
 
 <style>
@@ -864,14 +865,14 @@ function lineChart(svg,series,max){
 function kodAuto(){try{if(solo.salt||ib()||!S.ready||S.view!=="panel"||$("dlg").open)return;const L=kodList();if(!L.length)return;const seen=JSON.parse(localStorage.getItem("solo-kodseen")||"[]");const ex=[...new Set(L.map(x=>x.e.id))].filter(id=>!seen.includes(id));if(!ex.length)return;localStorage.setItem("solo-kodseen",JSON.stringify([...seen,...ex]));location.hash="kodla"}catch(e){}}
 function render(){setTimeout(kodAuto,0);
   charts.splice(0).forEach(r=>r.disconnect());
-  const GRP={tyt:"tyt",brans:"tyt",ayt:"tyt",konular:"konular",harita:"konular",tipler:"konular",defter:"more",yonet:"more",notlar:"more",koc:"more"};const g=GRP[S.view]||S.view;
+  const GRP={tyt:"tyt",brans:"tyt",ayt:"tyt",konular:"konular",harita:"konular",tipler:"konular",defter:"more",yonet:"more",notlar:"more",koc:"more",rehber:"more"};const g=GRP[S.view]||S.view;
   document.querySelectorAll("#nav a").forEach(a=>{if(a.dataset.g===g)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(!S.ready)return;
   if(ib()&&["fetih","kodla"].includes(S.view))S.view="panel";
   const m=$("main");m.classList.toggle("full",S.view==="fetih"||(S.view==="tipler"&&S.pn.mode==="pano"));m.classList.toggle("fmfull",S.view==="fetih"&&S.fm.mode==="map");
   const IBV=ib()&&{tyt:ibSinavlar,brans:ibDersler,ayt:ibTeslimler,konular:ibKonular,harita:ibKonular,tipler:ibKonular}[S.view];
-  {const k=$("skin");if(k&&k.closest("main")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}(IBV||{kodla:vKodla,panel:vPanel,tyt:vTYT,brans:vBrans,ayt:vAYT,konular:vKonu,harita:vMap,tipler:vTipler,yonet:vYonet,notlar:vNotlar,koc:vKoc,ajanda:vAjanda,defter:vDefter,fetih:vFetih}[S.view]||vPanel)(m);if(S.view==="panel"&&k2On())k2Panel(m);
-  const SUB={tyt:ib()?[["tyt","Sınavlar"],["brans","Dersler"],["ayt","Teslimler"]]:[["tyt","TYT Genel"],["brans","TYT Branş"],["ayt","AYT"]],konular:!ib()&&[["konular","Kayıp özeti"],["harita","Konu durumu"],["tipler","Soru tipleri"]],more:solo.salt?[["defter","Yanlış defteri"]]:[["defter","Yanlış defteri"],["koc","Koçluk"],["yonet","Yönetim"],["notlar","Yama notları"],["ayar","Görünüm"]]}[g];
+  {const k=$("skin");if(k&&k.closest("main")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}(IBV||{kodla:vKodla,panel:vPanel,tyt:vTYT,brans:vBrans,ayt:vAYT,konular:vKonu,harita:vMap,tipler:vTipler,yonet:vYonet,notlar:vNotlar,koc:vKoc,rehber:vRehber,ajanda:vAjanda,defter:vDefter,fetih:vFetih}[S.view]||vPanel)(m);if(S.view==="panel"&&k2On())k2Panel(m);
+  const SUB={tyt:ib()?[["tyt","Sınavlar"],["brans","Dersler"],["ayt","Teslimler"]]:[["tyt","TYT Genel"],["brans","TYT Branş"],["ayt","AYT"]],konular:!ib()&&[["konular","Kayıp özeti"],["harita","Konu durumu"],["tipler","Soru tipleri"]],more:solo.salt?[["defter","Yanlış defteri"]]:[["defter","Yanlış defteri"],["koc","Koçluk"],["rehber","Rehber"],["yonet","Yönetim"],["notlar","Yama notları"],["ayar","Görünüm"]]}[g];
   if(SUB)m.insertAdjacentHTML("afterbegin",`<div class="subnav">${SUB.map(([h,l])=>h==="ayar"?`<label class="subsel">Görünüm <span id="skinSlot"></span></label>`:`<a href="#${h}" ${h===S.view?'aria-current="page"':""}>${l}${h==="notlar"&&yamaYeni()?'<i class="yny" role="img" aria-label="yeni"></i>':""}</a>`).join("")}</div>`);
   document.querySelector("#nav .morelink").classList.toggle("yni",yamaYeni());
   const sl=document.getElementById("skinSlot");if(sl){const k=$("skin");k.hidden=false;sl.appendChild(k)}else{const k=$("skin");if(k.parentNode!==document.querySelector("header .bar")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}
@@ -2233,7 +2234,7 @@ async function dosyaVer(f){if(solo.yerel){try{return await solo.yerel.dosya(f)}c
 /* --- yama notları --- */
 // Kullanıcının göreceği her yenilik ya da düzeltme yayınlanırken en üste yeni kayıt olarak yazılır. no bir artar, eski kayıt değişmez.
 const YAMA=[
-{no:9,t:"2026-12-31",ad:"Koçluk",yeni:["<b>Koçuna bağlan:</b> Daha > Koçluk'ta koçunun kodunu gir. Neyi paylaştığını görüp onaylarsın, istediğin an ayrılırsın.","<b>Koçlar için:</b> Tek kodla bütün öğrencilerin bağlanır. Denemelerini, planını ve çalışma saatlerini görürsün.","<b>Program gönderme:</b> Koçun program yollar, sen kabul edince planına girer."],duzelt:[]},
+{no:9,t:"2026-12-31",ad:"Koçluk ve rehber",yeni:["<b>Rehber:</b> Daha > Rehber. Ana ekrana ekleme, yapay zekâ bağlama ve günlük kullanım adım adım. Her konunun linkini arkadaşına atabilirsin.","<b>Koçuna bağlan:</b> Daha > Koçluk'ta koçunun kodunu gir. Neyi paylaştığını görüp onaylarsın, istediğin an ayrılırsın.","<b>Koçlar için:</b> Tek kodla bütün öğrencilerin bağlanır. Denemelerini, planını ve çalışma saatlerini görürsün.","<b>Program gönderme:</b> Koçun program yollar, sen kabul edince planına girer."],duzelt:[]},
 {no:8,t:"2026-12-31",ad:"IB dersleri",yeni:["<b>Ders ekranı kendiliğinden açılır:</b> Yönetim > Alan'dan IB'yi seçince altı dersini hemen girersin.","<b>Yapay zekâ:</b> Yazdığın sınavın dersi listende yoksa önce dersi ekler."],duzelt:[]},
 {no:7,t:"2026-12-31",ad:"IB modu",yeni:["<b>IB Diploma:</b> Yönetim > Alan'dan seç. Altı dersini HL ya da SL olarak yaz, hedef notunu gir.","<b>Sınavlar:</b> Paper ve IA puanlarını gir, yüzdeni ve notunu izle. 45 üzerinden toplamını, TOK ve EE puanını ve diploma koşullarını gösterir.","<b>Teslimler:</b> IA, EE, TOK ve CAS tarihlerin. Yaklaşanlar Bugün ekranında.","<b>Geri dönüş:</b> YKS kayıtların silinmez, alanı değiştirince yine görünür."],duzelt:[]},
 {no:6,t:"2026-12-31",ad:"Eşit Ağırlık",yeni:["<b>Eşit Ağırlık alanı:</b> AYT dersleri Matematik, Geometri, Edebiyat, Tarih-1 ve Coğrafya-1 olur. Değiştirmek için: Yönetim > Alan.","<b>Her yerde geçerli:</b> Deneme girişi, hedef net, konular, plan, ajanda, Fetih ve Karneden ekle alanına uyar. Eski kayıtların değişmez."],duzelt:[]},
@@ -2244,6 +2245,7 @@ const YAMA=[
 {no:1,t:"2026-12-30",ad:"Hedefler ve yapay zekâ",yeni:["<b>Hedef net:</b> Ders ders hedef yaz, ne kadar kaldığını gör.","<b>Sınava kalan gün:</b> Bugün ekranında.","<b>Yapay zekâ bağlantısı:</b> Claude, Grok ya da benzerini kendi hesabına bağla."],duzelt:["Ham kayıtlar, yanlışlıkla bozulmasın diye Gelişmiş'in altına indi."]}];
 let yamaOk=0;try{yamaOk=+localStorage.getItem("ogrenci-yama")||0}catch(e){}
 function yamaYeni(){return YAMA[0].no>yamaOk}
+function vRehber(m){window.rehberCiz(m,S.yon,k=>{location.hash="rehber"+(k?"/"+k:"")})}
 function vNotlar(m){const eski=yamaOk,L=(b,x)=>x.length?`<h3>${b}</h3><ul>${x.map(y=>`<li>${y}</li>`).join("")}</ul>`:"";
   if(yamaYeni()){S.yamaEski=eski;yamaOk=YAMA[0].no;try{localStorage.setItem("ogrenci-yama",yamaOk)}catch(e){}}
   m.innerHTML=`<h1>Yama notları</h1><p class="sub">Uygulamaya eklenenler ve düzeltilenler. En yenisi üstte.</p>${YAMA.map(y=>`<section class="card yma"><p class="note">${fd(y.t)}${y.no>(S.yamaEski??eski)?' · <b class="ynb">Yeni</b>':""}</p><h2>${y.ad}</h2>${L("Yeni",y.yeni)}${L("Düzeltilen",y.duzelt)}</section>`).join("")}`}
@@ -2321,16 +2323,13 @@ function geziCiz(){let k=$("gz");if(!k){k=document.createElement("section");k.id
 function geziKapat(bitti){const son=gz?.son;gz=null;$("gz")?.remove();document.body.classList.remove("gzn");turBitir();location.hash="panel";if(bitti&&son)setTimeout(tur3,250)}
 document.addEventListener("click",ev=>{const d=ev.target.closest("[data-gz]")?.dataset.gz;if(!d||!gz)return;if(d==="son")geziKapat();else if(d==="geri")gezi(gz.i-1,gz.son);else if(gz.i<gzL().length-1)gezi(gz.i+1,gz.son);else geziKapat(true)});
 addEventListener("hashchange",()=>{if(!gz)return;const n=gzL().findIndex(x=>x[1].includes(geziYol()));if(n>=0&&n!==gz.i){gz.i=n;geziCiz()}});
-function tur3(){turBitir();pencere("Nereden başlayalım?",`<div class="yl"><button type="button" data-tur="deneme"><div><b>${ib()?"Bir sınav gir":S.exams.length?"Yeni deneme gir":"İlk denemeni gir"}</b><span>${ib()?"Puanların ve kayıp konular":"Netlerin ve yanlışların"}</span></div></button><button type="button" data-tur="konu"><div><b>${ib()?"Teslimlerini yaz":"Konularını işaretle"}</b><span>${ib()?"IA, EE ve TOK tarihleri":"Bildiğin, bilmediğin konular"}</span></div></button><button type="button" data-tur="plan"><div><b>Bugünü planla</b><span>Çalışacağın dersler</span></div></button></div><p class="note">Her şeyi değiştirdiğin yer Daha > Yönetim. Yanlış yaparsan altta çıkan Geri al'a dokun.</p>`,{vazEtiket:"Şimdilik kapat"})}
-document.addEventListener("click",ev=>{const t=ev.target.closest("[data-tur]")?.dataset.tur;if(!t)return;kapat();if(ib()&&t!=="plan"){location.hash=t==="deneme"?"tyt":"ayt";if(t==="deneme")setTimeout(()=>ibSinavAc(""),80);return}if(t==="deneme")openExam(null);else if(t==="plan")planEdit(todayS());else location.hash="harita"});
+function tur3(){turBitir();pencere("Nereden başlayalım?",`<div class="yl"><button type="button" data-tur="rehber"><div><b>Ana ekrana ekle</b><span>Telefonunda uygulama gibi açılsın</span></div></button><button type="button" data-tur="deneme"><div><b>${ib()?"Bir sınav gir":S.exams.length?"Yeni deneme gir":"İlk denemeni gir"}</b><span>${ib()?"Puanların ve kayıp konular":"Netlerin ve yanlışların"}</span></div></button><button type="button" data-tur="konu"><div><b>${ib()?"Teslimlerini yaz":"Konularını işaretle"}</b><span>${ib()?"IA, EE ve TOK tarihleri":"Bildiğin, bilmediğin konular"}</span></div></button><button type="button" data-tur="plan"><div><b>Bugünü planla</b><span>Çalışacağın dersler</span></div></button></div><p class="note">Her şeyi değiştirdiğin yer Daha > Yönetim. Yanlış yaparsan altta çıkan Geri al'a dokun.</p>`,{vazEtiket:"Şimdilik kapat"})}
+document.addEventListener("click",ev=>{const t=ev.target.closest("[data-tur]")?.dataset.tur;if(!t)return;kapat();if(t==="rehber"){location.hash="rehber/ekran";return}if(ib()&&t!=="plan"){location.hash=t==="deneme"?"tyt":"ayt";if(t==="deneme")setTimeout(()=>ibSinavAc(""),80);return}if(t==="deneme")openExam(null);else if(t==="plan")planEdit(todayS());else location.hash="harita"});
 // Turu görmemiş herkeste bir kez açılır. Ayarları daha önce yapmış olan yalnız panel gezisini görür.
 function turKontrol(){if(solo.salt||S.turGor||!S.ready||solo.ornek||S.view!=="panel"||S.cfg.turBitti&&S.cfg.turPanel||gz||$("dlg").open||document.getElementById("authGate"))return;S.turGor=true;S.cfg.turBitti?gezi(0):tur1()}
 
 /* --- yapay zekâ bağlantısı --- */
-const YZA={Claude:["claude.ai'yi tarayıcıda aç, Connectors (Bağlayıcılar) sayfasına gir.","Add custom connector (Özel bağlayıcı ekle) seç."],
-Grok:["Grok'ta Ayarlar > Bağlayıcılar'ı aç. Tarayıcıda: grok.com/connectors.","Yeni bağlayıcı, sonra Özel seç."],
-Mistral:["chat.mistral.ai'yi tarayıcıda aç, Connectors sayfasına gir.","+ Add Connector, sonra Custom MCP Connector seç."],
-"Başka":["Yapay zekânın ayarlarında bağlayıcılar (Connectors, MCP) bölümünü bul.","Özel ya da uzaktan MCP bağlantısı ekle."]};
+const YZA=window.YZ_ADIM;/* adımlar kaynak/rehber.js içinde */
 const YZS=["CORPUS bağlayıcısını kullan. Son 3 denememi karşılaştır, hangi derste düştüğümü söyle.","CORPUS bağlayıcısını kullan. Son denemelerimde en çok kaçırdığım 5 konuyu bul ve hangi sırayla çalışacağımı söyle.","CORPUS bağlayıcısını kullan. Ayarlardaki hedef netlerime bak, hedefe en uzak olduğum üç dersi ve nedenini söyle.","CORPUS bağlayıcısını kullan. Son 7 günlük ajandama bak, eksik bıraktığım dersleri söyle.","CORPUS bağlayıcısını kullan. Yanlışlarımdaki hata türlerine bak, en sık yaptığım hatayı ve nasıl azaltacağımı söyle."];
 const YZS_IB=["Son IB sınavlarımı karşılaştır, hangi derste düştüğümü söyle.","IB derslerimin notlarına ve hedeflerime bak, hedefe en uzak olduğum üç dersi söyle.","Sınavlarda en çok puan kaybettiğim 5 konuyu bul ve hangi sırayla çalışacağımı söyle.","Teslim tarihlerime bak, önümüzdeki dört haftayı planla.","Son 7 günlük ajandama bak, eksik bıraktığım dersleri söyle."].map(x=>"CORPUS bağlayıcısını kullan. "+x);
 const yzsL=()=>ib()?YZS_IB:YZS;
@@ -2800,7 +2799,7 @@ $("dlg").addEventListener("close",()=>{if($("dlg").open)return;ED=null;render()}
 function applySkin(k,save){k=k||"";k=skinAd(k);$("skin").value=k;skinYaz(k);try{localStorage.setItem("solo-skin",k)}catch(e){}if(save&&S.db&&S.ready&&(S.cfg.skin||"")!==k)saveCfg({skin:k});render()}
 $("skin").addEventListener("change",e=>applySkin(e.target.value,true));
 {let k="";try{k=localStorage.getItem("solo-skin")}catch(e){}k=skinAd(k);$("skin").value=k;skinYaz(k)}
-function route(){const[h,alt]=location.hash.slice(1).split("/");S.yon=alt||"";S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler","yonet","notlar","koc"].includes(h)?h:"panel";if(solo.salt&&["yonet","notlar","koc","kodla"].includes(S.view))S.view="panel";if(S.view==="koc"&&S.ready)kocOku();render();scrollTo(0,0)}
+function route(){const[h,alt]=location.hash.slice(1).split("/");S.yon=alt||"";S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler","yonet","notlar","koc","rehber"].includes(h)?h:"panel";if(solo.salt&&["yonet","notlar","koc","kodla"].includes(S.view))S.view="panel";if(S.view==="koc"&&S.ready)kocOku();render();scrollTo(0,0)}
 addEventListener("hashchange",route);
 
 /* ---------- data ---------- */

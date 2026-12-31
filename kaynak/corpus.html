@@ -479,14 +479,14 @@ function lineChart(svg,series,max){
 function kodAuto(){try{if(solo.salt||ib()||!S.ready||S.view!=="panel"||$("dlg").open)return;const L=kodList();if(!L.length)return;const seen=JSON.parse(localStorage.getItem("solo-kodseen")||"[]");const ex=[...new Set(L.map(x=>x.e.id))].filter(id=>!seen.includes(id));if(!ex.length)return;localStorage.setItem("solo-kodseen",JSON.stringify([...seen,...ex]));location.hash="kodla"}catch(e){}}
 function render(){setTimeout(kodAuto,0);
   charts.splice(0).forEach(r=>r.disconnect());
-  const GRP={tyt:"tyt",brans:"tyt",ayt:"tyt",konular:"konular",harita:"konular",tipler:"konular",defter:"more",yonet:"more",notlar:"more",koc:"more"};const g=GRP[S.view]||S.view;
+  const GRP={tyt:"tyt",brans:"tyt",ayt:"tyt",konular:"konular",harita:"konular",tipler:"konular",defter:"more",yonet:"more",notlar:"more",koc:"more",rehber:"more"};const g=GRP[S.view]||S.view;
   document.querySelectorAll("#nav a").forEach(a=>{if(a.dataset.g===g)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(!S.ready)return;
   if(ib()&&["fetih","kodla"].includes(S.view))S.view="panel";
   const m=$("main");m.classList.toggle("full",S.view==="fetih"||(S.view==="tipler"&&S.pn.mode==="pano"));m.classList.toggle("fmfull",S.view==="fetih"&&S.fm.mode==="map");
   const IBV=ib()&&{tyt:ibSinavlar,brans:ibDersler,ayt:ibTeslimler,konular:ibKonular,harita:ibKonular,tipler:ibKonular}[S.view];
-  (IBV||{kodla:vKodla,panel:vPanel,tyt:vTYT,brans:vBrans,ayt:vAYT,konular:vKonu,harita:vMap,tipler:vTipler,yonet:vYonet,notlar:vNotlar,koc:vKoc,ajanda:vAjanda,defter:vDefter,fetih:vFetih}[S.view]||vPanel)(m);
-  const SUB={tyt:ib()?[["tyt","Sınavlar"],["brans","Dersler"],["ayt","Teslimler"]]:[["tyt","TYT Genel"],["brans","TYT Branş"],["ayt","AYT"]],konular:!ib()&&[["konular","Kayıp özeti"],["harita","Konu durumu"],["tipler","Soru tipleri"]],more:solo.salt?[["defter","Yanlış defteri"]]:[["defter","Yanlış defteri"],["koc","Koçluk"],["yonet","Yönetim"],["notlar","Yama notları"],["ayar","Görünüm"]]}[g];
+  (IBV||{kodla:vKodla,panel:vPanel,tyt:vTYT,brans:vBrans,ayt:vAYT,konular:vKonu,harita:vMap,tipler:vTipler,yonet:vYonet,notlar:vNotlar,koc:vKoc,rehber:vRehber,ajanda:vAjanda,defter:vDefter,fetih:vFetih}[S.view]||vPanel)(m);
+  const SUB={tyt:ib()?[["tyt","Sınavlar"],["brans","Dersler"],["ayt","Teslimler"]]:[["tyt","TYT Genel"],["brans","TYT Branş"],["ayt","AYT"]],konular:!ib()&&[["konular","Kayıp özeti"],["harita","Konu durumu"],["tipler","Soru tipleri"]],more:solo.salt?[["defter","Yanlış defteri"]]:[["defter","Yanlış defteri"],["koc","Koçluk"],["rehber","Rehber"],["yonet","Yönetim"],["notlar","Yama notları"],["ayar","Görünüm"]]}[g];
   if(SUB)m.insertAdjacentHTML("afterbegin",`<div class="subnav">${SUB.map(([h,l])=>h==="ayar"?`<label class="subsel">Görünüm <span id="skinSlot"></span></label>`:`<a href="#${h}" ${h===S.view?'aria-current="page"':""}>${l}${h==="notlar"&&yamaYeni()?'<i class="yny" role="img" aria-label="yeni"></i>':""}</a>`).join("")}</div>`);
   document.querySelector("#nav .morelink").classList.toggle("yni",yamaYeni());
   const sl=document.getElementById("skinSlot");if(sl){const k=$("skin");k.hidden=false;sl.appendChild(k)}else{const k=$("skin");if(k.parentNode!==document.querySelector("header .bar")){k.hidden=true;document.querySelector("header .bar").appendChild(k)}}
@@ -1682,7 +1682,7 @@ $("dlg").addEventListener("close",()=>{if($("dlg").open)return;ED=null;render()}
 function applySkin(k,save){k=k||"";if(k)document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;$("skin").value=k;try{localStorage.setItem("solo-skin",k)}catch(e){}if(save&&S.db&&S.ready&&(S.cfg.skin||"")!==k)saveCfg({skin:k});render()}
 $("skin").addEventListener("change",e=>applySkin(e.target.value,true));
 try{$("skin").value=localStorage.getItem("solo-skin")||""}catch(e){}
-function route(){const[h,alt]=location.hash.slice(1).split("/");S.yon=alt||"";S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler","yonet","notlar","koc"].includes(h)?h:"panel";if(solo.salt&&["yonet","notlar","koc","kodla"].includes(S.view))S.view="panel";if(S.view==="koc"&&S.ready)kocOku();render();scrollTo(0,0)}
+function route(){const[h,alt]=location.hash.slice(1).split("/");S.yon=alt||"";S.view=["panel","tyt","brans","ayt","konular","harita","ajanda","defter","fetih","kodla","tipler","yonet","notlar","koc","rehber"].includes(h)?h:"panel";if(solo.salt&&["yonet","notlar","koc","kodla"].includes(S.view))S.view="panel";if(S.view==="koc"&&S.ready)kocOku();render();scrollTo(0,0)}
 addEventListener("hashchange",route);
 
 /* ---------- data ---------- */

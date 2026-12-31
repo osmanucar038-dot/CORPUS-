@@ -80,8 +80,9 @@ const donus=()=>AYAR.web?AYAR.web.replace(/\/?$/,"/")+"app.html":location.origin
 // Yasal metinler uygulamanın içinde açılır
 async function metinAc(ad){const k=document.createElement("div");k.id="metin";k.innerHTML='<div class="mt"><button type="button" class="btn">Kapat</button><article>Yükleniyor…</article></div>';document.body.appendChild(k);const kp=()=>k.remove();k.querySelector("button").onclick=kp;k.querySelector("button").focus();
   try{const t=await fetch("yasal/"+ad+".html").then(r=>{if(!r.ok)throw 0;return r.text()});const m=new DOMParser().parseFromString(t,"text/html").querySelector("main");k.querySelector("article").replaceChildren(...m.childNodes)}catch(e){k.querySelector("article").textContent="Metin açılamadı. İnternetini kontrol et."}}
-document.addEventListener("click",e=>{const a=e.target.closest("[data-metin]");if(a){e.preventDefault();metinAc(a.dataset.metin)}});
-const bagla='<p class="agK"><button type="button" class="agL" data-metin="kosullar">Kullanım koşulları</button> · <button type="button" class="agL" data-metin="gizlilik">Gizlilik ve aydınlatma</button></p>';
+function rehberAc(){const k=document.createElement("div");k.id="metin";k.innerHTML='<div class="mt"><button type="button" class="btn">Kapat</button><article></article></div>';document.body.appendChild(k);k.querySelector("button").onclick=()=>k.remove();const a=k.querySelector("article"),git=x=>{window.rehberCiz(a,x,git);k.scrollTop=0};git("")}
+document.addEventListener("click",e=>{if(e.target.closest("[data-rehber]")){e.preventDefault();rehberAc();return}const a=e.target.closest("[data-metin]");if(a){e.preventDefault();metinAc(a.dataset.metin)}});
+const bagla='<button type="button" class="agR" data-rehber>Nasıl kullanılır?</button><p class="agK"><button type="button" class="agL" data-metin="kosullar">Kullanım koşulları</button> · <button type="button" class="agL" data-metin="gizlilik">Gizlilik ve aydınlatma</button></p>';
 function gate(){return new Promise(res=>{let yeni=false;
   const box=kapi(`<form id="agF">${logo}<p id="agMsg" aria-live="polite">Giriş yap</p>
   <input id="agE" type="email" autocomplete="username" placeholder="E-posta" aria-label="E-posta" required><input id="agP" type="password" autocomplete="current-password" placeholder="Şifre" aria-label="Şifre" minlength="8" required>
