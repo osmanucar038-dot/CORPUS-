@@ -45,9 +45,21 @@ const db={
   }}
 };
 /* Koçluk: öğrenciye bakarken önbellekte onun kayıtları durur, yazma kapalıdır */
+const odaHata=e=>{const t=e.message||"";return new Error(/schema cache|does not exist|PGRST202/i.test(t+(e.code||""))?"KURULU_DEGIL":({KOD_YOK:"Bu kodla oda bulunamadı",AD_GEREK:"Adını yaz",ODA_YOK:"Bu oda artık yok ya da üyesi değilsin",ODA_DOLU:"Oda dolu",YER_DOLU:"Orası az önce doldu, başka yer seç",ODA_SINIRI:"Oda sınırına ulaşıldı"})[(t.match(/[A-Z_]{4,}/)||[])[0]]||ceviri(t))};
 let salt=null;const kocHata=e=>{const t=e.message||"";return new Error(/schema cache|does not exist|PGRST202/i.test(t+(e.code||""))?"KURULU_DEGIL":({KOD_YOK:"Bu kodla koç bulunamadı",AD_GEREK:"Adını yaz",VELI_GEREK:"Velinin ya da vasinin izni gerekli",KOC_SINIRI:"Bağlantı sınırına ulaşıldı",BAG_YOK:"Bu öğrenci artık bağlı değil",PROGRAM_SINIRI:"Onay bekleyen çok program var",PROGRAM:"Programda en az bir ders olmalı",TARIH:"Bugün ya da sonrası için gün seç"})[(t.match(/[A-Z_]{4,}/)||[])[0]]||ceviri(t))};
 const solo=window.solo={yerel:window.soloYerel||null,
-  get salt(){return salt},
+  get salt(){return salt},get kim(){return uid},
+  async oda(ne,arg){if(ornek)return window.soloOrnekOda(ne,arg||{});const{data,error}=await sb.rpc("oda_"+ne,arg||{});if(error)throw odaHata(error);return data},
+  // Bildirimler: cihazın adresi yalnız bildirim_kur ile yazılır, okunamaz
+  bil:{var:()=>"serviceWorker"in navigator&&"PushManager"in window&&"Notification"in window,
+    async abone(){const r=await navigator.serviceWorker.getRegistration("./");return r&&await r.pushManager.getSubscription()},
+    async rpc(ne,a){const{data,error}=await sb.rpc("bildirim_"+ne,a||{});if(error)throw odaHata(error);return data},
+    async oku(){if(ornek)return{durum:"var",cihaz:0};const b=await this.rpc("bak"),v=this.var();return{...b,durum:!v?"yok":Notification.permission==="denied"?"engel":"var",buCihaz:!!(v&&b.cihaz&&await this.abone().catch(()=>null))}},
+    async ac(ayar){if(ornek)throw new Error("Bildirim hesap açınca çalışır");if(await Notification.requestPermission()!=="granted")throw new Error("Bildirim izni verilmedi");const b=await this.rpc("bak");if(!b.acik)throw new Error("Bildirimler hazırlanıyor. Birkaç dakika sonra dene.");
+      await navigator.serviceWorker.register("sw.js",{scope:"./"});const r=await navigator.serviceWorker.ready,k=Uint8Array.from(atob(b.acik.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+      const a=(await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k})).toJSON();
+      await this.rpc("kur",{p_ayar:ayar,p_dilim:Intl.DateTimeFormat().resolvedOptions().timeZone||"Europe/Istanbul",p_uc:a.endpoint,p_p256dh:a.keys.p256dh,p_auth:a.keys.auth})},
+    dene(){return this.rpc("dene")},async kapat(){const a=await this.abone();if(!a)return;await this.rpc("sil",{p_uc:a.endpoint});await a.unsubscribe()}},
   async koc(ne,arg){if(ornek)return window.soloOrnekKoc(ne,arg||{});const{data,error}=await sb.rpc("koc_"+ne,arg||{});if(error)throw kocHata(error);return data},
   async bak(id){salt=id;try{await bakYukle()}catch(e){salt=null;throw e}},
   async bakBitir(){salt=null;if(ornek){cache.clear();ornekKayit.forEach(r=>C(r.coll).set(r.id,r.data));fireAll();return}await loadAll()},
@@ -62,7 +74,7 @@ const solo=window.solo={yerel:window.soloYerel||null,
   async yenile(){await loadAll()},
   async eposta(){if(ornek)return"Örnek veri";const{data}=await sb.auth.getUser();return data?.user?.email||""},
   async sifre(yeni){const{error}=await sb.auth.updateUser({password:yeni});if(error)throw error},
-  async cikis(){if(!ornek){yazL(GK+":"+uid,null);await solo.yerel?.bildirimSil?.().catch(()=>{});await sb.auth.signOut({scope:"local"})}ornekBit();location.hash="";location.reload()},
+  async cikis(){if(!ornek){await sb.rpc("oda_kalk").then(()=>{},()=>{});if(solo.bil.var())await solo.bil.kapat().catch(()=>{});yazL(GK+":"+uid,null);await solo.yerel?.bildirimSil?.().catch(()=>{});await sb.auth.signOut({scope:"local"})}ornekBit();location.hash="";location.reload()},
   get profil(){return profil},surum:AYAR.surum||"1",iletisim:AYAR.eposta||"",metin:ad=>metinAc(ad),
   // Yapay zekâ bağlantısı
   yzAdres:k=>AYAR.url+"/functions/v1/quick-api/"+k,
