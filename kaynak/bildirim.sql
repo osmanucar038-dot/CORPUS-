@@ -69,7 +69,7 @@ begin
     end if;
     if r.aksam is not null and r.son_aksam is distinct from g and yerel >= g + r.aksam and yerel < g + r.aksam + interval '1 hour' then
       update public.bildirim_ayar set son_aksam = g where uid = r.uid;
-      if not exists (select 1 from public.docs d where d.uid = r.uid and d.coll = 'log' and d.id = gs and jsonb_typeof(d.data->'lines') = 'array' and jsonb_array_length(d.data->'lines') > 0) then
+      if not exists (select 1 from public.docs d where d.uid = r.uid and d.coll = 'log' and d.id = gs and jsonb_typeof(d.data->'lines') = 'array' and exists (select 1 from jsonb_array_elements_text(d.data->'lines') l where l !~* '^\s*\d+([.,]\d+)?\s*saat(\s*\d+\s*(dk|dakika))?\s*$')) then
         insert into public.bildirim_kuyruk(uid, baslik, metin, yol) values (r.uid, 'Bugün ne çalıştın?', 'Ajandana yaz, yarını planla.', 'ajanda');
       end if;
     end if;

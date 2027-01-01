@@ -1,5 +1,5 @@
--- Çalışma odaları: kim hangi masada, hangi dersi, ne kadar süredir çalışıyor. sunucu.sql'den sonra çalıştırılır, yeniden çalıştırmak zarar vermez.
--- Ortak salonda ad yerine uygulamanın verdiği takma ad, serbest ders adı yerine bilinen ders listesi kullanılır. Yazışma yoktur.
+-- Çalışma odaları: kim hangi masada, ne kadar süredir çalışıyor. sunucu.sql'den sonra çalıştırılır, yeniden çalıştırmak zarar vermez.
+-- Ortak salonda ad yerine uygulamanın verdiği takma ad kullanılır. Yazışma yoktur.
 create table if not exists public.oda(
   id uuid primary key default gen_random_uuid(),
   sahip uuid references auth.users(id) on delete cascade,
@@ -21,7 +21,6 @@ create table if not exists public.oda_masa(
   oda uuid not null references public.oda(id) on delete cascade,
   yer smallint not null check (yer between 0 and 59),
   gorunus text not null default '0-0-0' check (gorunus ~ '^\d{1,2}-\d{1,2}-\d{1,2}$'),
-  ders text not null default '' check (length(ders) <= 40),
   calisiyor boolean not null default false,
   sn integer not null default 0 check (sn between 0 and 86400),
   basla timestamptz not null default now(), nabiz timestamptz not null default now(),
@@ -70,7 +69,6 @@ begin
   return jsonb_build_object('id', o.id, 'ad', o.ad, 'ortak', o.ortak, 'kod', o.kod, 'sahip', coalesce(o.sahip = u, false), 'yer', case when o.ortak then 60 else 24 end,
     'kisiler', (select coalesce(jsonb_agg(jsonb_build_object('yer', m.yer, 'ben', m.uid = u, 'g', m.gorunus, 'c', m.calisiyor,
         'ad', case when o.ortak then public.oda_takma(m.uid) else (select e.ad from public.oda_uye e where e.oda = o.id and e.uid = m.uid) end,
-        'ders', case when o.ortak and m.ders <> '' and not (m.ders = any (array['Türkçe / Paragraf','TYT Matematik','TYT Geometri','Geometri','AYT Geometri','TYT Fizik','TYT Kimya','TYT Biyoloji','TYT Sosyal','Sosyal','AYT Matematik','AYT Fizik','AYT Kimya','AYT Biyoloji','AYT Edebiyat','AYT Tarih-1','AYT Coğrafya-1','Edebiyat','Problemler','Paragraf','Coğrafya','Tarih','Deneme','Defter tekrarı'])) then 'Ders' else m.ders end,
         'sn', least(86400, m.sn + case when m.calisiyor then extract(epoch from now() - m.basla)::int else 0 end),
         'tepki', case when m.tepki_at > now() - interval '25 seconds' then m.tepki end) order by m.yer), '[]'::jsonb) from public.oda_masa m where m.oda = o.id and public.oda_acik(m)),
     'uyeler', case when o.ortak then '[]'::jsonb else (select coalesce(jsonb_agg(jsonb_build_object('no', e.no, 'ad', e.ad, 'ben', e.uid = u, 'sahip', e.uid = o.sahip) order by e.at), '[]'::jsonb) from public.oda_uye e where e.oda = o.id) end);
@@ -104,7 +102,7 @@ begin
   return i;
 end $$;
 -- Masaya otur ve haber ver. p_yer boşsa eski yer, o da yoksa ilk boş yer.
-create or replace function public.oda_nabiz(p_oda uuid, p_yer integer, p_gorunus text, p_ders text, p_calisiyor boolean, p_sn integer, p_tepki integer default null) returns jsonb
+create or replace function public.oda_nabiz(p_oda uuid, p_yer integer, p_gorunus text, p_calisiyor boolean, p_sn integer, p_tepki integer default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := public.oda_kim(); o public.oda := public.oda_izin(p_oda); k integer := case when o.ortak then 60 else 24 end; y integer := p_yer;
 begin
@@ -114,9 +112,9 @@ begin
   if y is null then select g into y from generate_series(0, k - 1) g where not exists (select 1 from public.oda_masa where oda = p_oda and yer = g) order by g limit 1; end if;
   if y is null then raise exception 'ODA_DOLU'; end if;
   if y < 0 or y >= k or exists (select 1 from public.oda_masa where oda = p_oda and yer = y and uid <> u) then raise exception 'YER_DOLU'; end if;
-  insert into public.oda_masa as m (uid, oda, yer, gorunus, ders, calisiyor, sn, tepki, tepki_at)
-    values (u, p_oda, y, case when p_gorunus ~ '^\d{1,2}-\d{1,2}-\d{1,2}$' then p_gorunus else '0-0-0' end, left(coalesce(p_ders, ''), 40), coalesce(p_calisiyor, false), greatest(0, least(86400, coalesce(p_sn, 0))), case when p_tepki between 1 and 4 then p_tepki end, case when p_tepki between 1 and 4 then now() end)
-    on conflict (uid) do update set oda = excluded.oda, yer = excluded.yer, gorunus = excluded.gorunus, ders = excluded.ders, calisiyor = excluded.calisiyor, sn = excluded.sn, basla = now(), nabiz = now(),
+  insert into public.oda_masa as m (uid, oda, yer, gorunus, calisiyor, sn, tepki, tepki_at)
+    values (u, p_oda, y, case when p_gorunus ~ '^\d{1,2}-\d{1,2}-\d{1,2}$' then p_gorunus else '0-0-0' end, coalesce(p_calisiyor, false), greatest(0, least(86400, coalesce(p_sn, 0))), case when p_tepki between 1 and 4 then p_tepki end, case when p_tepki between 1 and 4 then now() end)
+    on conflict (uid) do update set oda = excluded.oda, yer = excluded.yer, gorunus = excluded.gorunus, calisiyor = excluded.calisiyor, sn = excluded.sn, basla = now(), nabiz = now(),
       tepki = coalesce(excluded.tepki, m.tepki), tepki_at = coalesce(excluded.tepki_at, m.tepki_at);
   return public.oda_hal(p_oda);
 end $$;
@@ -138,6 +136,6 @@ begin
   delete from public.oda_masa where oda = p_oda and uid = h;
   update public.oda set kod = public.oda_kod_uret() where id = p_oda and h is not null;
 end $$;
-revoke all on function public.oda_kim(), public.oda_kod_uret(), public.oda_takma(uuid), public.oda_acik(public.oda_masa), public.oda_izin(uuid), public.oda_hal(uuid), public.oda_listem(), public.oda_kur(text,text), public.oda_katil(text,text), public.oda_nabiz(uuid,integer,text,text,boolean,integer,integer), public.oda_kalk(), public.oda_ayril(uuid), public.oda_cikar(uuid,bigint) from public, anon, authenticated;
-grant execute on function public.oda_hal(uuid), public.oda_listem(), public.oda_kur(text,text), public.oda_katil(text,text), public.oda_nabiz(uuid,integer,text,text,boolean,integer,integer), public.oda_kalk(), public.oda_ayril(uuid), public.oda_cikar(uuid,bigint) to authenticated;
+revoke all on function public.oda_kim(), public.oda_kod_uret(), public.oda_takma(uuid), public.oda_acik(public.oda_masa), public.oda_izin(uuid), public.oda_hal(uuid), public.oda_listem(), public.oda_kur(text,text), public.oda_katil(text,text), public.oda_nabiz(uuid,integer,text,boolean,integer,integer), public.oda_kalk(), public.oda_ayril(uuid), public.oda_cikar(uuid,bigint) from public, anon, authenticated;
+grant execute on function public.oda_hal(uuid), public.oda_listem(), public.oda_kur(text,text), public.oda_katil(text,text), public.oda_nabiz(uuid,integer,text,boolean,integer,integer), public.oda_kalk(), public.oda_ayril(uuid), public.oda_cikar(uuid,bigint) to authenticated;
 notify pgrst, 'reload schema';
