@@ -234,10 +234,10 @@ function hedefOku(kok){const y={};const sn=k=>kok.querySelector(`[data-sn=${k}]`
   return y}
 
 /* --- giriş turu --- */
-const turBitir=()=>{if(!S.cfg.turBitti||!S.cfg.turPanel)cfgYaz({turBitti:true,turPanel:true}).then(()=>{solo.son=null}).catch(()=>{})};
+const turBitir=()=>{if(!S.cfg.turBitti||!S.cfg.turPanel)cfgYaz({turBitti:true,duyuru:DUYURU.no,turPanel:true}).then(()=>{solo.son=null}).catch(()=>{})};
 function tur1(){pencere(S.exams.length?"Kısa bir tur":"Hoş geldin",`<p class="note">Ayar 1 / 2</p><p>${S.exams.length?"İki kısa ayar. Kayıtların değişmez.":"CORPUS Solo denemelerini, yanlışlarını ve günlük planını tek yerde tutar. İki kısa ayardan sonra ilk kaydını girersin."}</p><div class="card">${alanSec()}</div>${sinavForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=hedefOku($("dbody"));if(!k)return false;if(await islem("Alan ve sınav tarihi",()=>cfgYaz(k)))ib()?turIb():tur2();return false}})}
-function turIb(){pencere("Derslerin",`<p class="note">Ayar 2 / 2</p>${ibKurForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=ibKurOku();if(!k)return false;if(await islem("Dersler",()=>cfgYaz({...k,turBitti:true}))){tur3()}return false}})}
-function tur2(){pencere("Hedefin ne?",`<p class="note">Ayar 2 / 2 · Emin değilsen boş bırak, sonra Yönetim'den yazarsın.</p>${hedefForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=hedefOku($("dbody"));if(!k)return false;if(await islem("Hedef",()=>cfgYaz({...k,turBitti:true}))){tur3()}return false}})}
+function turIb(){pencere("Derslerin",`<p class="note">Ayar 2 / 2</p>${ibKurForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=ibKurOku();if(!k)return false;if(await islem("Dersler",()=>cfgYaz({...k,turBitti:true,duyuru:DUYURU.no}))){tur3()}return false}})}
+function tur2(){pencere("Hedefin ne?",`<p class="note">Ayar 2 / 2 · Emin değilsen boş bırak, sonra Yönetim'den yazarsın.</p>${hedefForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=hedefOku($("dbody"));if(!k)return false;if(await islem("Hedef",()=>cfgYaz({...k,turBitti:true,duyuru:DUYURU.no}))){tur3()}return false}})}
 // Panel gezisi: gerçek ekranı açar, altta anlatır. Alt menüden başka panele geçilirse kart da geçer.
 const GEZI=[
 ["Bugün",["panel"],"Buradan başla. Sıradaki dersin, planın, son netlerin ve hatırlatmaların burada. Dersi bitirince <b>Bitti</b>'ye dokun."],

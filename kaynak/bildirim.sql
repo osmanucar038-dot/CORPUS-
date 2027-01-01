@@ -104,7 +104,7 @@ language plpgsql security definer set search_path = '' as $$
 declare j jsonb;
 begin
   if not exists (select 1 from public.bildirim_jeton where jeton = p_jeton and at > now() - interval '5 minutes') then raise exception 'JETON'; end if;
-  with k as (delete from public.bildirim_kuyruk returning *)
+  with k as (delete from public.bildirim_kuyruk where no > 0 returning *)
   select coalesce(jsonb_agg(jsonb_build_object('no', b.no, 'uc', b.uc, 'p256dh', b.p256dh, 'auth', b.auth, 'baslik', k.baslik, 'metin', k.metin, 'yol', k.yol)), '[]'::jsonb) into j from k join public.bildirim_abone b on b.uid = k.uid;
   return jsonb_build_object('liste', j, 'acik', (select acik from public.bildirim_anahtar), 'gizli', (select gizli from public.bildirim_anahtar));
 end $$;

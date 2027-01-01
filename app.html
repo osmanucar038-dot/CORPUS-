@@ -26,13 +26,13 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 #authGate .agK{font-size:14px;line-height:1.5}#authGate .agR{background:none;color:#4da3ff;padding:10px}#authGate button.agL{background:none;border:0;padding:12px 4px;margin:-12px 0;font-size:14px;font-weight:600;color:#4da3ff}
 #metin{position:fixed;inset:0;z-index:10000;background:#000;color:#f5f5f7;overflow:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#metin .mt{max-width:680px;margin:0 auto;padding:16px 20px 64px;font:17px/1.6 -apple-system,system-ui,sans-serif}#metin .mt>button{position:sticky;top:12px;float:right;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:#0a84ff;color:#fff;font:600 16px system-ui}#metin h1{line-height:1.2;clear:none}#metin h2{margin-top:2em;font-size:20px}#metin a{color:#4da3ff}
 </style>
-<script src="supabase.js?v=1798792866"></script>
-<script src="ayar.js?v=1798792866"></script>
-<script src="ornek.js?v=1798792866"></script>
-<script src="yerel.js?v=1798792866"></script>
-<script src="karne.js?v=1798792866"></script>
-<script src="rehber.js?v=1798792866"></script>
-<script src="shim.js?v=1798792866"></script>
+<script src="supabase.js?v=1798800209"></script>
+<script src="ayar.js?v=1798800209"></script>
+<script src="ornek.js?v=1798800209"></script>
+<script src="yerel.js?v=1798800209"></script>
+<script src="karne.js?v=1798800209"></script>
+<script src="rehber.js?v=1798800209"></script>
+<script src="shim.js?v=1798800209"></script>
 <title>CORPUS Solo</title>
 
 <style>
@@ -473,6 +473,7 @@ details.analiz>summary::-webkit-details-marker{display:none}
 .bls{display:flex;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}.bls .onay{flex:1;margin:0}.bls input[type=time]{width:132px;min-height:44px}#blK .onay>span>span{display:block}#blK .chips{margin:12px 0}
 @media(max-width:600px){:root .k2 .k2act .btn{flex:1 1 auto;white-space:nowrap}}
 #blK .chips,#avF .chips{flex-wrap:wrap;overflow:visible;height:auto;border-radius:24px}
+.dyr{margin:0 0 16px}.dyr h3{margin:0 0 6px;font-size:20px}.dyr p{margin:0 0 12px}.dyr .btn{min-height:44px}
 
 </style>
 <style id="tema">
@@ -2320,10 +2321,10 @@ function hedefOku(kok){const y={};const sn=k=>kok.querySelector(`[data-sn=${k}]`
   return y}
 
 /* --- giriş turu --- */
-const turBitir=()=>{if(!S.cfg.turBitti||!S.cfg.turPanel)cfgYaz({turBitti:true,turPanel:true}).then(()=>{solo.son=null}).catch(()=>{})};
+const turBitir=()=>{if(!S.cfg.turBitti||!S.cfg.turPanel)cfgYaz({turBitti:true,duyuru:DUYURU.no,turPanel:true}).then(()=>{solo.son=null}).catch(()=>{})};
 function tur1(){pencere(S.exams.length?"Kısa bir tur":"Hoş geldin",`<p class="note">Ayar 1 / 2</p><p>${S.exams.length?"İki kısa ayar. Kayıtların değişmez.":"CORPUS Solo denemelerini, yanlışlarını ve günlük planını tek yerde tutar. İki kısa ayardan sonra ilk kaydını girersin."}</p><div class="card">${alanSec()}</div>${sinavForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=hedefOku($("dbody"));if(!k)return false;if(await islem("Alan ve sınav tarihi",()=>cfgYaz(k)))ib()?turIb():tur2();return false}})}
-function turIb(){pencere("Derslerin",`<p class="note">Ayar 2 / 2</p>${ibKurForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=ibKurOku();if(!k)return false;if(await islem("Dersler",()=>cfgYaz({...k,turBitti:true}))){tur3()}return false}})}
-function tur2(){pencere("Hedefin ne?",`<p class="note">Ayar 2 / 2 · Emin değilsen boş bırak, sonra Yönetim'den yazarsın.</p>${hedefForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=hedefOku($("dbody"));if(!k)return false;if(await islem("Hedef",()=>cfgYaz({...k,turBitti:true}))){tur3()}return false}})}
+function turIb(){pencere("Derslerin",`<p class="note">Ayar 2 / 2</p>${ibKurForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=ibKurOku();if(!k)return false;if(await islem("Dersler",()=>cfgYaz({...k,turBitti:true,duyuru:DUYURU.no}))){tur3()}return false}})}
+function tur2(){pencere("Hedefin ne?",`<p class="note">Ayar 2 / 2 · Emin değilsen boş bırak, sonra Yönetim'den yazarsın.</p>${hedefForm()}`,{etiket:"Devam",vazEtiket:"Turu geç",vazgec:turBitir,kaydet:async()=>{const k=hedefOku($("dbody"));if(!k)return false;if(await islem("Hedef",()=>cfgYaz({...k,turBitti:true,duyuru:DUYURU.no}))){tur3()}return false}})}
 // Panel gezisi: gerçek ekranı açar, altta anlatır. Alt menüden başka panele geçilirse kart da geçer.
 const GEZI=[
 ["Bugün",["panel"],"Buradan başla. Sıradaki dersin, planın, son netlerin ve hatırlatmaların burada. Dersi bitirince <b>Bitti</b>'ye dokun."],
@@ -2762,6 +2763,11 @@ function bilForm(f,b){if(!f)return;const a=b.ayar||{sabah:"",aksam:"21:30",denem
     else if(t.id==="blDe"){t.disabled=true;try{await solo.bil.dene();toast("Bir dakika içinde gelir")}catch(e){toast(e.message)}}else if(t.id==="blKp"){try{await solo.bil.kapat();toast("Bu cihazda kapandı")}catch(e){toast(e.message)}bilCiz()}}}
 navigator.serviceWorker?.addEventListener("message",e=>{if(/^[a-z]+$/.test(e.data?.git||""))location.hash=e.data.git});
 
+/* ---------- DUYURU: önceden hesabı olan herkese Bugün'de bir kez ---------- */
+var DUYURU={no:11,ad:"Artık birlikte çalışabiliyoruz",metin:"Çalışma odası, kronometre ve bildirimler geldi. Masaya otur, kimin ne kadar süredir çalıştığını gör."};
+function duyuruKart(){if(solo.salt||solo.ornek&&!(window.SOLO_AYAR||{}).duyuruGoster||!S.cfg.turBitti||(S.cfg.duyuru||0)>=DUYURU.no)return"";return `<section class="card dyr" aria-label="Duyuru"><h3>${DUYURU.ad}</h3><p>${DUYURU.metin}</p><div class="ykb"><button type="button" class="btn pri" data-dy="oda">Odayı aç</button><button type="button" class="btn" data-dy="yonet/bildirim">Bildirimleri aç</button><button type="button" class="btn ghost" data-dy="">Kapat</button></div></section>`}
+document.addEventListener("click",async ev=>{const t=ev.target.closest("[data-dy]");if(!t)return;const y=t.dataset.dy;t.closest(".dyr").remove();try{await cfgYaz({duyuru:DUYURU.no});solo.son=null}catch(e){}if(y)location.hash=y});
+
 // Pencere kapanıp hemen yeniden açılırsa bu olay yeni pencereden sonra gelir; açık pencerenin verisi silinmez
 /* TEMA BAŞ */
 /* ---------- KOKPİT 2: Bugün ekranı (data-skin="apple") ----------
@@ -2783,7 +2789,7 @@ function k2Panel(m){
   const row=b=>{const[i,t]=k2split(b.is);return `<label class="k2r${b.done?" ok":""}" style="--d:${k2c(b.ders)}"><input type="checkbox" data-pchk="${esc(b.id)}" ${b.done?"checked":""}><div><b>${esc(b.ders)}</b>${i&&!b.done?`<span>${esc(i)}</span>`:""}</div>${t&&!b.done?`<time>${esc(t)}</time>`:""}</label>`};
   const an=m.querySelector(".analiz");const drop=m.querySelectorAll(":scope>h1,:scope>.sub,:scope>.plan,:scope>.k3");drop.forEach(x=>x.remove());
   if(an)an.remove();const rest=[...m.children];
-  m.innerHTML=`<div class="k2t"><h1>Bugün</h1><p>${esc(new Date().toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"}))}${sayac()?" · "+sayac():""}</p></div>${typeof ilkKart==="function"?ilkKart():""}${typeof krPanel==="function"?krPanel():""}
+  m.innerHTML=`<div class="k2t"><h1>Bugün</h1><p>${esc(new Date().toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"}))}${sayac()?" · "+sayac():""}</p></div>${typeof ilkKart==="function"?ilkKart():""}${typeof krPanel==="function"?krPanel():""}${typeof duyuruKart==="function"?duyuruKart():""}
 <div class="k2"><div>
 <section class="k2now" style="--c:${n?k2c(n.ders):"var(--k-bio,#30d158)"}"><div class="k">${n?"Şimdi"+(nt?" · "+esc(nt):""):"Bugünlük bu kadar"}</div><h2>${n?esc(n.ders):"Plan tamam"}</h2><p>${n?esc(nis):"Bütün dersler bitti."}</p>
 <div class="k2act">${n?`${n.bid?`<button class="btn pri" data-pdone="${esc(n.bid)}">Bitti</button>`:""}<button class="btn" id="nowNext">Başka öner</button>`:`<button class="btn pri" id="planTm">Yarını planla</button>`}</div>

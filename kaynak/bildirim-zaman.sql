@@ -11,3 +11,4 @@ begin
 end $$;
 revoke all on function public.bildirim_topla() from public, anon, authenticated;
 select cron.schedule('bildirim', '* * * * *', 'select public.bildirim_topla()');
+select cron.schedule('bildirim_temizlik', '17 1 * * *', $$delete from cron.job_run_details where start_time < now() - interval '2 days'$$);

@@ -120,3 +120,8 @@ function bilForm(f,b){if(!f)return;const a=b.ayar||{sabah:"",aksam:"21:30",denem
     if(t.id==="blAc"){const y=ayar();if(y.deneme&&!y.gunler.length){toast("Deneme gününü seç");return}t.disabled=true;try{await solo.bil.ac(y);toast(b.buCihaz?"Kaydedildi":"Bildirimler açık")}catch(e){toast(e.message)}bilCiz()}
     else if(t.id==="blDe"){t.disabled=true;try{await solo.bil.dene();toast("Bir dakika içinde gelir")}catch(e){toast(e.message)}}else if(t.id==="blKp"){try{await solo.bil.kapat();toast("Bu cihazda kapandı")}catch(e){toast(e.message)}bilCiz()}}}
 navigator.serviceWorker?.addEventListener("message",e=>{if(/^[a-z]+$/.test(e.data?.git||""))location.hash=e.data.git});
+
+/* ---------- DUYURU: önceden hesabı olan herkese Bugün'de bir kez ---------- */
+var DUYURU={no:11,ad:"Artık birlikte çalışabiliyoruz",metin:"Çalışma odası, kronometre ve bildirimler geldi. Masaya otur, kimin ne kadar süredir çalıştığını gör."};
+function duyuruKart(){if(solo.salt||solo.ornek&&!(window.SOLO_AYAR||{}).duyuruGoster||!S.cfg.turBitti||(S.cfg.duyuru||0)>=DUYURU.no)return"";return `<section class="card dyr" aria-label="Duyuru"><h3>${DUYURU.ad}</h3><p>${DUYURU.metin}</p><div class="ykb"><button type="button" class="btn pri" data-dy="oda">Odayı aç</button><button type="button" class="btn" data-dy="yonet/bildirim">Bildirimleri aç</button><button type="button" class="btn ghost" data-dy="">Kapat</button></div></section>`}
+document.addEventListener("click",async ev=>{const t=ev.target.closest("[data-dy]");if(!t)return;const y=t.dataset.dy;t.closest(".dyr").remove();try{await cfgYaz({duyuru:DUYURU.no});solo.son=null}catch(e){}if(y)location.hash=y});
