@@ -10,6 +10,8 @@ CORPUS Solo'nun `magaza` dalı: Play Store ve App Store için, çok kullanıcıl
 - `kaynak/magaza.json`: sunucu adresi, publishable anahtar, veri sorumlusu, metin sürümü. `kaynak/sunucu.sql`: ortak veritabanı. `kaynak/yasal/`: koşullar, gizlilik, hesap silme.
 - `kaynak/baglan.js` (Supabase'de adı `quick-api`, MCP) ve `kaynak/yz-baglanti.sql`: kullanıcının kendi yapay zekâsını bağlaması. Yetki `yz_islem` içinde denetlenir, fonksiyon gizli anahtar kullanmaz. Veri yapısı değişirse `KILAVUZ` ve `yz_denetle` de değişir.
 - `kaynak/rehber.js`: Rehber ve yapay zekâ bağlama adımları. Uygulamada `#rehber`, girişte pencere, dışarıda `rehber.html#konu` (IB için `rehber.html?ib#konu`). YKS metninde IB, IB metninde YKS geçmez. Düğme adı değişirse burası da güncellenir.
+- `kaynak/calis.js`: kronometre, çalışma odası, bildirim ayarı. Kronometre cihazda durur (localStorage), bitince ajandaya yazılır. Oda 15 saniyede bir sorar, Realtime yok.
+- `kaynak/oda.sql`: odalar. Ortak salonda takma ad ve bilinen ders adı, yazışma yok. `kaynak/bildirim.sql`, `bildirim-zaman.sql`, `bildirim-fonk.js` (Edge Function "bildirim"), `sw.js`: bildirimler.
 - `kaynak/koc.js`, `kaynak/kocluk.sql`: koçluk. Koç yalnız `koc_veri` ile okur, kayıtlara yazamaz.
 - `mobil/`: telefon projeleri (Capacitor). `mobil/kopru.js` bildirim, paylaşma, geri tuşu. `kaynak/ornek.js`: uydurma örnek veri.
 - `tema/`: Apple Koyu görünümü ve logo. `docs/`: kullanıcı belgeleri.

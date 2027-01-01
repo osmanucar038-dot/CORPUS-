@@ -20,7 +20,7 @@ function k2Panel(m){
   m.innerHTML=`<div class="k2t"><h1>Bugün</h1><p>${esc(new Date().toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"}))}${sayac()?" · "+sayac():""}</p></div>${typeof ilkKart==="function"?ilkKart():""}
 <div class="k2"><div>
 <section class="k2now" style="--c:${n?k2c(n.ders):"var(--k-bio,#30d158)"}"><div class="k">${n?"Şimdi"+(nt?" · "+esc(nt):""):"Bugünlük bu kadar"}</div><h2>${n?esc(n.ders):"Plan tamam"}</h2><p>${n?esc(nis):"Bütün dersler bitti."}</p>
-<div class="k2act">${n?`${n.bid?`<button class="btn pri" data-pdone="${esc(n.bid)}">Bitti</button>`:""}<button class="btn" id="nowNext">Başka öner</button>`:`<button class="btn pri" id="planTm">Yarını planla</button>`}</div>
+<div class="k2act">${n?`${n.bid?`<button class="btn pri" data-pdone="${esc(n.bid)}">Bitti</button>`:""}${typeof krOku==="function"&&!solo.salt&&!krOku()?`<button class="btn${n.bid?"":" pri"}" data-kr-is="ders" data-ders="${esc(n.ders)}">Süre tut</button>`:""}<button class="btn" id="nowNext">Başka öner</button>`:`<button class="btn pri" id="planTm">Yarını planla</button>`}</div>
 ${B.length?`<div class="k2strip" role="img" aria-label="${B.length} dersten ${done.length} tanesi bitti">${B.map(b=>`<i class="${b.done?"on":""}${b.id===n?.bid?" cur":""}" style="--d:${k2c(b.ders)}"></i>`).join("")}</div><div class="k2cnt"><span>${done.length} bitti</span><span>${open.length} ders kaldı</span></div>`:""}</section>
 <section class="card"><div class="k2h"><h3>Sıradakiler</h3>${n?`<button id="${B.length&&h<20?"planTd":"planTm"}">${B.length&&h<20?"Planı düzenle":"Yarını planla"}</button>`:""}</div>
 ${open.filter(b=>b.id!==n?.bid).map(row).join("")||`<p class="note">${B.length?"Kalan ders yok.":"Bugün için plan yok."}</p>`}

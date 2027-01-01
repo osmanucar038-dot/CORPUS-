@@ -2,7 +2,7 @@
 import json,re,pathlib,shutil
 K=pathlib.Path(__file__).resolve().parent;R=K.parent
 src=open(K/'corpus.html',encoding='utf-8').read()
-for im,ad in (('/*ELLE_CSS*/','elle.css'),('/*ELLE_JS*/','elle.js'),('/*IB_JS*/','ib.js'),('/*KOC_JS*/','koc.js')):
+for im,ad in (('/*ELLE_CSS*/','elle.css'),('/*ELLE_JS*/','elle.js'),('/*IB_JS*/','ib.js'),('/*KOC_JS*/','koc.js'),('/*CALIS_JS*/','calis.js')):
     assert src.count(im)==1,im
     src=src.replace(im,(K/ad).read_text(encoding='utf-8'))
 head='''<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -50,7 +50,7 @@ print("ok")
 M=json.loads((K/'magaza.json').read_text(encoding='utf-8'))
 assert not M['key'] or M['key'].startswith('sb_publishable_'),'Buraya yalnız publishable anahtar yazılır'
 (R/'ayar.js').write_text('window.SOLO_AYAR='+json.dumps({k:M[k] for k in('url','key','web','surum','eposta')},ensure_ascii=False)+';\n',encoding='utf-8')
-for a in ('shim.js','ornek.js','karne.js','rehber.js'):shutil.copy(K/a,R/a)
+for a in ('shim.js','ornek.js','karne.js','rehber.js','sw.js'):shutil.copy(K/a,R/a)
 if not (R/'yerel.js').exists():(R/'yerel.js').write_text('',encoding='utf-8')
 # yasal metinler
 import html
